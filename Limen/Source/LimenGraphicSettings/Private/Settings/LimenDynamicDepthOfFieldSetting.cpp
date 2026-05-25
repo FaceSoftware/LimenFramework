@@ -22,8 +22,10 @@ void ULimenDynamicDepthOfFieldSetting::ApplyCurrentSetting(const bool bUserReque
 	
 	for (TActorIterator<AActor> It(GetWorld());	It; ++It)
 	{
-		auto* CameraComponent = It->GetComponentByClass<ULimenCameraComponent>();
-		CameraComponent->SetDynamicDOFEnabled(GetCurrentValue() == Enabled);
+		if (auto* CameraComponent = It->GetComponentByClass<ULimenCameraComponent>())
+		{
+			CameraComponent->SetDynamicDOFEnabled(GetCurrentValue() == Enabled);
+		}
 	}
 }
 
