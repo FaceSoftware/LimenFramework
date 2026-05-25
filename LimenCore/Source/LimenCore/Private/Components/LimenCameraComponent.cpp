@@ -36,6 +36,12 @@ ULimenCameraComponent::ULimenCameraComponent()
 	bEnableRotationInertia = false;
 	InterpolationSpeed = 10.f;
 	
+	bEnableDynamicDOF = false;
+	MinFocalDistance = 0.f;
+	MaxFocalDistance = 100000.f;
+	InterpSpeed = 10.f;;
+	ViewPointTraceChannel = ECollisionChannel::ECC_Camera;
+	
 	BaseCameraFOV = TargetCameraFOV = FieldOfView;
 	BaseFirstPersonFOV = TargetFirstPersonFOV = FirstPersonFieldOfView;
 	bOriginalUsePawnControlRotation = bUsePawnControlRotation;

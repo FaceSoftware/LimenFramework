@@ -87,15 +87,15 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Inertia", meta=(ClampMin=0, EditCondition=bEnableRotationInertia))
 	float InterpolationSpeed;
 	
-	UPROPERTY(EditAnywhere, Category="Dynamic DOF", meta=(ClampMin=0))
+	UPROPERTY(EditAnywhere, Category="Dynamic DOF")
 	bool bEnableDynamicDOF;
 	UPROPERTY(EditAnywhere, Category="Dynamic DOF", meta=(ClampMin=0))
 	float MinFocalDistance;
 	UPROPERTY(EditAnywhere, Category="Dynamic DOF", meta=(ClampMin=0))
 	float MaxFocalDistance;
-	UPROPERTY(EditAnywhere, Category="Dynamic DOF")
-	float InterpSpeed;
 	UPROPERTY(EditAnywhere, Category="Dynamic DOF", meta=(ClampMin=0))
+	float InterpSpeed;
+	UPROPERTY(EditAnywhere, Category="Dynamic DOF")
 	TEnumAsByte<ECollisionChannel> ViewPointTraceChannel;
 	
 	FCollisionQueryParams TraceQueryParams;
