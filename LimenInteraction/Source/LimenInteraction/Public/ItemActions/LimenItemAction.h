@@ -10,7 +10,7 @@ class ALimenItemBase;
 /**
  * 
  */
-UCLASS(Abstract, BlueprintType)
+UCLASS(Abstract, BlueprintType, Blueprintable)
 class LIMENINTERACTION_API ULimenItemAction : public UObject
 {
 	GENERATED_BODY()
@@ -33,7 +33,9 @@ public:
 	ALimenItemBase* GetBoundItem() const;
 
 protected:
+	UPROPERTY(EditDefaultsOnly, Category="Item Action")
 	FText ActionDisplayName;
+	UPROPERTY(EditDefaultsOnly, Category="Item Action")
 	FText ActionDescription;
 
 private:

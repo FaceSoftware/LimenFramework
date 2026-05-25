@@ -151,7 +151,7 @@ void SLimenGridInventoryEntry::CreateWidgetInternal()
 	Data.StackNumber = GridCell->PeekItems().Num();
 	Data.Icon = GridCell->GetDefinition()->Icon;
 	Data.Inventory = BoundInventoryComponent.Get();
-	Data.Item = GridCell->IsOccupied() ? GridCell->PeekItems()[0].Get() : nullptr;
+	Data.Item = GridCell->IsOccupied() ? GridCell->PeekItems()[0] : nullptr;
 	CellWidgetPtr->SetCellData(Data);
 	
 	ChildSlot

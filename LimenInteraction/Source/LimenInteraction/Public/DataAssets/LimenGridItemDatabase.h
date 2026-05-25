@@ -7,6 +7,7 @@
 #include "LimenGridItemDatabase.generated.h"
 
 
+class ILimenInventoryItem;
 class ALimenItemBase;
 
 USTRUCT()
@@ -23,8 +24,8 @@ struct LIMENINTERACTION_API FGridItemDefinition
 		StackLimit = 2;
 	}
 	
-	UPROPERTY(EditAnywhere)
-	TSubclassOf<ALimenItemBase> Class = nullptr;
+	UPROPERTY(EditAnywhere, meta=(MustImplement="/Script/LimenInteraction.LimenInventoryItem"))
+	TSubclassOf<AActor> Class = nullptr;
 	
 	UPROPERTY(EditAnywhere)
 	FIntVector2 Size = FIntVector2(1);
@@ -39,8 +40,8 @@ struct LIMENINTERACTION_API FGridItemDefinition
 	int32 StackLimit = 2;
 	
 	bool operator==(const FGridItemDefinition& Other) const;
-	bool operator==(const ALimenItemBase* Item) const;
-	bool operator==(const TSubclassOf<ALimenItemBase>& InClass) const;
+	bool operator==(const TScriptInterface<ILimenInventoryItem>& Item) const;
+	bool operator==(const TSubclassOf<AActor>& InClass) const;
 };
 
 /**
@@ -52,8 +53,8 @@ class LIMENINTERACTION_API ULimenGridItemDatabase : public UDataAsset
 	GENERATED_BODY()
 	
 public:
-	const FGridItemDefinition* GetItemDefinition(const ALimenItemBase* InItem) const;
-	const FGridItemDefinition& GetItemDefinitionChecked(const ALimenItemBase* InItem) const;
+	const FGridItemDefinition* GetItemDefinition(const TScriptInterface<ILimenInventoryItem>& InItem) const;
+	const FGridItemDefinition& GetItemDefinitionChecked(const TScriptInterface<ILimenInventoryItem>& InItem) const;
 
 protected:
 	UPROPERTY(EditAnywhere)

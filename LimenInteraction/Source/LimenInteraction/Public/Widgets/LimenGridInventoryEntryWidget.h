@@ -36,7 +36,7 @@ struct FInventoryGridCellData
 	UPROPERTY(BlueprintReadOnly)
 	FSlateBrush Icon;
 	UPROPERTY(BlueprintReadOnly)
-	TObjectPtr<ALimenItemBase> Item;
+	TScriptInterface<ILimenInventoryItem> Item;
 	UPROPERTY(BlueprintReadOnly)
 	TObjectPtr<ULimenGridInventoryComponent> Inventory;
 };
@@ -84,7 +84,7 @@ public:
 	const FSlateBrush& GetItemBrush() const { return GridCell->GetDefinition()->Icon; }
 	FIntVector2 GetCoordinates() const { return Coordinates; }
 	FIntVector2 GetItemGridSize() const { return GridCell->GetDefinition()->Size; }
-	const TArray<TWeakObjectPtr<ALimenItemBase>>& GetBoundItems() const { return GridCell->PeekItems(); }
+	const TArray<TScriptInterface<ILimenInventoryItem>>& GetBoundItems() const { return GridCell->PeekItems(); }
 	ULimenGridInventoryComponent* GetBoundInventoryComponent() const { return BoundInventoryComponent.Get(); }
 		
 private:
@@ -123,6 +123,8 @@ public:
 	
 	SLimenGridInventoryEntry();
 	void Construct(const FArguments& InArgs);
+	virtual FReply OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
+	virtual FReply OnDragDetected(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 	
 	void RemoveHighlight();
 	void SetInvalidPlacementHighlight();
@@ -137,9 +139,6 @@ private:
 	FVector2D GridCellSize;
 	TSubclassOf<ULimenGridCellWidget> CellWidget;
 	TStrongObjectPtr<ULimenGridCellWidget> CellWidgetPtr;
-	
-	virtual FReply OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
-	virtual FReply OnDragDetected(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 	
 	void CreateWidgetInternal();
 };

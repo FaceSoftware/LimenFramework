@@ -68,7 +68,7 @@ FReply SLimenGridInventory::OnDragOver(const FGeometry& MyGeometry, const FDragD
 	const TSharedPtr Operation = DragDropEvent.GetOperationAs<FGridEntryDragDropOperation>();
 	if (!Operation.IsValid()) { return FReply::Unhandled(); }
 	
-	if (const TArray<TWeakObjectPtr<ALimenItemBase>>& GridItems = Operation->GetBoundItems(); !GridItems.IsEmpty())
+	if (const TArray<TScriptInterface<ILimenInventoryItem>>& GridItems = Operation->GetBoundItems(); !GridItems.IsEmpty())
 	{
 		const bool bCanAdd = InventoryComponent.Get()->CanPutStackAt(GridItems, RootCellCoordinates.GetValue()) != 0;
 		
@@ -201,7 +201,7 @@ void SLimenGridInventory::CreateInventoryGrid()
 			const FIntVector2 CurrentCoordinates(X, Y);
 			if (SkipCoordinates.Contains(CurrentCoordinates)) { continue; }
 			
-			TArray<ALimenItemBase*> GridItems = InventoryComponent.Get()->PeekItems(CurrentCoordinates);
+			TArray<TScriptInterface<ILimenInventoryItem>> GridItems = InventoryComponent.Get()->PeekItems(CurrentCoordinates);
 			const FGridInventoryCell* Cell = InventoryComponent->GetCell(CurrentCoordinates);
 
 			TSharedRef<SLimenGridInventoryEntry> WidgetEntry = SNew(SLimenGridInventoryEntry)
