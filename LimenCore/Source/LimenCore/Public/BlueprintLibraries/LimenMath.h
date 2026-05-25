@@ -171,11 +171,20 @@ public:
 	template<typename T>
 	static T WrappedClamp(T Value, T Min, T Max)
 	{
-		static_assert(TIsArithmetic<T>());
+		static_assert(TIsArithmetic<T>::Value);
 		check(Min <= Max);
-	
+
 		T Range = Max - Min;
-		return Min + ((Value - Min) % Range + Range) % Range;
+		
+		if constexpr (TIsFloatingPoint<T>::Value)
+		{
+			T Remainder = FMath::Fmod(Value - Min, Range);
+			return Min + FMath::Fmod(Remainder + Range, Range);
+		}
+		else
+		{
+			return Min + ((Value - Min) % Range + Range) % Range;
+		}
 	}
 	
 	/**
