@@ -23,6 +23,8 @@ public:
 protected:
 	UPROPERTY(EditAnywhere, Category="Limen")
 	TEnumAsByte<ECollisionChannel> InteractionCollisionChannel;
+	UPROPERTY(EditAnywhere, Category="Limen")
+	float LineTraceRadius;
 
 	virtual void SetupInteraction() override;
 	virtual void UpdateInteraction(const float DeltaTime) override final;

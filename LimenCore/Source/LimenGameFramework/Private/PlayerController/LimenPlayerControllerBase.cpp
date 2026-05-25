@@ -270,6 +270,11 @@ bool ALimenPlayerControllerBase::CanSeeActor(const AActor* OtherActor) const
 	return true;
 }
 
+void ALimenPlayerControllerBase::Sensitivity(const float NewSensitivity)
+{
+	MouseInputSensitivityComponent->SetSensitivity(NewSensitivity);
+}
+
 void ALimenPlayerControllerBase::AddYawInput(const float Val)
 {
 	Super::AddYawInput(Val * MouseYawMultiplier);

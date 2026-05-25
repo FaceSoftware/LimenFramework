@@ -68,13 +68,16 @@ public:
 	T* GetCurrentPlayerController() const
 	{
 		static_assert(TIsDerivedFrom<T, APlayerController>::Value);
+		return Cast<T>(CurrentPlayerController.Get());
+	}
+	
+	template<typename T = APawn>
+	T* GetCurrentPlayerControllerPawn() const
+	{
+		static_assert(TIsDerivedFrom<T, APawn>::Value);
 		
-		// Minor optimization, we only resolve the ptr once with Get().
-		if (auto* PC = CurrentPlayerController.Get())
-		{
-			return Cast<T>(PC);
-		}
-		return nullptr;
+		APlayerController* PC = GetCurrentPlayerController();
+		return PC ? Cast<T>(PC->GetPawn()) : nullptr;
 	}
 	
 protected:

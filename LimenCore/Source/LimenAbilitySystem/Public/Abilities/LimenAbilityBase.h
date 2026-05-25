@@ -35,7 +35,7 @@ public:
 	virtual void Deinitialize(AActor* InOwner);
 	/**
 	 * @brief Forces the deactivation of the ability, useful if the player has died and the abilities should not persist.
-	 * Should be overriden. Default implementation disables the Tick() function.
+	 * Should be overriden. The default implementation disables the Tick() function.
 	 */
 	virtual void ForceDeactivateAbility();
 	
@@ -67,10 +67,8 @@ protected:
 	void BP_OnAbilityActivated(AController* Controller, APawn* Pawn);
 
 private:
-	UPROPERTY()
 	TWeakObjectPtr<AActor> Owner;
-	UPROPERTY()
-	TObjectPtr<ULimenAbilityComponent> AbilityComponent;
+	TWeakObjectPtr<ULimenAbilityComponent> AbilityComponent;
 
 	bool bIsInitialized;
 	bool bShouldForcefullyDeactivate;

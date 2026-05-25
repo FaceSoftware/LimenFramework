@@ -83,6 +83,9 @@ public:
 	bool CanSeeLocation(const FVector& InLocation) const;
 	UFUNCTION(BlueprintCallable)
 	bool CanSeeActor(const AActor* OtherActor) const;
+	UFUNCTION(BlueprintCallable, Exec)
+	void Sensitivity(const float NewSensitivity);
+	
 
 	virtual void AddYawInput(const float Val) override;
 	virtual void AddPitchInput(const float Val) override;

@@ -65,8 +65,8 @@ void ULimenAbilityComponent::Activate(bool bReset)
 		DestroyAllAttributes();
 	}
 
-	if (!bAbilitiesInstantiated) InstantiateAbilities();
-	if (!bAttributesInstantiated) InstantiateAttributes();
+	if (!bAbilitiesInstantiated) { InstantiateAbilities(); }
+	if (!bAttributesInstantiated) { InstantiateAttributes(); }
 
 	InitializeAbilities();
 	InitializeAttributes();
@@ -263,7 +263,7 @@ void ULimenAbilityComponent::InitializeAbilities()
 {
 	for (auto& Ability : Abilities.Items)
 	{
-		if (Ability.Item) Ability->Initialize(GetOwner());
+		if (Ability.Item) { Ability->Initialize(GetOwner()); }
 	}
 	bAbilitiesLoaded = true;
 }
@@ -272,7 +272,7 @@ void ULimenAbilityComponent::InitializeAttributes()
 {
 	for (auto& Attribute : Attributes.Items)
 	{
-		if (Attribute.Item) Attribute->Initialize(GetOwner());
+		if (Attribute.Item) { Attribute->Initialize(GetOwner()); }
 	}
 	bAttributesLoaded = true;
 }
