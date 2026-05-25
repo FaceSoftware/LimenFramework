@@ -35,7 +35,8 @@ public:
 	virtual void GetCameraView(float DeltaTime, FMinimalViewInfo& DesiredView) override;
 
 	FORCEINLINE void SetTiltEnabled(const bool bEnabled) { bIsTiltEnabled = bEnabled; }
-	FORCEINLINE void NotifyYawInput(const float InputValue) { CurrentTilt = TiltFunctionPtr(TiltStrength * (bInvertTilt ? -InputValue : InputValue)); }
+	FORCEINLINE void SetCameraRotationInertiaEnabled(const bool bEnabled) { bEnableRotationInertia = bEnabled; }
+	FORCEINLINE void SetDynamicDOFEnabled(const bool bEnabled) { bEnableDynamicDOF = bEnabled; }
 	UFUNCTION(BlueprintCallable)
 	virtual void AddCameraZoom(float Amount);
 	virtual void SetCameraZoom(float Amount);
@@ -80,8 +81,31 @@ protected:
 	float CameraZoomInterpolationSpeed;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Zoom", meta=(ClampMin=0), meta=(EditCondition="bEnableZoom"))
 	float FirstPersonZoomInterpolationSpeed;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Inertia")
+	bool bEnableRotationInertia;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Inertia", meta=(ClampMin=0, EditCondition=bEnableRotationInertia))
+	float InterpolationSpeed;
+	
+	UPROPERTY(EditAnywhere, Category="Dynamic DOF", meta=(ClampMin=0))
+	bool bEnableDynamicDOF;
+	UPROPERTY(EditAnywhere, Category="Dynamic DOF", meta=(ClampMin=0))
+	float MinFocalDistance;
+	UPROPERTY(EditAnywhere, Category="Dynamic DOF", meta=(ClampMin=0))
+	float MaxFocalDistance;
+	UPROPERTY(EditAnywhere, Category="Dynamic DOF")
+	float InterpSpeed;
+	UPROPERTY(EditAnywhere, Category="Dynamic DOF", meta=(ClampMin=0))
+	TEnumAsByte<ECollisionChannel> ViewPointTraceChannel;
+	
+	FCollisionQueryParams TraceQueryParams;
+	
+	virtual float GetDOFLookAtDistance() const;
 	
 private:
+	FRotator CachedControlRotation;
+	FRotator CachedCameraRotation;
+	
 	TWeakObjectPtr<APlayerController> PlayerController;
 	FRotator OriginalRelativeRotation;
 
@@ -95,6 +119,8 @@ private:
 	float TargetCameraFOV;
 	float BaseFirstPersonFOV;
 	float TargetFirstPersonFOV;
+	
+	float CachedDOFDistance;
 
 	void SetTiltFunctionPtr();
 

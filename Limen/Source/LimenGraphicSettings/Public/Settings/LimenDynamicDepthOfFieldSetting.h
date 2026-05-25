@@ -6,7 +6,7 @@
 #include "Settings/LimenSelectionSetting.h"
 #include "LimenDynamicDepthOfFieldSetting.generated.h"
 
-class APostProcessVolume;
+
 /**
  * 
  */

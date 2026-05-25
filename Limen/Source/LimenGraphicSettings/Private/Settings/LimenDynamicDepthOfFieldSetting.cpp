@@ -4,7 +4,7 @@
 #include "Settings/LimenDynamicDepthOfFieldSetting.h"
 
 #include "EngineUtils.h"
-#include "Components/LimenDynamicDepthOfFieldComponent.h"
+#include "Components/LimenCameraComponent.h"
 #include "Subsystems/LimenGraphicalSettingsSubsystem.h"
 
 
@@ -19,17 +19,11 @@ ULimenDynamicDepthOfFieldSetting::ULimenDynamicDepthOfFieldSetting()
 void ULimenDynamicDepthOfFieldSetting::ApplyCurrentSetting(const bool bUserRequest)
 {
 	Super::ApplyCurrentSetting();
-
-	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	
+	for (TActorIterator<AActor> It(GetWorld());	It; ++It)
 	{
-		TArray<ULimenDynamicDepthOfFieldComponent*> DoFComponents;
-		It->GetComponents<ULimenDynamicDepthOfFieldComponent>(DoFComponents);
-		
-		for (auto* Component : DoFComponents)
-		{
-			check(GetCurrentValue() == Enabled || GetCurrentValue() == Disabled)
-			Component->SetActive(GetCurrentValue() == Enabled);
-		}
+		auto* CameraComponent = It->GetComponentByClass<ULimenCameraComponent>();
+		CameraComponent->SetDynamicDOFEnabled(GetCurrentValue() == Enabled);
 	}
 }
 
