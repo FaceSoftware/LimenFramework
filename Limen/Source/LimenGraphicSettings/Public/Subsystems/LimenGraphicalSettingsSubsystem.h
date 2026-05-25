@@ -20,11 +20,9 @@ class LIMENGRAPHICSETTINGS_API ULimenGraphicalSettingsSubsystem : public ULimenM
 {
 	GENERATED_BODY()
 
-	DECLARE_MULTICAST_DELEGATE_OneParam(FGlobalPostProcessFound, APostProcessVolume* /* GlobalPostProcess */);
-	DECLARE_MULTICAST_DELEGATE_OneParam(FPostProcessSettingsDelegate, FPostProcessSettings& /* Settings */);
+	DECLARE_MULTICAST_DELEGATE_OneParam(FPostProcessSettingsDelegate, FPostProcessSettings& /* OutSettings */);
 
 public:
-	FGlobalPostProcessFound OnGlobalPostProcessFound;
 	FPostProcessSettingsDelegate OnPostProcessSettingEvaluate;
 	
 	ULimenGraphicalSettingsSubsystem();
