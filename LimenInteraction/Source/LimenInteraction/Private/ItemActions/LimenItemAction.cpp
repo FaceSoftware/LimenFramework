@@ -16,7 +16,7 @@ void ULimenItemAction::SetupAction(ALimenItemBase* InItem)
 	BoundItem = InItem;
 }
 
-void ULimenItemAction::ActivateAction()
+void ULimenItemAction::ActivateAction(AController* InController, APawn* InPawn)
 {
 }
 

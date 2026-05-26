@@ -6,10 +6,8 @@
 #include "TextureResource.h"
 #include "TimerManager.h"
 #include "Components/PrimitiveComponent.h"
-#include "Components/SceneCaptureComponent2D.h"
 #include "Components/Interactable/LimenInteractableComponent.h"
 #include "Engine/Engine.h"
-#include "Engine/TextureRenderTarget2D.h"
 #include "GameFramework/Pawn.h"
 #include "ItemActions/LimenItemAction.h"
 #include "Net/UnrealNetwork.h"
@@ -31,9 +29,9 @@ void ALimenItemBase::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, PickUpState, Params);
 }
 
-void ALimenItemBase::BeginPlay()
+void ALimenItemBase::PostInitializeComponents()
 {
-	Super::BeginPlay();
+	Super::PostInitializeComponents();
 	
 	for (const TSubclassOf<ULimenItemAction>& ActionClass : ItemActionsClass)
 	{
@@ -46,12 +44,13 @@ void ALimenItemBase::BeginPlay()
 		Action->SetupAction(this);
 		ItemActions.Push(TStrongObjectPtr(Action));
 	}
-}
-
-void ALimenItemBase::EndPlay(const EEndPlayReason::Type EndPlayReason)
-{
-	Super::EndPlay(EndPlayReason);
-	ItemActions.Empty();
+	
+	if (PrimaryItemActionClass)
+	{
+		ULimenItemAction* PrimaryAction = NewObject<ULimenItemAction>(this, PrimaryItemActionClass);
+		PrimaryItemAction = TStrongObjectPtr(PrimaryAction);
+		PrimaryAction->SetupAction(this);
+	}
 }
 
 UStaticMeshComponent* ALimenItemBase::GetStaticMesh_Implementation() const
@@ -112,6 +111,11 @@ TArray<ULimenItemAction*> ALimenItemBase::GetItemActions() const
 	return Out;
 }
 
+ULimenItemAction* ALimenItemBase::GetPrimaryItemAction() const
+{
+	return PrimaryItemAction.Get();
+}
+
 AActor* ALimenItemBase::GetActor()
 {
 	return this;
@@ -169,6 +173,14 @@ void ALimenItemBase::InteractionStopped(AController* InController, APawn* InPawn
 	
 	// Hardcoded: Marked final because items should only need one interaction.
 	// Remove the finality of this function in case that functionality is needed.
+}
+
+void ALimenItemBase::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	Super::EndPlay(EndPlayReason);
+	
+	ItemActions.Empty();
+	PrimaryItemAction.Reset();
 }
 
 void ALimenItemBase::PickedUp(AController* InController, APawn* InPawn)
