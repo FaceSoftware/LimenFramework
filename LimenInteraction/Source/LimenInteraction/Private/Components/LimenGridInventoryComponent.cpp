@@ -158,8 +158,7 @@ FInventoryItemUpdate& ULimenGridInventoryComponent::GetOnItemFailedToAdd()
 
 FInventoryItemUpdate& ULimenGridInventoryComponent::GetOnItemAdded()
 {
-	static FInventoryItemUpdate Temp;
-	return Temp;
+	return OnItemAdded;
 }
 
 FInventoryItemUpdate& ULimenGridInventoryComponent::GetOnItemRemoved()
@@ -263,11 +262,18 @@ void ULimenGridInventoryComponent::AddItem(const TScriptInterface<ILimenInventor
 	}
 	
 	OnCellUpdated.Broadcast(UpdatedCells);
+	OnItemAdded.Broadcast(Item);
+}
+
+void ULimenGridInventoryComponent::AddItem(AActor* Item, const FIntVector2& Coordinates)
+{
+	return AddItem(TScriptInterface<ILimenInventoryItem>(Item), Coordinates);
 }
 
 bool ULimenGridInventoryComponent::AddItem(const TScriptInterface<ILimenInventoryItem>& Item)
 {
 	if (!Item) { return false; }
+
 	for (int X = 0; X < Size.X; ++X)
 	{
 		for (int Y = 0; Y < Size.Y; ++Y)
@@ -280,6 +286,11 @@ bool ULimenGridInventoryComponent::AddItem(const TScriptInterface<ILimenInventor
 		}
 	}
 	return false;
+}
+
+bool ULimenGridInventoryComponent::AddItem(AActor* Item)
+{
+	return AddItem(TScriptInterface<ILimenInventoryItem>(Item));
 }
 
 void ULimenGridInventoryComponent::AddItems(TArray<TScriptInterface<ILimenInventoryItem>>& Items, const FIntVector2& Coordinates)

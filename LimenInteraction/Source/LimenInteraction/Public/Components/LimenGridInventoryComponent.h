@@ -58,6 +58,7 @@ class LIMENINTERACTION_API ULimenGridInventoryComponent : public UActorComponent
 
 public:
 	FGridInventoryUpdate OnCellUpdated;
+	FInventoryItemUpdate OnItemAdded;
 	
 	ULimenGridInventoryComponent();
 	virtual void BeginPlay() override;
@@ -72,7 +73,9 @@ public:
 	bool CanPutItemAt(const TScriptInterface<ILimenInventoryItem>& Item, const FIntVector2& Coordinates) const;
 	bool CanPutStackAt(const TArray<TScriptInterface<ILimenInventoryItem>>& Items, const FIntVector2& Coordinates) const;
 	void AddItem(const TScriptInterface<ILimenInventoryItem>& Item, const FIntVector2& Coordinates);
+	void AddItem(AActor* Item, const FIntVector2& Coordinates);
 	bool AddItem(const TScriptInterface<ILimenInventoryItem>& Item);
+	bool AddItem(AActor* Item);
 	void AddItems(TArray<TScriptInterface<ILimenInventoryItem>>& Items, const FIntVector2& Coordinates);
 	void MoveItem(const TScriptInterface<ILimenInventoryItem>& Item, const FIntVector2& NewCoordinates);
 	void MoveItemStack(const FIntVector2& From, const FIntVector2& To);
