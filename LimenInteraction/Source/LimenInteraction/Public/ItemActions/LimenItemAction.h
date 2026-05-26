@@ -20,7 +20,7 @@ public:
 	
 	virtual void SetupAction(ALimenItemBase* InItem);
 	UFUNCTION(BlueprintCallable, Category="Limen|Items")
-	virtual void ActivateAction();
+	virtual void ActivateAction(AController* InController, APawn* InPawn);
 
 	
 	UFUNCTION(BlueprintCallable, Category="Limen|Item Actions")
