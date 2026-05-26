@@ -20,7 +20,7 @@ struct FLimenItemHoldComponent_ReplicatedData
 	TObjectPtr<AActor> Previous;
 };
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FPhysicalItemChange, AActor*, Old, AActor*, New);
+DECLARE_MULTICAST_DELEGATE_TwoParams(FPhysicalItemChange, AActor* /* Old */, AActor* /* New */);
 
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
 class LIMENINTERACTION_API ULimenHoldComponent : public UActorComponent
@@ -28,7 +28,6 @@ class LIMENINTERACTION_API ULimenHoldComponent : public UActorComponent
 	GENERATED_BODY()
 
 public:
-	UPROPERTY(BlueprintAssignable)
 	FPhysicalItemChange OnItemChanged;
 
 	ULimenHoldComponent();
