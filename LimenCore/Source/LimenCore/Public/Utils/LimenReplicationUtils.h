@@ -24,9 +24,8 @@ public:
 		{
 			Owner = InObject->GetOwner();
 		}
-		if (!Owner) { return false; }
-
-		return Owner->GetNetMode() == NM_Client;
+		
+		return Owner ? Owner->GetNetMode() == NM_Client : false;
 	}
 
 	FORCEINLINE static bool ShouldPerformNetworkPrediction(const AActor* InActor)
@@ -35,9 +34,6 @@ public:
 	}
 };
 
-#define SHOULD_PREDICT_NETWORK_EVENT DELETE ME \
-
-#define SHOULD_PREDICT_NETWORK_EVENT_COMP DELETE ME \
 
 /**
  * @brief This will always execute the AgnosticFunction.
