@@ -28,7 +28,7 @@ public:
 	const FName& GetAttachmentSocketName() const;
 	
 protected:
-	UPROPERTY(EditAnywhere, Category="Limen|Animation")
+	UPROPERTY(EditAnywhere, Category="Item|Animation")
 	FName AttachSocketName;
 	
 	virtual void TagStateChanged(const FGameplayTag& Tag, bool bState);

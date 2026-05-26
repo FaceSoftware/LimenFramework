@@ -47,8 +47,7 @@ public:
 
 	explicit ALimenItemBase(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
-	virtual void BeginPlay() override;
-	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	virtual void PostInitializeComponents() override;
 
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Limen|Items")
 	UStaticMeshComponent* GetStaticMesh() const;
@@ -71,6 +70,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Limen|Items")
 	virtual TArray<ULimenItemAction*> GetItemActions() const override;
 	UFUNCTION(BlueprintCallable, Category="Limen|Items")
+	virtual ULimenItemAction* GetPrimaryItemAction() const override;
+	UFUNCTION(BlueprintCallable, Category="Limen|Items")
 	virtual AActor* GetActor() override;
 	// ILimenInventoryItem
 
@@ -79,25 +80,30 @@ public:
 	void SetItemQuantity(const int32 InItemQuantity);
 
 protected:
-	UPROPERTY(EditDefaultsOnly, Category="Limen")
+	UPROPERTY(EditDefaultsOnly, Category="Item")
 	float PickupAnimationTime;
-	UPROPERTY(EditDefaultsOnly, Category="Limen|Item Actions")
+	
+	UPROPERTY(EditDefaultsOnly, Category="Item|Item Actions")
 	TArray<TSubclassOf<ULimenItemAction>> ItemActionsClass;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Item Parameters", meta=(ClampMin="1"))
+	UPROPERTY(EditDefaultsOnly, Category="Item|Item Actions")
+	TSubclassOf<ULimenItemAction> PrimaryItemActionClass;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Item|Item Parameters", meta=(ClampMin="1"))
 	int32 ItemQuantity;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Item Parameters")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Item|Item Parameters")
 	FText DisplayName;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Item Parameters")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Item|Item Parameters")
 	FText Description;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Item Parameters")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Item|Item Parameters")
 	TObjectPtr<UTexture> ItemImage;
 
 	virtual void Interact(AController* InController, APawn* InPawn) override final;
 	virtual void InteractionStopped(AController* InController, APawn* InPawn) override final;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	
 	virtual void PickedUp(AController* InController, APawn* InPawn);
 	virtual void Dropped(AController* InController, APawn* InPawn);
 	virtual void PickUpAnimation(const float AnimationTime);
-	
 	virtual UStaticMeshComponent* GetStaticMesh_Implementation() const;
 	virtual USkeletalMeshComponent* GetSkeletalMesh_Implementation() const;
 	virtual UMeshComponent* GetMesh_Implementation() const;
@@ -106,6 +112,7 @@ private:
 	UPROPERTY(ReplicatedUsing=OnRep_PickUpState)
 	FLimenItemBase_PickUpState PickUpState;
 	TArray<TStrongObjectPtr<ULimenItemAction>> ItemActions;
+	TStrongObjectPtr<ULimenItemAction> PrimaryItemAction;
 	FTimerHandle InteractAnimationTimerHandle;
 
 	UFUNCTION()
