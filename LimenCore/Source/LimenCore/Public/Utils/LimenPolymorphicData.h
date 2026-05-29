@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include <typeinfo>
+#include "LimenCore.h"
 
 
 /**
@@ -31,7 +31,7 @@ public:
 	template<class T>
 	bool ContainsDataType() const
 	{
-		return DataType == GetTypeHash(typeid(T).name());
+		return DataType == FLimenTypeRegistry::GetTypeID<T>();
 	}
 	
 	template<class T>
@@ -41,14 +41,11 @@ public:
 	}
 
 	template<class T>
-	T* As()
+	T As() const
 	{
 		static_assert(std::is_trivially_copyable_v<T>, "T must be trivially copyable");
-		check(ContainsDataType<T>());
-
-		T OutData;
-		FMemory::Memcpy(&OutData, Data.Get(), sizeof(T));
-		return OutData;
+		checkf(ContainsDataType<T>(), TEXT("Mismatched type extraction"))
+		return *reinterpret_cast<T*>(Data.Get());
 	}
 
 	void Serialize(FArchive& Ar);
@@ -60,8 +57,8 @@ private:
 
 	template<class T>
 	void SetDataInternal(const T& InData)
-	{
-		DataType = GetTypeHash(typeid(T).name());
+	{		
+		DataType = FLimenTypeRegistry::GetTypeID<T>();
 		DataSize = sizeof(InData);
 		
 		Data = MakeUnique<std::byte[]>(DataSize);

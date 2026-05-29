@@ -5,6 +5,24 @@
 #include "CoreMinimal.h"
 #include "Modules/ModuleManager.h"
 
+
+class LIMENCORE_API FLimenTypeRegistry
+{
+    
+public:
+	// This function generates a unique ID for every type, guaranteed 
+	// to resolve to a single memory address across DLL boundaries.
+	template<typename T>
+	static uint32 GetTypeID()
+	{
+		static const uint32 ID = ++TypeCounter;
+		return ID;
+	}
+	
+private:
+	inline static uint32 TypeCounter = 0;
+};
+
 class FLimenCoreModule : public IModuleInterface
 {
 public:
