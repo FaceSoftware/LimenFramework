@@ -44,7 +44,7 @@ FORCEINLINE uint32 GetTypeHash(const FLimenInventorySlot& Slot)
 
 
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
-class LIMENINTERACTION_API ULimenSlotInventoryComponent : public UActorComponent, public ILimenInventory
+class LIMENINTERACTION_API ULimenSlotInventoryComponent : public UActorComponent /*, public ILimenInventory */
 {
 	GENERATED_BODY()
 	
@@ -60,12 +60,12 @@ public:
 	virtual void InitializeComponent() override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	
-	virtual FInventoryUpdate& GetOnInventoryUpdated() override;
-	virtual FInventoryUpdate& GetOnInventoryRefreshed() override;
-	virtual FInventoryItemUpdate& GetOnItemFailedToAdd() override;
-	virtual FInventoryItemUpdate& GetOnItemAdded() override;
-	virtual FInventoryItemUpdate& GetOnItemRemoved() override;
-	virtual FInventoryItemUpdate& GetOnItemUpdated() override;
+	// virtual FInventoryUpdate& GetOnInventoryUpdated() override;
+	// virtual FInventoryUpdate& GetOnInventoryRefreshed() override;
+	// virtual FInventoryItemUpdate& GetOnItemFailedToAdd() override;
+	// virtual FInventoryItemUpdate& GetOnItemAdded() override;
+	// virtual FInventoryItemUpdate& GetOnItemRemoved() override;
+	// virtual FInventoryItemUpdate& GetOnItemUpdated() override;
 	
 	FLimenInventorySlot& FindOrAddSlot(const FName& SlotName);
 	void RemoveSlot(const FName& SlotName);

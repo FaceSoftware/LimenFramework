@@ -7,6 +7,7 @@
 #include "LimenGridInventoryWidget.generated.h"
 
 
+class ILimenInventory;
 class SLimenGridInventoryEntry;
 struct FInventoryCellUpdate;
 class ULimenGridCellWidget;
@@ -49,11 +50,11 @@ private:
 	TSubclassOf<ULimenGridCellWidget> CellWidget;
 
 	TSharedPtr<SGridPanel> GridPanel;
-	FDelegateHandle CellUpdateDelegateHandle;
+	FDelegateHandle InventoryUpdateDelegateHandle;
 	TSet<FIntVector2> HighlightedCells;
 	TArray<TSharedPtr<SLimenGridInventoryEntry>> GridCellWidgets;
 	
-	virtual void InventoryCellUpdate(const TArray<FInventoryCellUpdate>& Updates);
+	virtual void InventoryUpdate(const TScriptInterface<ILimenInventory>& Inventory);
 	
 	FIntVector2 CursorPositionToCellCoordinate(const FGeometry& MyGeometry, const FVector2D& ScreenCursorPosition) const;
 	TOptional<FIntVector2> GetRootCellCoordinates(const FGeometry& MyGeometry, const FDragDropEvent& DragDropEvent) const;

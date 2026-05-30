@@ -14,6 +14,14 @@
 #include "Net/Core/PushModel/PushModel.h"
 
 
+namespace Limen::Interaction::ItemTags
+{
+	UE_DEFINE_GAMEPLAY_TAG(Hold, TEXT("Limen.Item.Hold"))
+	UE_DEFINE_GAMEPLAY_TAG(Discard, TEXT("Limen.Item.Discard"))
+}
+
+
+
 ALimenItemBase::ALimenItemBase(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
 {
 	ItemQuantity = 1;
@@ -51,22 +59,6 @@ void ALimenItemBase::PostInitializeComponents()
 		PrimaryItemAction = TStrongObjectPtr(PrimaryAction);
 		PrimaryAction->SetupAction(this);
 	}
-}
-
-UStaticMeshComponent* ALimenItemBase::GetStaticMesh_Implementation() const
-{
-	return nullptr;
-}
-
-USkeletalMeshComponent* ALimenItemBase::GetSkeletalMesh_Implementation() const
-{
-	return nullptr;
-}
-
-UMeshComponent* ALimenItemBase::GetMesh_Implementation() const
-{
-	if (UMeshComponent* StaticMesh = GetStaticMesh()) { return StaticMesh; }
-	return GetSkeletalMesh();
 }
 
 void ALimenItemBase::OnRep_PickUpState()
@@ -121,6 +113,37 @@ AActor* ALimenItemBase::GetActor()
 	return this;
 }
 
+bool ALimenItemBase::HasGameplayTag(const FGameplayTag& Test) const
+{
+	return ItemTags.HasTag(Test);
+}
+
+bool ALimenItemBase::HasGameplayTag(const FNativeGameplayTag& Test) const
+{
+	return HasGameplayTag(Test.GetTag());
+}
+
+const FGameplayTagContainer& ALimenItemBase::GetTags() const
+{
+	return ItemTags;
+}
+
+UStaticMeshComponent* ALimenItemBase::GetStaticMesh() const
+{
+	return nullptr;
+}
+
+USkeletalMeshComponent* ALimenItemBase::GetSkeletalMesh() const
+{
+	return nullptr;
+}
+
+UMeshComponent* ALimenItemBase::GetMesh() const
+{
+	if (UMeshComponent* StaticMesh = GetStaticMesh()) { return StaticMesh; }
+	return GetSkeletalMesh();
+}
+
 void ALimenItemBase::PickUp(AController* InController, APawn* InPawn)
 {
 	check(HasAuthority())
@@ -170,9 +193,6 @@ void ALimenItemBase::Interact(AController* InController, APawn* InPawn)
 void ALimenItemBase::InteractionStopped(AController* InController, APawn* InPawn)
 {
 	Super::InteractionStopped(InController, InPawn);
-	
-	// Hardcoded: Marked final because items should only need one interaction.
-	// Remove the finality of this function in case that functionality is needed.
 }
 
 void ALimenItemBase::EndPlay(const EEndPlayReason::Type EndPlayReason)

@@ -38,14 +38,14 @@ void SLimenGridInventory::SetInventory(ULimenGridInventoryComponent* InInventory
 {
 	if (InventoryComponent.IsValid())
 	{
-		InventoryComponent.Get()->OnCellUpdated.Remove(CellUpdateDelegateHandle);
+		InventoryComponent.Get()->OnInventoryUpdated.Remove(InventoryUpdateDelegateHandle);
 	}
 	
 	InventoryComponent = TWeakObjectPtr(InInventory);
 	if (InventoryComponent.IsValid())
 	{
 		InventorySize = InventoryComponent.Get()->GetSize();
-		CellUpdateDelegateHandle = InventoryComponent.Get()->OnCellUpdated.AddRaw(this, &ThisClass::InventoryCellUpdate);
+		InventoryUpdateDelegateHandle = InventoryComponent.Get()->GetOnInventoryUpdated().AddSP(this, &ThisClass::InventoryUpdate);
 	}
 	else
 	{
@@ -70,7 +70,7 @@ FReply SLimenGridInventory::OnDragOver(const FGeometry& MyGeometry, const FDragD
 	
 	if (const TArray<TScriptInterface<ILimenInventoryItem>>& GridItems = Operation->GetBoundItems(); !GridItems.IsEmpty())
 	{
-		const bool bCanAdd = InventoryComponent.Get()->CanPutStackAt(GridItems, RootCellCoordinates.GetValue()) != 0;
+		const bool bCanAdd = InventoryComponent.Get()->CanAddStackAt(GridItems, RootCellCoordinates.GetValue()) != 0;
 		
 		for (const FIntVector2& Cell : PlacementCells)
 		{
@@ -101,12 +101,12 @@ FReply SLimenGridInventory::OnDrop(const FGeometry& MyGeometry, const FDragDropE
 	const TSharedPtr Operation = DragDropEvent.GetOperationAs<FGridEntryDragDropOperation>();
 	if (!Operation.IsValid()) { return FReply::Unhandled(); }
 
-	if (InventoryComponent->CanPutStackAt(Operation->GetBoundItems(), RootCellCoordinates.GetValue()))
+	if (InventoryComponent->CanAddStackAt(Operation->GetBoundItems(), RootCellCoordinates.GetValue()))
 	{
 		auto Stack = Operation->GetBoundInventoryComponent()->GetItemStack(Operation->GetCoordinates());
 		InventoryComponent->AddItems(Stack, RootCellCoordinates.GetValue());
 		
-		if (!Stack.IsEmpty()) // return left over items from the stack
+		if (!Stack.IsEmpty()) // return leftover items from the stack
 		{
 			Operation->GetBoundInventoryComponent()->AddItems(Stack, Operation->GetCoordinates());
 		}
@@ -124,7 +124,7 @@ void SLimenGridInventory::OnDragLeave(const FDragDropEvent& DragDropEvent)
 	ClearHighlightedCells();
 }
 
-void SLimenGridInventory::InventoryCellUpdate(const TArray<FInventoryCellUpdate>& Updates)
+void SLimenGridInventory::InventoryUpdate(const TScriptInterface<ILimenInventory>& Inventory)
 {
 	CreateInventoryGrid();
 	ChildSlot
@@ -134,7 +134,7 @@ void SLimenGridInventory::InventoryCellUpdate(const TArray<FInventoryCellUpdate>
 }
 
 FIntVector2 SLimenGridInventory::CursorPositionToCellCoordinate(const FGeometry& MyGeometry,
-	const FVector2D& ScreenCursorPosition) const
+                                                                const FVector2D& ScreenCursorPosition) const
 {
 	// Screen to local space
 	const FVector2D LocalPos = MyGeometry.AbsoluteToLocal(ScreenCursorPosition);

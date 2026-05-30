@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Items/LimenPhysicalItem.h"
+#include "Items/LimenItemBase.h"
 #include "LimenTool.generated.h"
 
 
@@ -19,7 +19,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FBatteryChanged, const double, Batte
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FToolActivationDelegate, const bool, bIsActive);
 
 UCLASS(Blueprintable, BlueprintType)
-class LIMENTOOLS_API ALimenTool : public ALimenPhysicalItem
+class LIMENTOOLS_API ALimenTool : public ALimenItemBase
 {
 	GENERATED_BODY()
 

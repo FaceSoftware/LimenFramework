@@ -32,41 +32,41 @@ void ULimenSlotInventoryComponent::GetLifetimeReplicatedProps(TArray<FLifetimePr
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, ReplicatedSlots, Params)
 }
 
-FInventoryUpdate& ULimenSlotInventoryComponent::GetOnInventoryUpdated()
-{
-	static FInventoryUpdate Temp;
-	return Temp;
-}
-
-FInventoryUpdate& ULimenSlotInventoryComponent::GetOnInventoryRefreshed()
-{
-	static FInventoryUpdate Temp;
-	return Temp;
-}
-
-FInventoryItemUpdate& ULimenSlotInventoryComponent::GetOnItemFailedToAdd()
-{
-	static FInventoryItemUpdate Temp;
-	return Temp;
-}
-
-FInventoryItemUpdate& ULimenSlotInventoryComponent::GetOnItemAdded()
-{
-	static FInventoryItemUpdate Temp;
-	return Temp;
-}
-
-FInventoryItemUpdate& ULimenSlotInventoryComponent::GetOnItemRemoved()
-{
-	static FInventoryItemUpdate Temp;
-	return Temp;
-}
-
-FInventoryItemUpdate& ULimenSlotInventoryComponent::GetOnItemUpdated()
-{
-	static FInventoryItemUpdate Temp;
-	return Temp;
-}
+// FInventoryUpdate& ULimenSlotInventoryComponent::GetOnInventoryUpdated()
+// {
+// 	static FInventoryUpdate Temp;
+// 	return Temp;
+// }
+// 
+// FInventoryUpdate& ULimenSlotInventoryComponent::GetOnInventoryRefreshed()
+// {
+// 	static FInventoryUpdate Temp;
+// 	return Temp;
+// }
+// 
+// FInventoryItemUpdate& ULimenSlotInventoryComponent::GetOnItemFailedToAdd()
+// {
+// 	static FInventoryItemUpdate Temp;
+// 	return Temp;
+// }
+// 
+// FInventoryItemUpdate& ULimenSlotInventoryComponent::GetOnItemAdded()
+// {
+// 	static FInventoryItemUpdate Temp;
+// 	return Temp;
+// }
+// 
+// FInventoryItemUpdate& ULimenSlotInventoryComponent::GetOnItemRemoved()
+// {
+// 	static FInventoryItemUpdate Temp;
+// 	return Temp;
+// }
+// 
+// FInventoryItemUpdate& ULimenSlotInventoryComponent::GetOnItemUpdated()
+// {
+// 	static FInventoryItemUpdate Temp;
+// 	return Temp;
+// }
 
 FLimenInventorySlot& ULimenSlotInventoryComponent::FindOrAddSlot(const FName& SlotName)
 {

@@ -8,10 +8,11 @@
 #include "ReplicatedInventoryData.generated.h"
 
 
+class ILimenInventory;
 struct FLimenReplicatedInventorySlotsArray;
 class ILimenSlotInventoryItem;
 class ULimenSlotInventoryComponent;
-struct FLimenReplicatedInventoryItemRegistryArray;
+struct FLimenReplicatedInventoryArray;
 class ALimenItemBase;
 class ULimenInventoryComponent;
 
@@ -21,7 +22,7 @@ class ULimenInventoryComponent;
 ///
 
 USTRUCT()
-struct FLimenReplicatedInventoryItemRegistry : public FFastArraySerializerItem
+struct FLimenReplicatedInventoryItem : public FFastArraySerializerItem
 {
 	GENERATED_BODY()
 
@@ -30,17 +31,17 @@ struct FLimenReplicatedInventoryItemRegistry : public FFastArraySerializerItem
 	UPROPERTY()
 	TWeakObjectPtr<AActor> ItemInstance;
 
-	explicit FLimenReplicatedInventoryItemRegistry(AActor* InItem);
-	FLimenReplicatedInventoryItemRegistry();
+	explicit FLimenReplicatedInventoryItem(AActor* InItem);
+	FLimenReplicatedInventoryItem();
 
 	/**
-	 * Called right before deleting element during replication.
+	 * Called right before deleting an element during replication.
 	 * 
 	 * @param InArraySerializer	Array serializer that owns the item and has triggered the replication call
 	 * 
 	 * NOTE: intentionally not virtual; invoked via templated code, @see FExampleItemEntry
 	 */
-	void PreReplicatedRemove(const FLimenReplicatedInventoryItemRegistryArray& InArraySerializer);
+	void PreReplicatedRemove(const FLimenReplicatedInventoryArray& InArraySerializer);
 	/**
 	 * Called after adding and serializing a new element
 	 *
@@ -48,14 +49,14 @@ struct FLimenReplicatedInventoryItemRegistry : public FFastArraySerializerItem
 	 * 
 	 * NOTE: intentionally not virtual; invoked via templated code, @see FExampleItemEntry
 	 */
-	void PostReplicatedAdd(const FLimenReplicatedInventoryItemRegistryArray& InArraySerializer);
+	void PostReplicatedAdd(const FLimenReplicatedInventoryArray& InArraySerializer);
 	/**
 	 * Called after updating an existing element with new data
 	 *
 	 * @param InArraySerializer	Array serializer that owns the item and has triggered the replication call
 	 * NOTE: intentionally not virtual; invoked via templated code, @see FExampleItemEntry
 	 */
-	 void PostReplicatedChange(const FLimenReplicatedInventoryItemRegistryArray& InArraySerializer);
+	 void PostReplicatedChange(const FLimenReplicatedInventoryArray& InArraySerializer);
 
 	/**
 	 * Called when logging LogNetFastTArray (log or lower verbosity)
@@ -68,18 +69,18 @@ struct FLimenReplicatedInventoryItemRegistry : public FFastArraySerializerItem
 
 
 USTRUCT()
-struct FLimenReplicatedInventoryItemRegistryArray : public FFastArraySerializer
+struct FLimenReplicatedInventoryArray : public FFastArraySerializer
 {
 	GENERATED_BODY()
 
 	UPROPERTY()
-	TArray<FLimenReplicatedInventoryItemRegistry> Items;
+	TArray<FLimenReplicatedInventoryItem> Items;
 	UPROPERTY()
-	TWeakObjectPtr<ULimenInventoryComponent> Owner;
+	TWeakObjectPtr<ULimenInventoryComponent> OwnerInventory;
 
 	bool NetDeltaSerialize(FNetDeltaSerializeInfo & DeltaParms)
 	{
-		return FastArrayDeltaSerialize<FLimenReplicatedInventoryItemRegistry, FLimenReplicatedInventoryItemRegistryArray>(
+		return FastArrayDeltaSerialize<FLimenReplicatedInventoryItem, FLimenReplicatedInventoryArray>(
 			Items, DeltaParms, *this);
 	}
 
@@ -105,7 +106,7 @@ struct FLimenReplicatedInventoryItemRegistryArray : public FFastArraySerializer
 	void PostReplicatedChange(const TArrayView<int32>& ChangedIndices, int32 FinalSize);
 };
 
-DECLARE_STRUCT_OPS_TYPE_TRAITS(FLimenReplicatedInventoryItemRegistryArray)
+DECLARE_STRUCT_OPS_TYPE_TRAITS(FLimenReplicatedInventoryArray)
 
 
 

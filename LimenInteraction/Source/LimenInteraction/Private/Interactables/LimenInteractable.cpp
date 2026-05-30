@@ -20,6 +20,8 @@ void ALimenInteractable::PostInitializeComponents()
 	
 	for (ULimenInteractableComponent* InteractableAreaComponent : GetInteractableComponents())
 	{
+		InteractableAreaComponent->OnHoverStart.AddUObject(this, &ThisClass::OnHoverStart_Internal);
+		InteractableAreaComponent->OnHoverEnd.AddUObject(this, &ThisClass::OnHoverEnd_Internal);
 		InteractableAreaComponent->OnInteract.AddUObject(this, &ThisClass::OnInteract_Internal);
 		InteractableAreaComponent->OnInteractionStopped.AddUObject(this, &ThisClass::OnInteractionStopped_Internal);
 	}
@@ -65,6 +67,14 @@ void ALimenInteractable::SetUniqueName(const FName& NewUniqueName)
 	UniqueName = NewUniqueName;
 }
 
+void ALimenInteractable::HoverStart(AController* InController, APawn* InPawn)
+{
+}
+
+void ALimenInteractable::HoverEnd(AController* InController, APawn* InPawn)
+{
+}
+
 void ALimenInteractable::PostDataSaved()
 {
 }
@@ -87,6 +97,18 @@ void ALimenInteractable::Interact(AController* InController, APawn* InPawn)
 void ALimenInteractable::InteractionStopped(AController* InController, APawn* InPawn)
 {
 	bIsBeingContinuouslyInteracted = false;	
+}
+
+void ALimenInteractable::OnHoverStart_Internal(AController* InController, APawn* InPawn)
+{
+	HoverStart(InController, InPawn);
+	OnHoverStart.Broadcast(InController, InPawn);
+}
+
+void ALimenInteractable::OnHoverEnd_Internal(AController* InController, APawn* InPawn)
+{
+	HoverEnd(InController, InPawn);
+	OnHoverEnd.Broadcast(InController, InPawn);
 }
 
 void ALimenInteractable::OnInteract_Internal(AController* InController, APawn* InPawn)

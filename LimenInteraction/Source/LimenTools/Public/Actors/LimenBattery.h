@@ -3,14 +3,14 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Items/LimenDiscardableItem.h"
+#include "Items/LimenItemBase.h"
 #include "LimenBattery.generated.h"
 
 class ULimenBatteryAttribute;
 class ULimenAttributeComponent;
 
 UCLASS()
-class LIMENTOOLS_API ALimenBattery : public ALimenDiscardableItem
+class LIMENTOOLS_API ALimenBattery : public ALimenItemBase
 {
 	GENERATED_BODY()
 

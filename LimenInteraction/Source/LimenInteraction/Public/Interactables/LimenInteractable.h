@@ -18,6 +18,8 @@ class LIMENINTERACTION_API ALimenInteractable : public ALimenGameplayActor, publ
 public:
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FInteractableDelegate, AController* /* Controller */, APawn* /* Pawn */);
 	
+	FInteractableDelegate OnHoverStart;
+	FInteractableDelegate OnHoverEnd;
 	FInteractableDelegate OnInteract;
 	FInteractableDelegate OnInteractionStopped;
 	
@@ -61,6 +63,8 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Interactable")
 	FName UniqueName;
 
+	virtual void HoverStart(AController* InController, APawn* InPawn);
+	virtual void HoverEnd(AController* InController, APawn* InPawn);
 	virtual void Interact(AController* InController, APawn* InPawn);
 	virtual void InteractionStopped(AController* InController, APawn* InPawn);
 	
@@ -70,6 +74,8 @@ private:
 	
 	bool bIsBeingContinuouslyInteracted;
 	
+	void OnHoverStart_Internal(AController* InController, APawn* InPawn);
+	void OnHoverEnd_Internal(AController* InController, APawn* InPawn);
 	void OnInteract_Internal(AController* InController, APawn* InPawn);
 	void OnInteractionStopped_Internal(AController* InController, APawn* InPawn);
 };
