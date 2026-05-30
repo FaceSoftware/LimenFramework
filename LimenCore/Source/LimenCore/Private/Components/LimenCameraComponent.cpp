@@ -3,6 +3,7 @@
 
 #include "Components/LimenCameraComponent.h"
 
+#include "CineCameraActor.h"
 #include "BlueprintLibraries/LimenMath.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
@@ -66,6 +67,8 @@ void ULimenCameraComponent::BeginPlay()
 
 void ULimenCameraComponent::GetCameraView(float DeltaTime, FMinimalViewInfo& DesiredView)
 {
+	// Super::GetCameraView(DeltaTime, DesiredView)
+	
 	if (IsXRHeadTrackedCamera())
 	{
 		HandleXRCamera(DeltaTime);
@@ -104,6 +107,15 @@ void ULimenCameraComponent::GetCameraView(float DeltaTime, FMinimalViewInfo& Des
 			
 			CachedControlRotation = TargetControlRotation;
 			CachedCameraRotation = FinalCameraRotation;
+		}
+	}
+	else if (TObjectPtr<ACineCameraActor> Cam = Cast<ACineCameraActor>(GetOwner()))
+	{
+		// TODO maybe we should do the lookat logic here instead?  Maybe with some blend amount if that can be determined.
+		// Or defer the Camera tick group until the latest it can be.
+		if (Cam->LookatTrackingSettings.LastLookatTrackingRotationFrame == GFrameNumber)
+		{
+			SetWorldRotation(Cam->LookatTrackingSettings.LastLookatTrackingRotation);
 		}
 	}
 	
@@ -162,6 +174,7 @@ void ULimenCameraComponent::GetCameraView(float DeltaTime, FMinimalViewInfo& Des
 	DesiredView.bUseFirstPersonParameters = bEnableFirstPersonFieldOfView || bEnableFirstPersonScale;
 	
 	DesiredView.ApplyOverscan(Overscan, bScaleResolutionWithOverscan, bCropOverscan);
+	DesiredView.ApplyAsymmetricOverscan(AsymmetricOverscan, bScaleResolutionWithOverscan, bCropOverscan);
 	
 	if (bAutoCalculateOrthoPlanes)
 	{
@@ -183,7 +196,7 @@ void ULimenCameraComponent::GetCameraView(float DeltaTime, FMinimalViewInfo& Des
 		DesiredView.PostProcessSettings = PostProcessSettings;
 	}
 
-	// If this camera component has a motion vector simulation transform, use that for the current view's previous transform
+	// If this camera component has a motion vector simumlation transform, use that for the current view's previous transform
 	DesiredView.PreviousViewTransform = FMotionVectorSimulation::Get().GetPreviousTransform(this);
 }
 
