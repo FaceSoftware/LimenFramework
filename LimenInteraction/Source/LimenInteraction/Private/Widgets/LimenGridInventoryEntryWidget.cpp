@@ -8,10 +8,8 @@
 
 BEGIN_SLATE_FUNCTION_BUILD_OPTIMIZATION
 
-FInventoryGridCellData::FInventoryGridCellData()
+FItemGridCellWidgetData::FItemGridCellWidgetData() : StackNumber(INDEX_NONE), Inventory(nullptr), bIsRotated(false)
 {
-	StackNumber = INDEX_NONE;
-	Inventory = nullptr;
 }
 
 void ULimenGridCellWidget::SetPlacementHighlightCase(EGridCellHighlightCase NewCase)
@@ -19,24 +17,52 @@ void ULimenGridCellWidget::SetPlacementHighlightCase(EGridCellHighlightCase NewC
 	PlacementHighlightCaseChanged(NewCase);
 }
 
-void ULimenGridItemWidget::SetCellData(const FInventoryGridCellData& InData)
+void ULimenGridItemWidget::SetCellData(const FItemGridCellWidgetData& InData)
 {
 	CellData = InData;
 	CellDataSet(InData);
 }
 
-const FInventoryGridCellData& ULimenGridItemWidget::GetCellData() const
+const FItemGridCellWidgetData& ULimenGridItemWidget::GetCellData() const
 {
 	return CellData;
 }
 
+
+
+///
+///
+///
+
+
+
+void ULimenDragDropDecoratorWidget::SetOperationData(const FDragDropOperationData& InData)
+{
+}
+
+const FDragDropOperationData& ULimenDragDropDecoratorWidget::GetOperationData() const
+{
+	return OperationData;
+}
+
+
+///
+///
+///
+
+
+
 FGridEntryDragDropOperation::FGridEntryDragDropOperation(const FIntVector2& Coordinates,
                                                          const FVector2D& GridCellSize,
                                                          const FGridInventoryCell* InGridInventoryCell,
-                                                         ULimenGridInventoryComponent* BoundInventoryComponent)
+                                                         ULimenGridInventoryComponent* BoundInventoryComponent,
+                                                         const bool bRotate,
+                                                         const TSharedPtr<SWidget>& DecoratorWidget)
 															 : 
 														 Coordinates(Coordinates),
 														 GridCellSize(GridCellSize),
+														 bRotate(bRotate),
+														 DecoratorWidget(DecoratorWidget),
 														 GridCell(InGridInventoryCell),
 														 BoundInventoryComponent(BoundInventoryComponent)
 {
@@ -51,19 +77,22 @@ void FGridEntryDragDropOperation::OnDragged(const FDragDropEvent& DragDropEvent)
 
 TSharedPtr<SWidget> FGridEntryDragDropOperation::GetDefaultDecorator() const
 {	
-	const FVector2D ImageSize = GridCellSize * FVector2D(GridCell->GetDefinition()->Size);
+	FVector2D ImageSize = GridCellSize * FVector2D(GridCell->GetDefinition()->Size);
+	if (bRotate) { ImageSize = FLimenMath::SwizzleVector2(ImageSize); }
+	
 	return SNew(SBox)
 		.WidthOverride(ImageSize.X)
 		.HeightOverride(ImageSize.Y)
-		.RenderOpacity(0.1)
+		.RenderOpacity(0.5)
 		[
-			SNew(SImage).Image(&GetItemBrush())
+			DecoratorWidget.IsValid() ? DecoratorWidget.ToSharedRef() : SNew(SImage).Image(&GetItemBrush())
 		];
 }
 
 FVector2D FGridEntryDragDropOperation::GetDecoratorPosition() const
 {
-	const FVector2D ImageSize = GridCellSize * FVector2D(GridCell->GetDefinition()->Size);
+	FVector2D ImageSize = GridCellSize * FVector2D(GridCell->GetDefinition()->Size);
+	if (bRotate) { ImageSize = FLimenMath::SwizzleVector2(ImageSize); }
 	return CursorPosition - ImageSize * 0.5f;
 }
 
@@ -93,7 +122,7 @@ void SLimenGridItem::Construct(const FArguments& InArgs)
 
 	Coordinates = InArgs._Coordinates;
 	GridCellSize = InArgs._GridCellSize;
-	ItemWidget = InArgs._CellWidget;
+	ItemWidgetClass = InArgs._CellWidget;
 	WorldContext = InArgs._WorldContext;
 	
 	CreateWidgetInternal();
@@ -112,23 +141,33 @@ FReply SLimenGridItem::OnMouseButtonDown(const FGeometry& MyGeometry, const FPoi
 FReply SLimenGridItem::OnDragDetected(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
 {
 	if (!GridCell) { return FReply::Unhandled(); }
-	
 	if (GridCell->PeekItems().IsEmpty()) { return FReply::Unhandled(); }
-	const TSharedRef Op = MakeShared<FGridEntryDragDropOperation>(Coordinates, GridCellSize, GridCell, BoundInventoryComponent.Get());
+	
+	TSharedPtr<SWidget> SlateDecorator = nullptr;
+	if (DragDropDecoratorWidgetClass)
+	{
+		if (auto* DecoratorWidget = CreateWidget<ULimenDragDropDecoratorWidget>(WorldContext.Get(), DragDropDecoratorWidgetClass))
+		{
+			SlateDecorator = DecoratorWidget->TakeWidget();
+		}
+	}
+	
+	const TSharedRef Op = MakeShared<FGridEntryDragDropOperation>(Coordinates, GridCellSize, GridCell, BoundInventoryComponent.Get(), GridCell->IsItemRotated(), SlateDecorator);
 	return FReply::Handled().BeginDragDrop(Op);
 }
 
 void SLimenGridItem::CreateWidgetInternal()
 {	
-	if (!ItemWidget) { return; }
+	if (!ItemWidgetClass) { return; }
 	
-	ItemWidgetPtr = TStrongObjectPtr(CreateWidget<ULimenGridItemWidget>(WorldContext.Get(), ItemWidget));
+	ItemWidgetPtr = TStrongObjectPtr(CreateWidget<ULimenGridItemWidget>(WorldContext.Get(), ItemWidgetClass));
 	check(ItemWidgetPtr.IsValid())
 	
-	FInventoryGridCellData Data;
+	FItemGridCellWidgetData Data;
 	Data.StackNumber = GridCell ? GridCell->PeekItems().Num() : 0;
 	Data.Inventory = BoundInventoryComponent.Get();
 	Data.Items = GridCell ? GridCell->PeekItems() : TArray<TScriptInterface<ILimenInventoryItem>>();
+	Data.bIsRotated = GridCell ? GridCell->IsItemRotated() : false;
 	ItemWidgetPtr->SetCellData(Data);
 	
 	ChildSlot

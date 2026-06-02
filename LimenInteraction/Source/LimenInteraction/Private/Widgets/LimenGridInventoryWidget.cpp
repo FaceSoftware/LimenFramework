@@ -24,6 +24,8 @@ void SLimenGridInventory::Construct(const FArguments& InArgs)
 	CellSize = InArgs._CellSize;	
 	CellWidgetClass = InArgs._CellWidget;
 	ItemDisplayWidgetClass = InArgs._ItemDisplayWidget;
+	RotateItemKey = InArgs._RotateItemKey;
+	DragDropDecoratorWidget = InArgs._DragDropDecoratorWidget;
 	
 	CreateInventoryGrid();
 }
@@ -49,6 +51,12 @@ void SLimenGridInventory::SetInventory(ULimenGridInventoryComponent* InInventory
 	CreateInventoryGrid();
 }
 
+bool SLimenGridInventory::SupportsKeyboardFocus() const
+{
+	// return SCompoundWidget::SupportsKeyboardFocus();
+	return true;
+}
+
 FReply SLimenGridInventory::OnDragOver(const FGeometry& MyGeometry, const FDragDropEvent& DragDropEvent)
 {
 	FIntVector2 CellCoordinates;
@@ -67,12 +75,15 @@ FReply SLimenGridInventory::OnDragOver(const FGeometry& MyGeometry, const FDragD
 	
 	const TSharedPtr Operation = DragDropEvent.GetOperationAs<FGridEntryDragDropOperation>();
 	if (!Operation.IsValid()) { return FReply::Unhandled(); }
+	
+	ActiveDragDropOperation = Operation;
+	const bool bRotateItem = Operation->ShouldRotateItem();
 
 	const bool bValidOperation = 
 		(
 			Operation->GetBoundInventoryComponent() == InventoryComponent.Get() ?
-				InventoryComponent.Get()->CanMoveStackTo(Operation->GetBoundItems(), CellCoordinates):
-				InventoryComponent.Get()->CanAddStackAt(Operation->GetBoundItems(), CellCoordinates)
+				InventoryComponent.Get()->CanMoveStackTo(Operation->GetBoundItems(), CellCoordinates, bRotateItem):
+				InventoryComponent.Get()->CanAddStackAt(Operation->GetBoundItems(), CellCoordinates, bRotateItem)
 		) > 0;
 	
 	for (const FIntVector2& Cell : PlacementCells)
@@ -109,29 +120,31 @@ FReply SLimenGridInventory::OnDrop(const FGeometry& MyGeometry, const FDragDropE
 	const TSharedPtr Operation = DragDropEvent.GetOperationAs<FGridEntryDragDropOperation>();
 	if (!Operation.IsValid()) { return FReply::Unhandled(); }
 	
+	const bool bRotateItem = Operation->ShouldRotateItem();
 	
 	if (Operation->GetBoundInventoryComponent() == InventoryComponent.Get())
 	{
-		if (InventoryComponent->CanMoveStackTo(Operation->GetBoundItems(), CellCoordinates) > 0)
+		if (InventoryComponent->CanMoveStackTo(Operation->GetBoundItems(), CellCoordinates, bRotateItem) > 0)
 		{
-			InventoryComponent->MoveItemStack(Operation->GetCoordinates(), CellCoordinates);
+			verify(InventoryComponent->MoveItemStack(Operation->GetCoordinates(), CellCoordinates, bRotateItem) > 0)
 		}
 	}
 	else
 	{
-		if (InventoryComponent->CanAddStackAt(Operation->GetBoundItems(), CellCoordinates) > 0)
+		if (InventoryComponent->CanAddStackAt(Operation->GetBoundItems(), CellCoordinates, bRotateItem) > 0)
 		{
 			auto Stack = Operation->GetBoundInventoryComponent()->GetItemStack(Operation->GetCoordinates());
-			InventoryComponent->AddItems(Stack, CellCoordinates);
+			InventoryComponent->AddItems(Stack, CellCoordinates, bRotateItem);
 			
 			if (!Stack.IsEmpty()) // return leftover items from the stack
 			{
-				Operation->GetBoundInventoryComponent()->AddItems(Stack, Operation->GetCoordinates());
+				Operation->GetBoundInventoryComponent()->AddItems(Stack, Operation->GetCoordinates(), bRotateItem);
 			}
 		}
 	}
 
 	ClearHighlightedCells();
+	ActiveDragDropOperation.Reset();
 	
 	return FReply::Handled().EndDragDrop();
 }
@@ -140,7 +153,20 @@ void SLimenGridInventory::OnDragLeave(const FDragDropEvent& DragDropEvent)
 {
 	SCompoundWidget::OnDragLeave(DragDropEvent);
 	
+	ActiveDragDropOperation.Reset();
 	ClearHighlightedCells();
+}
+
+FReply SLimenGridInventory::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
+{
+	const FReply ParentReply = SCompoundWidget::OnKeyDown(MyGeometry, InKeyEvent);
+	if (ParentReply.IsEventHandled()) { return ParentReply; }
+	
+	if (InKeyEvent.GetKey() != RotateItemKey) { return FReply::Unhandled(); }
+	if (!ActiveDragDropOperation.IsValid()) { return FReply::Unhandled(); }
+	
+	ActiveDragDropOperation->RotateItem();
+	return FReply::Handled();
 }
 
 void SLimenGridInventory::InventoryUpdate(const TScriptInterface<ILimenInventory>& Inventory)
@@ -327,9 +353,10 @@ TSharedRef<SGridPanel> SLimenGridInventory::CreateItemGrid()
 				.Coordinates(CurrentCoordinates)
 				.GridCellSize(CellSize)
 				.CellWidget(ItemDisplayWidgetClass)
+				.DragDropDecoratorWidget(DragDropDecoratorWidget)
 				.WorldContext(InventoryComponent->GetWorld());
 			
-			const FIntVector2& ItemSize = Cell->GetDefinition()->Size;
+			const FIntVector2& ItemSize = Cell->GetItemSize();
 			
 			Root->AddSlot(X, Y)
 			.HAlign(HAlign_Fill)
@@ -368,8 +395,9 @@ TSharedRef<SGridPanel> SLimenGridInventory::CreateItemGrid()
 END_SLATE_FUNCTION_BUILD_OPTIMIZATION
 
 
-ULimenGridInventoryWidget::ULimenGridInventoryWidget()
+ULimenGridInventoryWidget::ULimenGridInventoryWidget() : CellSize(FVector2D(32.f)), RotateItemKey(EKeys::R)
 {
+	
 }
 
 TSharedRef<SWidget> ULimenGridInventoryWidget::RebuildWidget()
@@ -378,7 +406,9 @@ TSharedRef<SWidget> ULimenGridInventoryWidget::RebuildWidget()
 		.CellSize(CellSize)
 		.Inventory(GridInventoryComponent.Get())
 		.CellWidget(CellWidget)
-		.ItemDisplayWidget(ItemDisplayWidget);
+		.ItemDisplayWidget(ItemDisplayWidget)
+		.RotateItemKey(RotateItemKey)
+		.DragDropDecoratorWidget(DragDropDecoratorWidget);
 	
 	TSharedRef<SOverlay> Root = SNew(SOverlay);
 	Root->AddSlot()

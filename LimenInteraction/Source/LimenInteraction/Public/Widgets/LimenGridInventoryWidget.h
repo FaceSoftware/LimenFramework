@@ -7,6 +7,8 @@
 #include "LimenGridInventoryWidget.generated.h"
 
 
+class ULimenDragDropDecoratorWidget;
+class FGridEntryDragDropOperation;
 class SLimenGridCell;
 class ULimenGridItemWidget;
 class ILimenInventory;
@@ -33,6 +35,8 @@ public:
 	SLATE_ARGUMENT(FVector2D, CellSize)
 	SLATE_ARGUMENT(TSubclassOf<ULimenGridCellWidget>, CellWidget)
 	SLATE_ARGUMENT(TSubclassOf<ULimenGridItemWidget>, ItemDisplayWidget)
+	SLATE_ARGUMENT(FKey, RotateItemKey)
+	SLATE_ARGUMENT(TSubclassOf<ULimenDragDropDecoratorWidget>, DragDropDecoratorWidget)
 
 SLATE_END_ARGS()
 	
@@ -41,9 +45,12 @@ SLATE_END_ARGS()
 	
 	void SetInventory(ULimenGridInventoryComponent* InInventory);
 	
+	virtual bool SupportsKeyboardFocus() const override;
 	virtual FReply OnDragOver(const FGeometry& MyGeometry, const FDragDropEvent& DragDropEvent) override;
 	virtual FReply OnDrop(const FGeometry& MyGeometry, const FDragDropEvent& DragDropEvent) override;
 	virtual void OnDragLeave(const FDragDropEvent& DragDropEvent) override;
+	virtual FReply OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override;
+	
 
 private:
 	TWeakObjectPtr<ULimenGridInventoryComponent> InventoryComponent;
@@ -53,6 +60,7 @@ private:
 	
 	TSubclassOf<ULimenGridCellWidget> CellWidgetClass;
 	TSubclassOf<ULimenGridItemWidget> ItemDisplayWidgetClass;
+	FKey RotateItemKey;
 
 	TSharedPtr<SGridPanel> CellGridPanel;
 	TSharedPtr<SGridPanel> ItemGridPanel;
@@ -61,6 +69,10 @@ private:
 	
 	TArray<TSharedPtr<SLimenGridCell>> GridCellWidgets;
 	TArray<TSharedPtr<SLimenGridItem>> GridItemWidgets;
+	
+	TSharedPtr<FGridEntryDragDropOperation> ActiveDragDropOperation;
+	
+	TSubclassOf<ULimenDragDropDecoratorWidget> DragDropDecoratorWidget;
 	
 	virtual void InventoryUpdate(const TScriptInterface<ILimenInventory>& Inventory);
 	
@@ -96,7 +108,11 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Grid Inventory")
 	TSubclassOf<ULimenGridItemWidget> ItemDisplayWidget;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Grid Inventory")
+	TSubclassOf<ULimenDragDropDecoratorWidget> DragDropDecoratorWidget;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Grid Inventory")
 	FVector2D CellSize;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Grid Inventory")
+	FKey RotateItemKey;
 	
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 

@@ -19,9 +19,9 @@ struct FGridInventoryCell
 	GENERATED_BODY()
 public:
 	static FGridInventoryCell MakeParent();
-	static FGridInventoryCell MakeParent(const FGridItemDefinition& Definition, const TScriptInterface<ILimenInventoryItem>& InItem, const FIntVector2& InCoordinates);
-	static FGridInventoryCell MakeParent(const FGridItemDefinition& Definition, const TArray<TScriptInterface<ILimenInventoryItem>>& InItems, const FIntVector2& InCoordinates);
-	static FGridInventoryCell MakeChild(FGridInventoryCell* Parent, const FIntVector2& InCoordinates);
+	static FGridInventoryCell MakeParent(const FGridItemDefinition& Definition, const TScriptInterface<ILimenInventoryItem>& InItem, const bool bItemRotated);
+	static FGridInventoryCell MakeParent(const FGridItemDefinition& Definition, const TArray<TScriptInterface<ILimenInventoryItem>>& InItems, const bool bItemRotated);
+	static FGridInventoryCell MakeChild(FGridInventoryCell* Parent);
 	
 	FGridInventoryCell();
 	bool IsParent() const;
@@ -29,20 +29,22 @@ public:
 	FGridInventoryCell* GetParent() const;
 	const TArray<FGridInventoryCell*>& GetChildren() const;
 	TScriptInterface<ILimenInventoryItem> GetItem();
+	bool GetItem(const TScriptInterface<ILimenInventoryItem>& Instance);
 	TArray<TScriptInterface<ILimenInventoryItem>> GetItems();
 	const TArray<TScriptInterface<ILimenInventoryItem>>& PeekItems() const;
 	TSubclassOf<AActor> GetItemClass() const;
 	void AddChild(FGridInventoryCell* Child);
 	const FGridItemDefinition* GetDefinition() const;
 	void AddItem(const TScriptInterface<ILimenInventoryItem>& Item);
-	FIntVector2 GetCoordinates() const;
+	FIntVector2 GetItemSize() const;
+	bool IsItemRotated() const;
 
 private:
-	FIntVector2 Coordinates;
 	FGridInventoryCell* ParentCell;
 	TArray<FGridInventoryCell*> ChildCells;
 	TArray<TScriptInterface<ILimenInventoryItem>> Items;
 	FGridItemDefinition GridItemDefinition;
+	bool bItemRotated;
 };
 
 struct FLimenReplicatedGridInventoryArray;
@@ -57,9 +59,13 @@ struct FLimenReplicatedGridInventoryItem : public FFastArraySerializerItem
 	UPROPERTY()
 	TWeakObjectPtr<AActor> ItemInstance;
 	UPROPERTY()
-	FGridInventoryCell InventoryCellData; 
+	FGridInventoryCell InventoryCellData;
+	UPROPERTY()
+	FIntVector2 Coordinates;
+	UPROPERTY()
+	bool bRotated;
 
-	explicit FLimenReplicatedGridInventoryItem(AActor* InItem);
+	explicit FLimenReplicatedGridInventoryItem(AActor* InItem, const FIntVector2& InCoordinates, bool bInRotated);
 	FLimenReplicatedGridInventoryItem();
 
 	void PreReplicatedRemove(const FLimenReplicatedGridInventoryArray& InArraySerializer);
@@ -92,9 +98,10 @@ DECLARE_STRUCT_OPS_TYPE_TRAITS(FLimenReplicatedGridInventoryArray)
 struct FInventoryCellUpdate
 {
 	FInventoryCellUpdate() = default;
-	FInventoryCellUpdate(const FIntVector2& InCoord, const FGridInventoryCell* InCell);
+	FInventoryCellUpdate(const FIntVector2& InCoord, const FGridInventoryCell* InCell, bool bInRotated = false);
 	
 	FIntVector2 ItemRootCoordinate;
+	bool bRotated;
 	const FGridInventoryCell* ParentCell;
 };
 
@@ -155,7 +162,7 @@ public:
 	
 #pragma region BaseMethods
 	
-	bool AddItem(const FItemScriptInterface& Item, const FIntVector2& Coordinates);
+	bool AddItem(const FItemScriptInterface& Item, const FIntVector2& Coordinates, const bool bRotate);
 	FItemScriptInterface GetItem(const FIntVector2& Coordinates);
 	TArray<FItemScriptInterface> PeekItems(const FIntVector2& Coordinates) const;
 	
@@ -163,22 +170,20 @@ public:
 	
 #pragma region BaseMethodsVariants
 
-	bool AddItem(ABaseItemClass* Item, const FIntVector2& Coordinates);
 	void AddItemChecked(const FItemScriptInterface& Item);
-	bool AddItem(ABaseItemClass* Item);
-	void AddItems(TArray<FItemScriptInterface>& Items, const FIntVector2& Coordinates);
+	void AddItems(TArray<FItemScriptInterface>& Items, const FIntVector2& Coordinates, const bool bRotate);
 	TArray<FItemScriptInterface> GetItemStack(const FIntVector2& Coordinates);
 
 #pragma endregion
 	
-	bool MoveItem(const FItemScriptInterface& Item, const FIntVector2& NewCoordinates);
-	int32 MoveItemStack(const FIntVector2& From, const FIntVector2& To);
+	bool MoveItem(const FItemScriptInterface& Item, const FIntVector2& NewCoordinates, const bool bRotate);
+	int32 MoveItemStack(const FIntVector2& From, const FIntVector2& To, const bool bRotate);
 	
-	bool CanAddItem(const FItemScriptInterface& Item, FIntVector2& OutCoordinates) const;
-	bool CanAddItemAt(const FItemScriptInterface& Item, const FIntVector2& Coordinates) const;
-	int32 CanAddStackAt(const TArray<FItemScriptInterface>& Items, const FIntVector2& Coordinates) const;
-	bool CanMoveItemTo(const FItemScriptInterface& Item, const FIntVector2& Coordinates) const;
-	int32 CanMoveStackTo(const TArray<FItemScriptInterface>& Items, const FIntVector2& Coordinates) const;
+	bool CanAddItem(const FItemScriptInterface& Item, FIntVector2& OutCoordinates, bool& bOutRotate) const;
+	bool CanAddItemAt(const FItemScriptInterface& Item, const FIntVector2& Coordinates, const bool bRotate) const;
+	int32 CanAddStackAt(const TArray<FItemScriptInterface>& Items, const FIntVector2& Coordinates, const bool bRotate) const;
+	bool CanMoveItemTo(const FItemScriptInterface& Item, const FIntVector2& Coordinates, const bool bRotate) const;
+	int32 CanMoveStackTo(const TArray<FItemScriptInterface>& Items, const FIntVector2& Coordinates, const bool bRotate) const;
 	
 	FIntVector2 GetItemCoordinates(const FItemScriptInterface& Item) const;
 	FIntVector2 GetSize() const;
@@ -191,9 +196,9 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Inventory")
 	FIntVector2 Size;
 	
-	void ReplicateAddItem(const FItemScriptInterface& Item, const FIntVector2& Coordinates);
+	void ReplicateAddItem(const FItemScriptInterface& Item, const FIntVector2& Coordinates, bool bRotated);
 	void ReplicateRemoveItem(const FItemScriptInterface& Item, const FIntVector2& Coordinates);
-	void ReplicateMoveItem(const FItemScriptInterface& Item, const FIntVector2& NewCoordinates);
+	void ReplicateMoveItem(const FItemScriptInterface& Item, const FIntVector2& NewCoordinates, bool bRotated);
 	
 private:
 	TArray<FInventoryCell> Cells;
@@ -213,9 +218,9 @@ private:
 	/**
 	 * @brief Base item addition functionality without side effects
 	 */
-	bool AddItemInternal(const FItemScriptInterface& Item, const FIntVector2& Coordinates, FInventoryCell*& OutParentCell);
+	bool AddItemInternal(const FItemScriptInterface& Item, const FIntVector2& Coordinates, FInventoryCell*& OutParentCell, const bool bRotate);
 	/**
 	 * @brief Base item removal functionality without side effects
 	 */
-	FItemScriptInterface GetItemInternal(const FIntVector2& Coordinates, FInventoryCell*& OutParentCell);
+	FItemScriptInterface GetItemInternal(const FItemScriptInterface& Item, const FIntVector2& Coordinates, FInventoryCell*& OutParentCell);
 };
