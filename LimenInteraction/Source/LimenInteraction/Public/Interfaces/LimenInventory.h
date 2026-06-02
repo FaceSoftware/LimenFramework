@@ -106,14 +106,16 @@ public:
 	 * @tparam T The item's class.
 	 * @return A list with all the items in the inventory.
 	 */
-	template <typename T> TArray<T*> GetItems()
+	template <typename T>
+	TArray<T*> GetItems()
 	{
 		static_assert(TIsDerivedFrom<T, ABaseItemClass>::Value);
 		return GetItems(T::StaticClass());
 	}
 	
 	virtual FItemScriptInterface PeekItem(const TSubclassOf<ABaseItemClass>& ItemClass) const = 0;
-	template <typename T> T* PeekItem() const
+	template <typename T>
+	T* PeekItem() const
 	{
 		static_assert(TIsDerivedFrom<T, ABaseItemClass>::Value);
 		return Cast<T>(PeekItem(T::StaticClass()).GetObject());
@@ -126,7 +128,8 @@ public:
 	 * @return A list with all the items in the inventory.
 	 */
 	virtual TArray<FItemScriptInterface> PeekItems() const = 0;
-	template <typename T> TArray<T*> PeekItems() const
+	template <typename T>
+	TArray<T*> PeekItems() const
 	{
 		static_assert(TIsDerivedFrom<T, ABaseItemClass>::Value);
 		TArray<FItemScriptInterface> Items = PeekItems(T::StaticClass());

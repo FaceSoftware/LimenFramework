@@ -19,19 +19,13 @@ SLimenGridInventory::SLimenGridInventory()
 }
 
 void SLimenGridInventory::Construct(const FArguments& InArgs)
-{	
+{
 	SetInventory(InArgs._Inventory);
-	CellSize = InArgs._CellSize;
-	CellWidget = InArgs._CellWidget;
-	
-	
+	CellSize = InArgs._CellSize;	
+	CellWidgetClass = InArgs._CellWidget;
+	ItemDisplayWidgetClass = InArgs._ItemDisplayWidget;
 	
 	CreateInventoryGrid();
-	
-	ChildSlot
-	[
-		GridPanel.ToSharedRef()
-	];
 }
 
 void SLimenGridInventory::SetInventory(ULimenGridInventoryComponent* InInventory)
@@ -57,37 +51,45 @@ void SLimenGridInventory::SetInventory(ULimenGridInventoryComponent* InInventory
 
 FReply SLimenGridInventory::OnDragOver(const FGeometry& MyGeometry, const FDragDropEvent& DragDropEvent)
 {
-	const TOptional<FIntVector2> RootCellCoordinates = GetRootCellCoordinates(MyGeometry, DragDropEvent);
-	if (!RootCellCoordinates.IsSet()) { return FReply::Unhandled(); }
+	FIntVector2 CellCoordinates;
+	{
+		const TOptional<FVector2D> HoveredRootCellCoordinates = GetRootCellCoordinates(MyGeometry, DragDropEvent);
+		if (!HoveredRootCellCoordinates.IsSet()) { return FReply::Unhandled(); }
+		
+		CellCoordinates.X = FMath::RoundHalfFromZero(HoveredRootCellCoordinates.GetValue().X);
+		CellCoordinates.Y = FMath::RoundHalfFromZero(HoveredRootCellCoordinates.GetValue().Y);
+	}
 
-	const TSet<FIntVector2> PlacementCells = GetPlacementCells(RootCellCoordinates.GetValue(), DragDropEvent);
+	const TSet<FIntVector2> PlacementCells = GetPlacementCells(CellCoordinates, DragDropEvent);
 	if (PlacementCells.IsEmpty()) { return FReply::Unhandled(); }
 	
 	ClearHighlightedCells();
 	
 	const TSharedPtr Operation = DragDropEvent.GetOperationAs<FGridEntryDragDropOperation>();
 	if (!Operation.IsValid()) { return FReply::Unhandled(); }
-	
-	if (const TArray<TScriptInterface<ILimenInventoryItem>>& GridItems = Operation->GetBoundItems(); !GridItems.IsEmpty())
-	{
-		const bool bCanAdd = InventoryComponent.Get()->CanAddStackAt(GridItems, RootCellCoordinates.GetValue()) != 0;
-		
-		for (const FIntVector2& Cell : PlacementCells)
-		{
-			const int32 Index = Cell.Y * InventorySize.X + Cell.X;
-			if (!GridCellWidgets.IsValidIndex(Index)) { return FReply::Unhandled(); }
 
-			const TSharedRef<SLimenGridInventoryEntry>& EntryWidget = GridCellWidgets[Index].ToSharedRef();
-			if (bCanAdd)
-			{
-				EntryWidget->SetValidPlacementHighlight();
-			}
-			else
-			{
-				EntryWidget->SetInvalidPlacementHighlight();
-			}
-			HighlightedCells.Add(Cell);
+	const bool bValidOperation = 
+		(
+			Operation->GetBoundInventoryComponent() == InventoryComponent.Get() ?
+				InventoryComponent.Get()->CanMoveStackTo(Operation->GetBoundItems(), CellCoordinates):
+				InventoryComponent.Get()->CanAddStackAt(Operation->GetBoundItems(), CellCoordinates)
+		) > 0;
+	
+	for (const FIntVector2& Cell : PlacementCells)
+	{
+		const int32 Index = Cell.Y * InventorySize.X + Cell.X;
+		if (!GridCellWidgets.IsValidIndex(Index)) { return FReply::Unhandled(); }
+
+		const TSharedRef<SLimenGridCell>& CellWidgetRef = GridCellWidgets[Index].ToSharedRef();
+		if (bValidOperation)
+		{
+			CellWidgetRef->SetValidPlacementHighlight();
 		}
+		else
+		{
+			CellWidgetRef->SetInvalidPlacementHighlight();
+		}
+		HighlightedCells.Add(Cell);
 	}
 	
 	return FReply::Handled();
@@ -95,20 +97,37 @@ FReply SLimenGridInventory::OnDragOver(const FGeometry& MyGeometry, const FDragD
 
 FReply SLimenGridInventory::OnDrop(const FGeometry& MyGeometry, const FDragDropEvent& DragDropEvent)
 {
-	const TOptional<FIntVector2> RootCellCoordinates = GetRootCellCoordinates(MyGeometry, DragDropEvent);
-	if (!RootCellCoordinates.IsSet()) { return FReply::Unhandled(); }
+	FIntVector2 CellCoordinates;
+	{
+		const TOptional<FVector2D> HoveredRootCellCoordinates = GetRootCellCoordinates(MyGeometry, DragDropEvent);
+		if (!HoveredRootCellCoordinates.IsSet()) { return FReply::Unhandled(); }
+		
+		CellCoordinates.X = FMath::RoundHalfFromZero(HoveredRootCellCoordinates.GetValue().X);
+		CellCoordinates.Y = FMath::RoundHalfFromZero(HoveredRootCellCoordinates.GetValue().Y);
+	}
 	
 	const TSharedPtr Operation = DragDropEvent.GetOperationAs<FGridEntryDragDropOperation>();
 	if (!Operation.IsValid()) { return FReply::Unhandled(); }
-
-	if (InventoryComponent->CanAddStackAt(Operation->GetBoundItems(), RootCellCoordinates.GetValue()))
+	
+	
+	if (Operation->GetBoundInventoryComponent() == InventoryComponent.Get())
 	{
-		auto Stack = Operation->GetBoundInventoryComponent()->GetItemStack(Operation->GetCoordinates());
-		InventoryComponent->AddItems(Stack, RootCellCoordinates.GetValue());
-		
-		if (!Stack.IsEmpty()) // return leftover items from the stack
+		if (InventoryComponent->CanMoveStackTo(Operation->GetBoundItems(), CellCoordinates) > 0)
 		{
-			Operation->GetBoundInventoryComponent()->AddItems(Stack, Operation->GetCoordinates());
+			InventoryComponent->MoveItemStack(Operation->GetCoordinates(), CellCoordinates);
+		}
+	}
+	else
+	{
+		if (InventoryComponent->CanAddStackAt(Operation->GetBoundItems(), CellCoordinates) > 0)
+		{
+			auto Stack = Operation->GetBoundInventoryComponent()->GetItemStack(Operation->GetCoordinates());
+			InventoryComponent->AddItems(Stack, CellCoordinates);
+			
+			if (!Stack.IsEmpty()) // return leftover items from the stack
+			{
+				Operation->GetBoundInventoryComponent()->AddItems(Stack, Operation->GetCoordinates());
+			}
 		}
 	}
 
@@ -127,44 +146,44 @@ void SLimenGridInventory::OnDragLeave(const FDragDropEvent& DragDropEvent)
 void SLimenGridInventory::InventoryUpdate(const TScriptInterface<ILimenInventory>& Inventory)
 {
 	CreateInventoryGrid();
-	ChildSlot
-	[
-		GridPanel.ToSharedRef()
-	];
 }
 
-FIntVector2 SLimenGridInventory::CursorPositionToCellCoordinate(const FGeometry& MyGeometry,
+FVector2D SLimenGridInventory::CursorPositionToCellCoordinate(const FGeometry& MyGeometry,
                                                                 const FVector2D& ScreenCursorPosition) const
 {
 	// Screen to local space
 	const FVector2D LocalPos = MyGeometry.AbsoluteToLocal(ScreenCursorPosition);
 
 	// Local to cell coordinates
-	if (CellSize.X <= 0.f || CellSize.Y <= 0.f) { return FIntVector2(INDEX_NONE); }
-
-	// Rounding so it matches the closes position to the mouse cursor
-	const int32 DesiredCellX = FMath::RoundHalfFromZero(LocalPos.X / CellSize.X);
-	const int32 DesiredCellY = FMath::RoundHalfFromZero(LocalPos.Y / CellSize.Y);
+	if (GridCellWidgets.IsEmpty()) { return FVector2D(INDEX_NONE); }
+	
+	const float DesiredCellX = (LocalPos.X / CellSize.X);
+	const float DesiredCellY = (LocalPos.Y / CellSize.Y);
 
 	// Clamp to inventory bounds
 	const FIntVector2 Size = InventorySize;
-	const int32 TargetCellX = FMath::Clamp(DesiredCellX, 0, Size.X - 1);
-	const int32 TargetCellY = FMath::Clamp(DesiredCellY, 0, Size.Y - 1);
+	const float TargetCellX = FMath::Clamp(DesiredCellX, 0.f, Size.X - 1.f);
+	const float TargetCellY = FMath::Clamp(DesiredCellY, 0.f, Size.Y - 1.f);
 
-	return FIntVector2(TargetCellX, TargetCellY);
+	return FVector2D(TargetCellX, TargetCellY);
 }
 
-TOptional<FIntVector2> SLimenGridInventory::GetRootCellCoordinates(const FGeometry& MyGeometry, const FDragDropEvent& DragDropEvent) const
+TOptional<FVector2D> SLimenGridInventory::GetRootCellCoordinates(const FGeometry& MyGeometry, const FDragDropEvent& DragDropEvent) const
 {
 	const FVector2D CursorPos = DragDropEvent.GetScreenSpacePosition();
 	
 	const TSharedPtr Operation = DragDropEvent.GetOperationAs<FGridEntryDragDropOperation>();
 	if (!Operation.IsValid()) { return {}; }
+	
+	const FIntVector2 ItemSize = Operation->GetItemGridSize();
+	const FVector2D ItemSizeFloat = FVector2D(ItemSize);
 
-	const FIntVector2 CoordinatesOffset = Operation->GetItemGridSize() / 2;
-	FIntVector2 RootCellCoordinates = CursorPositionToCellCoordinate(MyGeometry, CursorPos) - CoordinatesOffset;
-	RootCellCoordinates.X = FMath::Clamp(RootCellCoordinates.X, 0, InventorySize.X - Operation->GetItemGridSize().X);
-	RootCellCoordinates.Y = FMath::Clamp(RootCellCoordinates.Y, 0, InventorySize.Y - Operation->GetItemGridSize().Y);
+	// const FVector2D CoordinatesOffset = (FVector2D(Operation->GetItemGridSize()) - FVector2D(1.f)) / 2;
+	const FVector2D CoordinatesOffset = ItemSizeFloat / 2;
+	
+	FVector2D RootCellCoordinates = CursorPositionToCellCoordinate(MyGeometry, CursorPos) - CoordinatesOffset;
+	RootCellCoordinates.X = FMath::Clamp(RootCellCoordinates.X, 0, InventorySize.X - ItemSizeFloat.X);
+	RootCellCoordinates.Y = FMath::Clamp(RootCellCoordinates.Y, 0, InventorySize.Y - ItemSizeFloat.Y);
 	
 	return RootCellCoordinates;
 }
@@ -185,70 +204,164 @@ TSet<FIntVector2> SLimenGridInventory::GetPlacementCells(const FIntVector2& Root
 	return PlacementCells;
 }
 
+void SLimenGridInventory::ClearHighlightedCells()
+{
+	for (const auto& Cell : HighlightedCells)
+	{
+		const TSharedRef<SLimenGridCell>& EntryWidget = GridCellWidgets[Cell.Y * InventorySize.X + Cell.X].ToSharedRef();
+		EntryWidget->RemoveHighlight();
+	}
+	HighlightedCells.Empty();
+}
+
 void SLimenGridInventory::CreateInventoryGrid()
 {
-	GridPanel = SNew(SGridPanel);
+	CellGridPanel = CreateCellGrid();
+	ItemGridPanel = CreateItemGrid();
 	
-	TSet<FIntVector2> SkipCoordinates;
+	ChildSlot
+	[
+		SNew(SOverlay)
+		+SOverlay::Slot()
+		[
+			SNew(SBox)
+			.MinAspectRatio(InventorySize.Y == 0 ? 1 : (InventorySize.X / InventorySize.Y))
+			.MaxAspectRatio(InventorySize.Y == 0 ? 1 : (InventorySize.X / InventorySize.Y))
+			.HAlign(HAlign_Fill)
+			.VAlign(VAlign_Fill)
+			[
+				CellGridPanel.ToSharedRef()
+			]
+		]
+		+SOverlay::Slot()
+		[
+			SNew(SBox)
+			.MinAspectRatio(InventorySize.Y == 0 ? 1 : (InventorySize.X / InventorySize.Y))
+			.MaxAspectRatio(InventorySize.Y == 0 ? 1 : (InventorySize.X / InventorySize.Y))
+			.HAlign(HAlign_Fill)
+			.VAlign(VAlign_Fill)
+			[
+				ItemGridPanel.ToSharedRef()
+			]
+		]
+	];
+}
+
+TSharedRef<SGridPanel> SLimenGridInventory::CreateCellGrid()
+{
+	TSharedRef<SGridPanel> Root = SNew(SGridPanel);
 	
 	GridCellWidgets.Empty(InventorySize.X * InventorySize.Y);
 	GridCellWidgets.AddDefaulted(InventorySize.X * InventorySize.Y);
+	
+	for (int Y = 0; Y < InventorySize.Y; ++Y)
+	{
+		Root->SetRowFill(Y, 1.f);
+
+		for (int X = 0; X < InventorySize.X; ++X)
+		{
+			Root->SetColumnFill(X, 1.f);
+			
+			const FIntVector2 CurrentCoordinates(X, Y);
+
+			TSharedRef<SLimenGridCell> CellWidgetInstance = SNew(SLimenGridCell)
+				.Coordinates(CurrentCoordinates)
+				.GridCellSize(CellSize)
+				.CellWidget(CellWidgetClass)
+				.WorldContext(InventoryComponent->GetWorld());
+			
+			Root->AddSlot(X, Y)
+			.HAlign(HAlign_Fill)
+			.VAlign(VAlign_Fill)
+			.ColumnSpan(1)
+			.RowSpan(1)
+			[
+				SNew(SBox)
+				.WidthOverride(CellSize.X)
+				.HeightOverride(CellSize.Y)
+				
+				.MinAspectRatio(CellSize.X / CellSize.Y)
+				.MaxAspectRatio(CellSize.X / CellSize.Y)
+
+				.HAlign(HAlign_Fill)
+				.VAlign(VAlign_Fill)
+				[
+					CellWidgetInstance
+				]
+			];
+			
+			GridCellWidgets[Y * InventorySize.X + X] = CellWidgetInstance.ToSharedPtr();
+		}
+	}
+	
+	return Root;
+}
+
+TSharedRef<SGridPanel> SLimenGridInventory::CreateItemGrid()
+{
+	TSharedRef<SGridPanel> Root = SNew(SGridPanel);
+	
+	TSet<FIntVector2> SkipCoordinates;
+	
+	GridItemWidgets.Empty(InventorySize.X * InventorySize.Y);
+	GridItemWidgets.AddDefaulted(InventorySize.X * InventorySize.Y);
 
 	for (int Y = 0; Y < InventorySize.Y; ++Y)
 	{
+		Root->SetRowFill(Y, 1.f);
+
 		for (int X = 0; X < InventorySize.X; ++X)
 		{
+			Root->SetColumnFill(X, 1.f);
+			
 			const FIntVector2 CurrentCoordinates(X, Y);
 			if (SkipCoordinates.Contains(CurrentCoordinates)) { continue; }
 			
-			TArray<TScriptInterface<ILimenInventoryItem>> GridItems = InventoryComponent.Get()->PeekItems(CurrentCoordinates);
+			TArray<TScriptInterface<ILimenInventoryItem>> CellItems = InventoryComponent.Get()->PeekItems(CurrentCoordinates);
 			const FGridInventoryCell* Cell = InventoryComponent->GetCell(CurrentCoordinates);
 
-			TSharedRef<SLimenGridInventoryEntry> WidgetEntry = SNew(SLimenGridInventoryEntry)
+			TSharedRef<SLimenGridItem> WidgetEntry = SNew(SLimenGridItem)
+				.Visibility(CellItems.IsEmpty() ? EVisibility::Hidden : EVisibility::Visible)
 				.GridCell(Cell)
 				.BoundInventoryComponent(InventoryComponent.Get())
 				.Coordinates(CurrentCoordinates)
 				.GridCellSize(CellSize)
-				.CellWidget(CellWidget);
+				.CellWidget(ItemDisplayWidgetClass)
+				.WorldContext(InventoryComponent->GetWorld());
 			
-			const FIntVector2 ItemSize = Cell->GetDefinition()->Size;
+			const FIntVector2& ItemSize = Cell->GetDefinition()->Size;
 			
-			GridPanel->AddSlot(X, Y)
-				.HAlign(HAlign_Fill)
-				.VAlign(VAlign_Fill)
-				.ColumnSpan(ItemSize.X)
-				.RowSpan(ItemSize.Y)
+			Root->AddSlot(X, Y)
+			.HAlign(HAlign_Fill)
+			.VAlign(VAlign_Fill)
+			.ColumnSpan(ItemSize.X)
+			.RowSpan(ItemSize.Y)
 			[
 				SNew(SBox)
 				.WidthOverride(CellSize.X * ItemSize.X)
 				.HeightOverride(CellSize.Y * ItemSize.Y)
+				
+				// .MinAspectRatio(ItemSize.X / ItemSize.Y)
+				// .MaxAspectRatio(ItemSize.X / ItemSize.Y)
+
+				.HAlign(HAlign_Fill)
+				.VAlign(VAlign_Fill)
 				[
 					WidgetEntry
 				]
 			];
-			
-			GridCellWidgets[Y * InventorySize.X + X] = WidgetEntry.ToSharedPtr();
 			
 			for (int ContainerCoordinateX = CurrentCoordinates.X; ContainerCoordinateX < CurrentCoordinates.X + ItemSize.X; ++ContainerCoordinateX)
 			{
 				for (int ContainerCoordinateY = CurrentCoordinates.Y; ContainerCoordinateY < CurrentCoordinates.Y + ItemSize.Y; ++ContainerCoordinateY)
 				{
 					SkipCoordinates.Add(FIntVector2(ContainerCoordinateX, ContainerCoordinateY));
-					GridCellWidgets[ContainerCoordinateY * InventorySize.X + ContainerCoordinateX] = WidgetEntry.ToSharedPtr();
 				}
 			}
 		}
 	}
-}
-
-void SLimenGridInventory::ClearHighlightedCells()
-{
-	for (const auto& Cell : HighlightedCells)
-	{
-		const TSharedRef<SLimenGridInventoryEntry>& EntryWidget = GridCellWidgets[Cell.Y * InventorySize.X + Cell.X].ToSharedRef();
-		EntryWidget->RemoveHighlight();
-	}
-	HighlightedCells.Empty();
+	
+	return Root;
 }
 
 
@@ -260,13 +373,22 @@ ULimenGridInventoryWidget::ULimenGridInventoryWidget()
 }
 
 TSharedRef<SWidget> ULimenGridInventoryWidget::RebuildWidget()
-{
+{	
 	GridInventory = SNew(SLimenGridInventory)
 		.CellSize(CellSize)
 		.Inventory(GridInventoryComponent.Get())
-		.CellWidget(CellWidget);
+		.CellWidget(CellWidget)
+		.ItemDisplayWidget(ItemDisplayWidget);
 	
-	return GridInventory.ToSharedRef();
+	TSharedRef<SOverlay> Root = SNew(SOverlay);
+	Root->AddSlot()
+	.HAlign(HAlign_Center)
+	.VAlign(VAlign_Center)
+	[
+		GridInventory.ToSharedRef()
+	];
+	
+	return Root;
 }
 
 void ULimenGridInventoryWidget::ReleaseSlateResources(bool bReleaseChildren)

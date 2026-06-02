@@ -30,13 +30,9 @@ struct FInventoryGridCellData
 	FInventoryGridCellData();
 	
 	UPROPERTY(BlueprintReadOnly)
-	bool bHasItem;
-	UPROPERTY(BlueprintReadOnly)
 	int32 StackNumber;
 	UPROPERTY(BlueprintReadOnly)
-	FSlateBrush Icon;
-	UPROPERTY(BlueprintReadOnly)
-	TScriptInterface<ILimenInventoryItem> Item;
+	TArray<TScriptInterface<ILimenInventoryItem>> Items;
 	UPROPERTY(BlueprintReadOnly)
 	TObjectPtr<ULimenGridInventoryComponent> Inventory;
 };
@@ -49,21 +45,37 @@ class LIMENINTERACTION_API ULimenGridCellWidget : public ULimenWidget
 	
 public:
 	virtual void SetPlacementHighlightCase(EGridCellHighlightCase NewCase);
+	
+protected:
+	
+	UFUNCTION(BlueprintNativeEvent)
+	void PlacementHighlightCaseChanged(EGridCellHighlightCase NewCase);
+	virtual void PlacementHighlightCaseChanged_Implementation(EGridCellHighlightCase NewCase) {}
+
+private:
+	UPROPERTY(BlueprintReadOnly, meta=(AllowPrivateAccess = true))
+	EGridCellHighlightCase CurrentHighlightCase;
+};
+
+
+UCLASS()
+class LIMENINTERACTION_API ULimenGridItemWidget : public ULimenWidget
+{
+	GENERATED_BODY()
+	
+public:
 	virtual void SetCellData(const FInventoryGridCellData& InData);
 	
 protected:
 	const FInventoryGridCellData& GetCellData() const;
 	
 	UFUNCTION(BlueprintNativeEvent)
-	void PlacementHighlightCaseChanged(EGridCellHighlightCase NewCase);
-	UFUNCTION(BlueprintNativeEvent)
 	void CellDataSet(const FInventoryGridCellData& InData);
+	virtual void CellDataSet_Implementation(const FInventoryGridCellData& InData) {}
 
 private:
 	UPROPERTY(BlueprintReadOnly, meta=(AllowPrivateAccess = true))
 	FInventoryGridCellData CellData;
-	UPROPERTY(BlueprintReadOnly, meta=(AllowPrivateAccess = true))
-	EGridCellHighlightCase CurrentHighlightCase;
 };
 
 
@@ -101,12 +113,12 @@ private:
 /**
  * 
  */
-class LIMENINTERACTION_API SLimenGridInventoryEntry : public SCompoundWidget
+class LIMENINTERACTION_API SLimenGridItem : public SCompoundWidget
 {	
-	SLATE_DECLARE_WIDGET(SLimenGridInventoryEntry, SCompoundWidget)
+	SLATE_DECLARE_WIDGET(SLimenGridItem, SCompoundWidget)
 
 public:	
-	SLATE_BEGIN_ARGS(SLimenGridInventoryEntry)
+	SLATE_BEGIN_ARGS(SLimenGridItem)
 		{
 		}
 
@@ -117,28 +129,60 @@ public:
 		SLATE_ARGUMENT(FIntVector2, Coordinates)
 		SLATE_ARGUMENT(FVector2D, GridCellSize)
 
-		SLATE_ARGUMENT(TSubclassOf<ULimenGridCellWidget>, CellWidget)
+		SLATE_ARGUMENT(TSubclassOf<ULimenGridItemWidget>, CellWidget)
+		SLATE_ARGUMENT(TWeakObjectPtr<UWorld>, WorldContext)
 
 	SLATE_END_ARGS()
 	
-	SLimenGridInventoryEntry();
+	SLimenGridItem();
 	void Construct(const FArguments& InArgs);
 	virtual FReply OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 	virtual FReply OnDragDetected(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
+
+private:
+	const FGridInventoryCell* GridCell;
+	TWeakObjectPtr<ULimenGridInventoryComponent> BoundInventoryComponent;
+	
+	FIntVector2 Coordinates;
+	FVector2D GridCellSize;
+	TSubclassOf<ULimenGridItemWidget> ItemWidget;
+	TStrongObjectPtr<ULimenGridItemWidget> ItemWidgetPtr;
+	TWeakObjectPtr<UWorld> WorldContext;
+	
+	void CreateWidgetInternal();
+};
+
+
+/**
+ * 
+ */
+class LIMENINTERACTION_API SLimenGridCell : public SCompoundWidget
+{	
+	SLATE_DECLARE_WIDGET(SLimenGridCell, SCompoundWidget)
+
+public:	
+	SLATE_BEGIN_ARGS(SLimenGridCell)
+		{
+		}
+		
+		SLATE_ARGUMENT(FIntVector2, Coordinates)
+		SLATE_ARGUMENT(FVector2D, GridCellSize)
+		SLATE_ARGUMENT(TSubclassOf<ULimenGridCellWidget>, CellWidget)
+		SLATE_ARGUMENT(TWeakObjectPtr<UWorld>, WorldContext)
+
+	SLATE_END_ARGS()
+	
+	SLimenGridCell() = default;
+	void Construct(const FArguments& InArgs);
 	
 	void RemoveHighlight();
 	void SetInvalidPlacementHighlight();
 	void SetValidPlacementHighlight();
 
 private:
-	const FGridInventoryCell* GridCell;
-	
-	TWeakObjectPtr<ULimenGridInventoryComponent> BoundInventoryComponent;
-	
 	FIntVector2 Coordinates;
 	FVector2D GridCellSize;
 	TSubclassOf<ULimenGridCellWidget> CellWidget;
 	TStrongObjectPtr<ULimenGridCellWidget> CellWidgetPtr;
-	
-	void CreateWidgetInternal();
+	TWeakObjectPtr<UWorld> WorldContext;
 };

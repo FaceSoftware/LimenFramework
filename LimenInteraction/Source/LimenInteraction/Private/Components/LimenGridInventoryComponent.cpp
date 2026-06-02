@@ -615,16 +615,17 @@ bool ULimenGridInventoryComponent::CanAddItemAt(const FItemScriptInterface& Item
 	return true;
 }
 
-bool ULimenGridInventoryComponent::CanAddStackAt(const TArray<FItemScriptInterface>& Items,
+int32 ULimenGridInventoryComponent::CanAddStackAt(const TArray<FItemScriptInterface>& Items,
                                                  const FIntVector2& Coordinates) const
 {
+	int32 TotalItemsThatCanBeAdded = 0;
 	for (const FItemScriptInterface& Item : Items)
 	{
 		check(Item)
-		return CanAddItemAt(Item, Coordinates);
+		TotalItemsThatCanBeAdded += static_cast<int32>(CanAddItemAt(Item, Coordinates));
 	}
 
-	return false;
+	return TotalItemsThatCanBeAdded;
 }
 
 bool ULimenGridInventoryComponent::CanMoveItemTo(const FItemScriptInterface& Item, const FIntVector2& Coordinates) const
@@ -664,6 +665,19 @@ bool ULimenGridInventoryComponent::CanMoveItemTo(const FItemScriptInterface& Ite
 	}
 
 	return true;
+}
+
+int32 ULimenGridInventoryComponent::CanMoveStackTo(const TArray<FItemScriptInterface>& Items,
+	const FIntVector2& Coordinates) const
+{
+	int32 TotalItemsThatCanBeMoved = 0;
+	for (const FItemScriptInterface& Item : Items)
+	{
+		check(Item)
+		TotalItemsThatCanBeMoved += static_cast<int32>(CanMoveItemTo(Item, Coordinates));
+	}
+
+	return TotalItemsThatCanBeMoved;
 }
 
 bool ULimenGridInventoryComponent::AddItem(ABaseItemClass* Item, const FIntVector2& Coordinates)
@@ -720,12 +734,10 @@ bool ULimenGridInventoryComponent::MoveItem(const FItemScriptInterface& Item, co
 int32 ULimenGridInventoryComponent::MoveItemStack(const FIntVector2& From, const FIntVector2& To)
 {
 	int32 Count = 0;
-	for (const FItemScriptInterface& Item : Cells[CoordinateToIndex(From)].PeekItems())
+	TArray ItemsCopy = Cells[CoordinateToIndex(From)].PeekItems();
+	for (const FItemScriptInterface& Item : ItemsCopy)
 	{
-		if (!CanAddItemAt(Item, To)) { break; }
-		Count++;
-		GetItem(Item);
-		AddItem(Item, To);
+		Count += static_cast<int32>(MoveItem(Item, To));
 	}
 	return Count;
 }

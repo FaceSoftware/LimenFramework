@@ -56,4 +56,10 @@ public:
 		static_assert(TIsDerivedFrom<T, UMeshComponent>::Value);
 		return Cast<T>(GetMesh());
 	}
+	template<typename T>
+	T* GetItemImage() const
+	{
+		static_assert(TIsDerivedFrom<T, UTexture>::Value);
+		return Cast<T>(GetItemImage());
+	}
 };

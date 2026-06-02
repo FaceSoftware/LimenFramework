@@ -176,8 +176,9 @@ public:
 	
 	bool CanAddItem(const FItemScriptInterface& Item, FIntVector2& OutCoordinates) const;
 	bool CanAddItemAt(const FItemScriptInterface& Item, const FIntVector2& Coordinates) const;
-	bool CanAddStackAt(const TArray<FItemScriptInterface>& Items, const FIntVector2& Coordinates) const;
+	int32 CanAddStackAt(const TArray<FItemScriptInterface>& Items, const FIntVector2& Coordinates) const;
 	bool CanMoveItemTo(const FItemScriptInterface& Item, const FIntVector2& Coordinates) const;
+	int32 CanMoveStackTo(const TArray<FItemScriptInterface>& Items, const FIntVector2& Coordinates) const;
 	
 	FIntVector2 GetItemCoordinates(const FItemScriptInterface& Item) const;
 	FIntVector2 GetSize() const;
