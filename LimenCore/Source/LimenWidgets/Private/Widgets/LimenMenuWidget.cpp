@@ -28,5 +28,5 @@ void ULimenMenuWidget::BindPlayerController(APlayerController* InPlayerControlle
 	}
 
 	BoundPlayerController = InPlayerController;
-	OnPlayerControllerBound(BoundPlayerController.Get());
+	PlayerControllerBound(BoundPlayerController.Get());
 }

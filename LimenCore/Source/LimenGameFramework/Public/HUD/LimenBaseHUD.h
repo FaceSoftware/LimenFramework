@@ -51,7 +51,7 @@ class ULimenWidget;
 #define CLEANUP_WIDGET_STRONG(WidgetPtr) \
 	if (WidgetPtr) \
 	{ \
-		RemoveWidgetFormList(WidgetPtr.Get()); \
+		RemoveWidgetFromList(WidgetPtr.Get()); \
 		WidgetPtr->DestroyWidget(false); \
 		WidgetPtr.Reset(); \
 	} \
@@ -89,7 +89,7 @@ protected:
 	void ShowWidget_Internal(ULimenWidget* Widget);
 	void HideWidget_Internal(ULimenWidget* Widget);
 	virtual void AddWidgetToList(ULimenWidget* InWidget);
-	virtual void RemoveWidgetFormList(ULimenWidget* InWidget);
+	virtual void RemoveWidgetFromList(ULimenWidget* InWidget);
 	
 	template<typename T>
 	T* CreateHudWidget(UClass* InWidgetClass)
@@ -148,7 +148,7 @@ protected:
 		static_assert(TIsDerivedFrom<T, ULimenWidget>::IsDerived);
 		if (InWidget)
 		{
-			RemoveWidgetFormList(InWidget);
+			RemoveWidgetFromList(InWidget);
 			InWidget->DestroyWidget(false);
 		}
 	}

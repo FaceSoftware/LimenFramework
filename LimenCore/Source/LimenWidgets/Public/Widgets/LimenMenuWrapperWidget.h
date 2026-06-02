@@ -24,7 +24,7 @@ protected:
 	UFUNCTION(BlueprintCallable)
 	virtual void ReturnToGame() {}
 	
-	virtual void OnPlayerControllerBound_Implementation(APlayerController* InPlayerController) override;
+	virtual void PlayerControllerBound_Implementation(APlayerController* InPlayerController) override;
 	virtual void PawnBoundUpdated_Implementation(APawn* NewPawn) override;
 	
 	UFUNCTION(BlueprintNativeEvent)

@@ -47,7 +47,6 @@ public:
 	FLimenWidgetVisibilityChanged OnLimenAnimationFinished;
 
 	explicit ULimenWidget(const FObjectInitializer& ObjectInitializer);
-	virtual void NativeConstruct() override;
 	
 	UFUNCTION(BlueprintCallable, Category="Limen|Widgets")
 	bool ShowWidget();
@@ -77,6 +76,8 @@ protected:
 	ESlateVisibility DefaultVisibleState;
 	UPROPERTY(EditAnywhere, Category="Limen|Animations")
 	ESlateVisibility DefaultHiddenState;
+	
+	virtual void NativeConstruct() override;
 
 	UFUNCTION(BlueprintImplementableEvent, Category="Limen|Widgets", BlueprintCosmetic)
 	void PlayOnWidgetVisibleAnimation();

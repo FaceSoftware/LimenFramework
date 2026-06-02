@@ -4,9 +4,7 @@
 #include "Widgets/LimenWidget.h"
 
 #include "Animation/UMGSequencePlayer.h"
-#include "Animation/WidgetAnimation.h"
 #include "Blueprint/WidgetTree.h"
-#include "Kismet/KismetSystemLibrary.h"
 #include "LogMacros/LimenLogMacros.h"
 
 
@@ -15,7 +13,7 @@ ULimenWidget::ULimenWidget(const FObjectInitializer& ObjectInitializer) : Super(
 	SetIsFocusable(false);
 	DefaultVisibleState = ESlateVisibility::Visible;
 	DefaultHiddenState = ESlateVisibility::Collapsed;
-	SetVisibilityInternal(DefaultHiddenState);
+	SetVisibilityInternal(DefaultVisibleState);
 	WidgetLevel = 0;
 }
 

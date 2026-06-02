@@ -32,6 +32,6 @@ protected:
 	TObjectPtr<APlayerController> BoundPlayerController;
 	
 	UFUNCTION(BlueprintNativeEvent, Category="Limen|Menus|Player Controller")
-	void OnPlayerControllerBound(APlayerController* InPlayerController);
-	virtual void OnPlayerControllerBound_Implementation(APlayerController* InPlayerController) {}
+	void PlayerControllerBound(APlayerController* InPlayerController);
+	virtual void PlayerControllerBound_Implementation(APlayerController* InPlayerController) {}
 };

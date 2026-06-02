@@ -109,7 +109,7 @@ void ALimenBaseHUD::AddWidgetToList(ULimenWidget* InWidget)
 	WidgetList.AddUnique(TWeakObjectPtr(InWidget));
 }
 
-void ALimenBaseHUD::RemoveWidgetFormList(ULimenWidget* InWidget)
+void ALimenBaseHUD::RemoveWidgetFromList(ULimenWidget* InWidget)
 {
 	WidgetList.Remove(TWeakObjectPtr(InWidget));
 }

@@ -9,9 +9,9 @@ ULimenMenuWrapperWidget::ULimenMenuWrapperWidget()
 	NumChecks = 0;
 }
 
-void ULimenMenuWrapperWidget::OnPlayerControllerBound_Implementation(APlayerController* InPlayerController)
+void ULimenMenuWrapperWidget::PlayerControllerBound_Implementation(APlayerController* InPlayerController)
 {
-	Super::OnPlayerControllerBound_Implementation(InPlayerController);
+	Super::PlayerControllerBound_Implementation(InPlayerController);
 	CheckInitialization_Internal();
 }
 
