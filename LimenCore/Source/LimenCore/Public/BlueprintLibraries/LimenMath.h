@@ -220,4 +220,20 @@ namespace FLimenMath
 			   FMath::IsNearlyEqualByULP(A.Pitch, B.Pitch, Units) &&
 			   FMath::IsNearlyEqualByULP(A.Yaw, B.Yaw, Units);
 	}
+	
+	template<typename T>
+	FORCEINLINE UE::Math::TVector2<T> SwizzleVector2(const UE::Math::TVector2<T>& InVector)
+	{
+		UE::Math::TVector2<T> Out;
+		Out.X = InVector.Y;
+		Out.Y = InVector.X;
+		return Out;
+	}
+	FORCEINLINE FIntVector2 SwizzleIntVector2(const FIntVector2 InVector)
+	{
+		FIntVector2 Out;
+		Out.X = InVector.Y;
+		Out.Y = InVector.X;
+		return Out;
+	}
 }
