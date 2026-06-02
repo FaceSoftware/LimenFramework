@@ -3,13 +3,13 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Items/LimenNonDiscardableItem.h"
+#include "Items/LimenItemBase.h"
 #include "LimenNote.generated.h"
 
 class ULimenNoteDataAsset;
 
 UCLASS()
-class LIMENNOTES_API ALimenNote : public ALimenNonDiscardableItem
+class LIMENNOTES_API ALimenNote : public ALimenItemBase
 {
 	GENERATED_BODY()
 

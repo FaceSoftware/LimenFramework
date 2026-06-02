@@ -7,6 +7,9 @@
 #include "LimenInventoryItem.generated.h"
 
 
+class FNativeGameplayTag;
+struct FGameplayTagContainer;
+struct FGameplayTag;
 class ULimenItemAction;
 
 // This class does not need to be modified.
@@ -32,11 +35,31 @@ public:
 	virtual ULimenItemAction* GetPrimaryItemAction() const = 0;
 	virtual int32 GetItemQuantity() const = 0;
 	virtual AActor* GetActor() = 0;
+	virtual bool HasGameplayTag(const FGameplayTag& Test) const = 0;
+	virtual bool HasGameplayTag(const FNativeGameplayTag& Test) const = 0;
+	virtual UStaticMeshComponent* GetStaticMesh() const = 0;
+	virtual USkeletalMeshComponent* GetSkeletalMesh() const = 0;
+	virtual UMeshComponent* GetMesh() const = 0;
+	virtual const FGameplayTagContainer& GetTags() const = 0;
+	virtual void PickUp(AController* InController, APawn* InPawn) = 0;
+	virtual void Drop(AController* InController, APawn* InPawn) = 0;
 	
 	template<typename T>
 	T* GetActor()
 	{
 		static_assert(TIsDerivedFrom<T, AActor>::Value);
 		return Cast<T>(GetActor());
+	}
+	template<typename T>
+	T* GetMesh() const
+	{
+		static_assert(TIsDerivedFrom<T, UMeshComponent>::Value);
+		return Cast<T>(GetMesh());
+	}
+	template<typename T>
+	T* GetItemImage() const
+	{
+		static_assert(TIsDerivedFrom<T, UTexture>::Value);
+		return Cast<T>(GetItemImage());
 	}
 };

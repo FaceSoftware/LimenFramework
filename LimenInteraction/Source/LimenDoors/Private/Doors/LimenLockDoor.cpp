@@ -3,7 +3,6 @@
 
 #include "Doors/LimenLockDoor.h"
 
-#include "Components/LimenInventoryComponent.h"
 #include "Components/LimenLock.h"
 #include "Components/LimenNotificationComponent.h"
 #include "Components/Interactable/LimenInteractableComponent.h"
@@ -98,22 +97,6 @@ void ALimenLockDoor::InteractOutsideHandle(AController* InController, APawn* InP
 		UnlockFromOutside(InController, InPawn);
 		OnDoorTryUnlock(InController, InPawn, !IsAnyHandleLocked());
 	}
-}
-
-ALimenKey* ALimenLockDoor::GetKeyFromPlayer(ULimenLock* LockContext, AController* InController, APawn* InPawn) const
-{
-	const ULimenInventoryComponent* Inventory = InPawn->GetComponentByClass<ULimenInventoryComponent>();
-	if (!Inventory) return nullptr;
-	
-	for (ALimenKey* Key : Inventory->PeekItemInstances<ALimenKey>())
-	{
-		if (LockContext->TryKeyword(Key->GetKeyword()))
-		{
-			return Key;
-		}
-	}
-
-	return nullptr;
 }
 
 void ALimenLockDoor::OnDoorTryUnlock(AController* InController, APawn* InPawn, const bool bSuccess)

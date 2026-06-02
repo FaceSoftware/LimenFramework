@@ -8,12 +8,8 @@
 
 BEGIN_SLATE_FUNCTION_BUILD_OPTIMIZATION
 
-FInventoryGridCellData::FInventoryGridCellData()
+FItemGridCellWidgetData::FItemGridCellWidgetData() : StackNumber(INDEX_NONE), Inventory(nullptr), bIsRotated(false)
 {
-	bHasItem = false;
-	StackNumber = INDEX_NONE;
-	Icon.TintColor = FSlateColor(FLinearColor::Transparent);
-	Inventory = nullptr;
 }
 
 void ULimenGridCellWidget::SetPlacementHighlightCase(EGridCellHighlightCase NewCase)
@@ -21,32 +17,52 @@ void ULimenGridCellWidget::SetPlacementHighlightCase(EGridCellHighlightCase NewC
 	PlacementHighlightCaseChanged(NewCase);
 }
 
-void ULimenGridCellWidget::SetCellData(const FInventoryGridCellData& InData)
+void ULimenGridItemWidget::SetCellData(const FItemGridCellWidgetData& InData)
 {
 	CellData = InData;
 	CellDataSet(InData);
 }
 
-const FInventoryGridCellData& ULimenGridCellWidget::GetCellData() const
+const FItemGridCellWidgetData& ULimenGridItemWidget::GetCellData() const
 {
 	return CellData;
 }
 
-void ULimenGridCellWidget::CellDataSet_Implementation(const FInventoryGridCellData& InData)
+
+
+///
+///
+///
+
+
+
+void ULimenDragDropDecoratorWidget::SetOperationData(const FDragDropOperationData& InData)
 {
 }
 
-void ULimenGridCellWidget::PlacementHighlightCaseChanged_Implementation(EGridCellHighlightCase NewCase)
+const FDragDropOperationData& ULimenDragDropDecoratorWidget::GetOperationData() const
 {
+	return OperationData;
 }
+
+
+///
+///
+///
+
+
 
 FGridEntryDragDropOperation::FGridEntryDragDropOperation(const FIntVector2& Coordinates,
                                                          const FVector2D& GridCellSize,
                                                          const FGridInventoryCell* InGridInventoryCell,
-                                                         ULimenGridInventoryComponent* BoundInventoryComponent)
+                                                         ULimenGridInventoryComponent* BoundInventoryComponent,
+                                                         const bool bRotate,
+                                                         const TSharedPtr<SWidget>& DecoratorWidget)
 															 : 
 														 Coordinates(Coordinates),
 														 GridCellSize(GridCellSize),
+														 bRotate(bRotate),
+														 DecoratorWidget(DecoratorWidget),
 														 GridCell(InGridInventoryCell),
 														 BoundInventoryComponent(BoundInventoryComponent)
 {
@@ -60,31 +76,45 @@ void FGridEntryDragDropOperation::OnDragged(const FDragDropEvent& DragDropEvent)
 }
 
 TSharedPtr<SWidget> FGridEntryDragDropOperation::GetDefaultDecorator() const
-{
+{	
+	FVector2D ImageSize = GridCellSize * FVector2D(GridCell->GetDefinition()->Size);
+	if (bRotate) { ImageSize = FLimenMath::SwizzleVector2(ImageSize); }
+	
 	return SNew(SBox)
-		.WidthOverride(GridCellSize.X * GetItemGridSize().X)
-		.HeightOverride(GridCellSize.Y * GetItemGridSize().Y)
+		.WidthOverride(ImageSize.X)
+		.HeightOverride(ImageSize.Y)
+		.RenderOpacity(0.5)
 		[
-			SNew(SImage).Image(&GetItemBrush())
+			DecoratorWidget.IsValid() ? DecoratorWidget.ToSharedRef() : SNew(SImage).Image(&GetItemBrush())
 		];
 }
 
 FVector2D FGridEntryDragDropOperation::GetDecoratorPosition() const
 {
-	return CursorPosition - GridCellSize * FVector2D(GetItemGridSize().X, GetItemGridSize().Y) * 0.5f;
+	FVector2D ImageSize = GridCellSize * FVector2D(GridCell->GetDefinition()->Size);
+	if (bRotate) { ImageSize = FLimenMath::SwizzleVector2(ImageSize); }
+	return CursorPosition - ImageSize * 0.5f;
 }
 
-SLATE_IMPLEMENT_WIDGET(SLimenGridInventoryEntry)
 
-void SLimenGridInventoryEntry::PrivateRegisterAttributes(FSlateAttributeInitializer& AttributeInitializer)
+
+///
+///
+///
+
+
+
+SLATE_IMPLEMENT_WIDGET(SLimenGridItem)
+
+void SLimenGridItem::PrivateRegisterAttributes(FSlateAttributeInitializer& AttributeInitializer)
 {
 }
 
-SLimenGridInventoryEntry::SLimenGridInventoryEntry() : GridCell(nullptr)
+SLimenGridItem::SLimenGridItem() : GridCell(nullptr)
 {
 }
 
-void SLimenGridInventoryEntry::Construct(const FArguments& InArgs)
+void SLimenGridItem::Construct(const FArguments& InArgs)
 {	
 	GridCell = InArgs._GridCell;
 
@@ -92,36 +122,13 @@ void SLimenGridInventoryEntry::Construct(const FArguments& InArgs)
 
 	Coordinates = InArgs._Coordinates;
 	GridCellSize = InArgs._GridCellSize;
-	CellWidget = InArgs._CellWidget;
+	ItemWidgetClass = InArgs._CellWidget;
+	WorldContext = InArgs._WorldContext;
 	
 	CreateWidgetInternal();
 }
 
-void SLimenGridInventoryEntry::RemoveHighlight()
-{
-	if (CellWidgetPtr.IsValid())
-	{
-		CellWidgetPtr->SetPlacementHighlightCase(EGridCellHighlightCase::None);
-	}
-}
-
-void SLimenGridInventoryEntry::SetInvalidPlacementHighlight()
-{
-	if (CellWidgetPtr.IsValid())
-	{
-		CellWidgetPtr->SetPlacementHighlightCase(EGridCellHighlightCase::InvalidPlacement);
-	}
-}
-
-void SLimenGridInventoryEntry::SetValidPlacementHighlight()
-{
-	if (CellWidgetPtr.IsValid())
-	{
-		CellWidgetPtr->SetPlacementHighlightCase(EGridCellHighlightCase::ValidPlacement);
-	}
-}
-
-FReply SLimenGridInventoryEntry::OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
+FReply SLimenGridItem::OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
 {
 	if (MouseEvent.GetEffectingButton() == EKeys::LeftMouseButton)
 	{
@@ -131,33 +138,104 @@ FReply SLimenGridInventoryEntry::OnMouseButtonDown(const FGeometry& MyGeometry, 
 	return FReply::Unhandled();
 }
 
-FReply SLimenGridInventoryEntry::OnDragDetected(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
+FReply SLimenGridItem::OnDragDetected(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)
 {
+	if (!GridCell) { return FReply::Unhandled(); }
 	if (GridCell->PeekItems().IsEmpty()) { return FReply::Unhandled(); }
-	const TSharedRef Op = MakeShared<FGridEntryDragDropOperation>(Coordinates, GridCellSize, GridCell, BoundInventoryComponent.Get());
+	
+	TSharedPtr<SWidget> SlateDecorator = nullptr;
+	if (DragDropDecoratorWidgetClass)
+	{
+		if (auto* DecoratorWidget = CreateWidget<ULimenDragDropDecoratorWidget>(WorldContext.Get(), DragDropDecoratorWidgetClass))
+		{
+			SlateDecorator = DecoratorWidget->TakeWidget();
+		}
+	}
+	
+	const TSharedRef Op = MakeShared<FGridEntryDragDropOperation>(Coordinates, GridCellSize, GridCell, BoundInventoryComponent.Get(), GridCell->IsItemRotated(), SlateDecorator);
 	return FReply::Handled().BeginDragDrop(Op);
 }
 
-void SLimenGridInventoryEntry::CreateWidgetInternal()
+void SLimenGridItem::CreateWidgetInternal()
 {	
-	if (!CellWidget) { return; }
+	if (!ItemWidgetClass) { return; }
 	
-	UWorld* World = BoundInventoryComponent->GetWorld();
-	CellWidgetPtr = TStrongObjectPtr(CreateWidget<ULimenGridCellWidget>(World, CellWidget));
-	if (!CellWidgetPtr.IsValid()) { checkNoEntry() return; }
+	ItemWidgetPtr = TStrongObjectPtr(CreateWidget<ULimenGridItemWidget>(WorldContext.Get(), ItemWidgetClass));
+	check(ItemWidgetPtr.IsValid())
 	
-	FInventoryGridCellData Data;
-	Data.bHasItem = GridCell->IsOccupied();
-	Data.StackNumber = GridCell->PeekItems().Num();
-	Data.Icon = GridCell->GetDefinition()->Icon;
+	FItemGridCellWidgetData Data;
+	Data.StackNumber = GridCell ? GridCell->PeekItems().Num() : 0;
 	Data.Inventory = BoundInventoryComponent.Get();
-	Data.Item = GridCell->IsOccupied() ? GridCell->PeekItems()[0] : nullptr;
-	CellWidgetPtr->SetCellData(Data);
+	Data.Items = GridCell ? GridCell->PeekItems() : TArray<TScriptInterface<ILimenInventoryItem>>();
+	Data.bIsRotated = GridCell ? GridCell->IsItemRotated() : false;
+	ItemWidgetPtr->SetCellData(Data);
 	
 	ChildSlot
+	.HAlign(HAlign_Fill)
+	.VAlign(VAlign_Fill)
 	[
-		CellWidgetPtr->TakeWidget()
+		ItemWidgetPtr->TakeWidget()
 	];
+}
+
+
+
+///
+///
+///
+
+
+
+SLATE_IMPLEMENT_WIDGET(SLimenGridCell)
+
+void SLimenGridCell::PrivateRegisterAttributes(FSlateAttributeInitializer& AttributeInitializer)
+{
+}
+
+void SLimenGridCell::Construct(const FArguments& InArgs)
+{
+	Coordinates = InArgs._Coordinates;
+	GridCellSize = InArgs._GridCellSize;
+	CellWidget = InArgs._CellWidget;
+	WorldContext = InArgs._WorldContext;
+	
+	if (CellWidget)
+	{
+		CellWidgetPtr = TStrongObjectPtr(CreateWidget<ULimenGridCellWidget>(WorldContext.Get(), CellWidget));
+		check(CellWidgetPtr.IsValid())
+		
+		ChildSlot
+		.HAlign(HAlign_Fill)
+		.VAlign(VAlign_Fill)
+		[
+			CellWidgetPtr->TakeWidget()
+		];
+	}
+	
+}
+
+void SLimenGridCell::RemoveHighlight()
+{
+	if (CellWidgetPtr.IsValid())
+	{
+		CellWidgetPtr->SetPlacementHighlightCase(EGridCellHighlightCase::None);
+	}
+}
+
+void SLimenGridCell::SetInvalidPlacementHighlight()
+{
+	if (CellWidgetPtr.IsValid())
+	{
+		CellWidgetPtr->SetPlacementHighlightCase(EGridCellHighlightCase::InvalidPlacement);
+	}
+}
+
+void SLimenGridCell::SetValidPlacementHighlight()
+{
+	if (CellWidgetPtr.IsValid())
+	{
+		CellWidgetPtr->SetPlacementHighlightCase(EGridCellHighlightCase::ValidPlacement);
+	}
 }
 
 

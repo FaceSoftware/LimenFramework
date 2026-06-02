@@ -6,6 +6,14 @@
 #include "Items/LimenItemBase.h"
 
 
+FGridItemDefinition::FGridItemDefinition(const TScriptInterface<ILimenInventoryItem>& Item)
+{
+	if (Item && Item->GetActor())
+	{
+		Class = Item->GetActor()->GetClass();
+	}
+}
+
 bool FGridItemDefinition::operator==(const FGridItemDefinition& Other) const
 {
 	return Class == Other.Class;
@@ -28,12 +36,12 @@ bool FGridItemDefinition::operator==(const TSubclassOf<AActor>& InClass) const
 
 const FGridItemDefinition* ULimenGridItemDatabase::GetItemDefinition(const TScriptInterface<ILimenInventoryItem>& InItem) const
 {
-	return ItemDefinitions.FindByKey(InItem);
+	if (!InItem) { return nullptr; }
+	if (!InItem->GetActor()) { return nullptr; }
+	return ItemDefinitions.FindByHash(GetTypeHash(InItem->GetActor()->GetClass()), FGridItemDefinition(InItem));
 }
 
 const FGridItemDefinition& ULimenGridItemDatabase::GetItemDefinitionChecked(const TScriptInterface<ILimenInventoryItem>& InItem) const
 {
-	auto* Element = ItemDefinitions.FindByKey(InItem);
-	check(Element)
-	return *Element;
+	return *ItemDefinitions.FindByHash(GetTypeHash(InItem->GetActor()->GetClass()), FGridItemDefinition(InItem));
 }

@@ -28,6 +28,7 @@ public class LimenInteraction : ModuleRules
 				"Core", 
 				"LimenCore",
 				"LimenSaveSystem",
+				"GameplayTags",
 				// ... add other public dependencies that you statically link with here ...
 			}
 			);
@@ -42,7 +43,6 @@ public class LimenInteraction : ModuleRules
 				"SlateCore",
 				"UMG",
 				"InputCore",
-				"GameplayTags",
 				"NetCore",
 				
 				"LimenWidgets",

@@ -23,6 +23,8 @@ struct LIMENINTERACTION_API FGridItemDefinition
 		bCanStack = false;
 		StackLimit = 2;
 	}
+
+	explicit FGridItemDefinition(const TScriptInterface<ILimenInventoryItem>& Item);
 	
 	UPROPERTY(EditAnywhere, meta=(MustImplement="/Script/LimenInteraction.LimenInventoryItem"))
 	TSubclassOf<AActor> Class = nullptr;
@@ -44,6 +46,12 @@ struct LIMENINTERACTION_API FGridItemDefinition
 	bool operator==(const TSubclassOf<AActor>& InClass) const;
 };
 
+FORCEINLINE uint32 GetTypeHash(const FGridItemDefinition& In)
+{
+	return GetTypeHash(In.Class);
+}
+
+
 /**
  * 
  */
@@ -58,5 +66,5 @@ public:
 
 protected:
 	UPROPERTY(EditAnywhere)
-	TArray<FGridItemDefinition> ItemDefinitions;
+	TSet<FGridItemDefinition> ItemDefinitions;
 };

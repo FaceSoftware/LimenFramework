@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Items/LimenPhysicalItem.h"
+#include "Items/LimenItemBase.h"
 #include "LimenWeapon.generated.h"
 
 
@@ -53,7 +53,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FWeaponFireDelegate, ALimenWeapon*, 
  * This class supports both single-shot and automatic firing modes.
  */
 UCLASS(Blueprintable, BlueprintType)
-class LIMENWEAPONS_API ALimenWeapon : public ALimenPhysicalItem
+class LIMENWEAPONS_API ALimenWeapon : public ALimenItemBase
 {
 	GENERATED_BODY()
 

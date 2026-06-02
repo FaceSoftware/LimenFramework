@@ -49,8 +49,7 @@ protected:
 	virtual void InteractInsideHandle(AController* InController, APawn* InPawn);
 	virtual void InteractOutsideHandle(AController* InController, APawn* InPawn);
 
-	UFUNCTION(BlueprintCallable)
-	virtual ALimenKey* GetKeyFromPlayer(ULimenLock* LockContext, AController* InController, APawn* InPawn) const;
+	virtual ALimenKey* GetKeyFromPlayer(ULimenLock* LockContext, AController* InController, APawn* InPawn) const PURE_VIRTUAL(ALimenLockDoor::GetKeyFromPlayer, return nullptr; )
 	virtual void OnDoorTryUnlock(AController* InController, APawn* InPawn, bool bSuccess);
 
 	void UnlockAllLocks(ALimenKey* Key, AController* InController, APawn* InPawn) const;

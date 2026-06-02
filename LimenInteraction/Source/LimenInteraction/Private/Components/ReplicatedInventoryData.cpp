@@ -6,9 +6,11 @@
 #include "Async/Async.h"
 #include "Components/LimenInventoryComponent.h"
 #include "Components/LimenSlotInventoryComponent.h"
+#include "LogMacros/LimenInteractionLogMacros.h"
+#include "LogMacros/LimenLogMacros.h"
 
 
-FLimenReplicatedInventoryItemRegistry::FLimenReplicatedInventoryItemRegistry(AActor* InItem)
+FLimenReplicatedInventoryItem::FLimenReplicatedInventoryItem(AActor* InItem)
 {
 	check(InItem != nullptr);
 
@@ -16,79 +18,72 @@ FLimenReplicatedInventoryItemRegistry::FLimenReplicatedInventoryItemRegistry(AAc
 	ItemInstance = InItem;
 }
 
-FLimenReplicatedInventoryItemRegistry::FLimenReplicatedInventoryItemRegistry()
+FLimenReplicatedInventoryItem::FLimenReplicatedInventoryItem()
 {
 }
 
-void FLimenReplicatedInventoryItemRegistry::PreReplicatedRemove(const FLimenReplicatedInventoryItemRegistryArray& InArraySerializer)
+void FLimenReplicatedInventoryItem::PreReplicatedRemove(const FLimenReplicatedInventoryArray& InArraySerializer)
 {
 	AsyncTask(ENamedThreads::GameThread, [this, InArraySerializer]
 	{
-		if (!InArraySerializer.Owner.IsValid() || !InArraySerializer.Owner->GetOwner())
+		if (!InArraySerializer.OwnerInventory.IsValid() || !InArraySerializer.OwnerInventory->GetOwner())
 		{
 			return;
 		}
 
-		if (!InArraySerializer.Owner->GetOwner()->HasAuthority())
+		check(!InArraySerializer.OwnerInventory->GetOwner()->HasAuthority())
+		check(ItemInstance.IsValid())
+		
+		const bool bWasNotPredicted = InArraySerializer.OwnerInventory->GetItem(ItemInstance.Get());
+		if (bWasNotPredicted)
 		{
-			InArraySerializer.Owner->GetItemInstance(ItemInstance.Get());
+			STATIC_LIMEN_LOG(LogLimenInteraction, Warning, FString(TEXT("FLimenReplicatedInventoryItemRegistry")),
+				TEXT("Missed item removal prediction. Item: %s"), *ItemInstance->GetName());
 		}
 	});
 }
 
-void FLimenReplicatedInventoryItemRegistry::PostReplicatedAdd(const FLimenReplicatedInventoryItemRegistryArray& InArraySerializer)
+void FLimenReplicatedInventoryItem::PostReplicatedAdd(const FLimenReplicatedInventoryArray& InArraySerializer)
 {
 	AsyncTask(ENamedThreads::GameThread, [this, InArraySerializer]
 	{
-		if (!InArraySerializer.Owner.IsValid() || !InArraySerializer.Owner->GetOwner())
+		if (!InArraySerializer.OwnerInventory.IsValid() || !InArraySerializer.OwnerInventory->GetOwner())
 		{
 			return;
 		}
-
-		if (!InArraySerializer.Owner->GetOwner()->HasAuthority())
+		
+		check(!InArraySerializer.OwnerInventory->GetOwner()->HasAuthority())
+		check(ItemInstance.IsValid())
+		
+		const bool bWasNotPredicted = InArraySerializer.OwnerInventory->AddItem(ItemInstance.Get());
+		if (bWasNotPredicted)
 		{
-			if (ItemInstance.IsValid())
-			{
-				verify(InArraySerializer.Owner->AddItem(ItemInstance.Get()));
-			}
+			STATIC_LIMEN_LOG(LogLimenInteraction, Warning, FString(TEXT("FLimenReplicatedInventoryItemRegistry")),
+				TEXT("Missed item addition prediction. Item: %s"), *ItemInstance->GetName());
 		}
 	});
 }
 
-void FLimenReplicatedInventoryItemRegistry::PostReplicatedChange(const FLimenReplicatedInventoryItemRegistryArray& InArraySerializer)
+void FLimenReplicatedInventoryItem::PostReplicatedChange(const FLimenReplicatedInventoryArray& InArraySerializer)
 {
-	AsyncTask(ENamedThreads::GameThread, [this, InArraySerializer]
-	{
-		if (!InArraySerializer.Owner.IsValid() || !InArraySerializer.Owner->GetOwner())
-		{
-			return;
-		}
-
-		if (!InArraySerializer.Owner->GetOwner()->HasAuthority())
-		{
-			if (ItemInstance.IsValid())
-			{
-				verify(InArraySerializer.Owner->AddItem(ItemInstance.Get()));
-			}
-		}
-	});
+	checkNoEntry()
 }
 
 
-FString FLimenReplicatedInventoryItemRegistry::GetDebugString()
+FString FLimenReplicatedInventoryItem::GetDebugString()
 {
-	return FString(TEXT("FLimenReplicatedInventoryItemRegistry"));
+	return ItemInstance.IsValid() ? ItemInstance->GetName() : TEXT("Invalid Item");
 }
 
-void FLimenReplicatedInventoryItemRegistryArray::PreReplicatedRemove(const TArrayView<int32>& RemovedIndices, int32 FinalSize)
-{
-}
-
-void FLimenReplicatedInventoryItemRegistryArray::PostReplicatedAdd(const TArrayView<int32>& AddedIndices, int32 FinalSize)
+void FLimenReplicatedInventoryArray::PreReplicatedRemove(const TArrayView<int32>& RemovedIndices, int32 FinalSize)
 {
 }
 
-void FLimenReplicatedInventoryItemRegistryArray::PostReplicatedChange(const TArrayView<int32>& ChangedIndices, int32 FinalSize)
+void FLimenReplicatedInventoryArray::PostReplicatedAdd(const TArrayView<int32>& AddedIndices, int32 FinalSize)
+{
+}
+
+void FLimenReplicatedInventoryArray::PostReplicatedChange(const TArrayView<int32>& ChangedIndices, int32 FinalSize)
 {
 }
 
