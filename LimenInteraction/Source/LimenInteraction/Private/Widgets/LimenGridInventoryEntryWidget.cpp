@@ -57,16 +57,19 @@ FGridEntryDragDropOperation::FGridEntryDragDropOperation(const FIntVector2& Coor
                                                          const FGridInventoryCell* InGridInventoryCell,
                                                          ULimenGridInventoryComponent* BoundInventoryComponent,
                                                          const bool bRotate,
-                                                         const TSharedPtr<SWidget>& DecoratorWidget)
+                                                         ULimenDragDropDecoratorWidget* InDecoratorWidget)
 															 : 
 														 Coordinates(Coordinates),
 														 GridCellSize(GridCellSize),
 														 bRotate(bRotate),
-														 DecoratorWidget(DecoratorWidget),
 														 GridCell(InGridInventoryCell),
 														 BoundInventoryComponent(BoundInventoryComponent)
 {
 	bCreateNewWindow = false;
+	if (InDecoratorWidget)
+	{
+		DecoratorWidget = TStrongObjectPtr(InDecoratorWidget);
+	}
 }
 
 void FGridEntryDragDropOperation::OnDragged(const FDragDropEvent& DragDropEvent)
@@ -85,7 +88,7 @@ TSharedPtr<SWidget> FGridEntryDragDropOperation::GetDefaultDecorator() const
 		.HeightOverride(ImageSize.Y)
 		.RenderOpacity(0.5)
 		[
-			DecoratorWidget.IsValid() ? DecoratorWidget.ToSharedRef() : SNew(SImage).Image(&GetItemBrush())
+			DecoratorWidget.IsValid() ? DecoratorWidget->TakeWidget() : SNew(SImage).Image(&GetItemBrush())
 		];
 }
 
@@ -143,16 +146,20 @@ FReply SLimenGridItem::OnDragDetected(const FGeometry& MyGeometry, const FPointe
 	if (!GridCell) { return FReply::Unhandled(); }
 	if (GridCell->PeekItems().IsEmpty()) { return FReply::Unhandled(); }
 	
-	TSharedPtr<SWidget> SlateDecorator = nullptr;
+	ULimenDragDropDecoratorWidget* DecoratorWidget = nullptr;
 	if (DragDropDecoratorWidgetClass)
 	{
-		if (auto* DecoratorWidget = CreateWidget<ULimenDragDropDecoratorWidget>(WorldContext.Get(), DragDropDecoratorWidgetClass))
+		DecoratorWidget = CreateWidget<ULimenDragDropDecoratorWidget>(WorldContext.Get(), DragDropDecoratorWidgetClass);
+		if (DecoratorWidget)
 		{
-			SlateDecorator = DecoratorWidget->TakeWidget();
+			FDragDropOperationData Data;
+			Data.Inventory = BoundInventoryComponent.Get();
+			Data.GridCell = *GridCell;
+			DecoratorWidget->SetOperationData(Data);
 		}
 	}
 	
-	const TSharedRef Op = MakeShared<FGridEntryDragDropOperation>(Coordinates, GridCellSize, GridCell, BoundInventoryComponent.Get(), GridCell->IsItemRotated(), SlateDecorator);
+	const TSharedRef Op = MakeShared<FGridEntryDragDropOperation>(Coordinates, GridCellSize, GridCell, BoundInventoryComponent.Get(), GridCell->IsItemRotated(), DecoratorWidget);
 	return FReply::Handled().BeginDragDrop(Op);
 }
 

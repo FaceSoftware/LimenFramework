@@ -88,11 +88,9 @@ struct FDragDropOperationData
 	FDragDropOperationData() = default;
 	
 	UPROPERTY(BlueprintReadOnly)
-	TArray<TScriptInterface<ILimenInventoryItem>> Items;
+	FGridInventoryCell GridCell;
 	UPROPERTY(BlueprintReadOnly)
 	TObjectPtr<ULimenGridInventoryComponent> Inventory;
-	UPROPERTY(BlueprintReadOnly)
-	bool bIsRotated;
 };
 
 
@@ -127,7 +125,7 @@ public:
 										 const FGridInventoryCell* InGridInventoryCell,
 										 ULimenGridInventoryComponent* BoundInventoryComponent,
 										 bool bRotate,
-										 const TSharedPtr<SWidget>& DecoratorWidget);
+										 ULimenDragDropDecoratorWidget* DecoratorWidget);
 
 	virtual void OnDragged(const FDragDropEvent& DragDropEvent) override;
 	virtual TSharedPtr<SWidget> GetDefaultDecorator() const override;
@@ -151,7 +149,7 @@ private:
 	FIntVector2 Coordinates;
 	FVector2D GridCellSize;
 	bool bRotate;
-	TSharedPtr<SWidget> DecoratorWidget;
+	TStrongObjectPtr<ULimenDragDropDecoratorWidget> DecoratorWidget;
 
 	const FGridInventoryCell* GridCell;
 	

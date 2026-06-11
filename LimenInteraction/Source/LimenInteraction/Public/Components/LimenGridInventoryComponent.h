@@ -13,7 +13,7 @@
 class ULimenGridItemDatabase;
 
 
-USTRUCT()
+USTRUCT(BlueprintType)
 struct FGridInventoryCell
 {
 	GENERATED_BODY()
@@ -61,7 +61,7 @@ struct FLimenReplicatedGridInventoryItem : public FFastArraySerializerItem
 	UPROPERTY()
 	FGridInventoryCell InventoryCellData;
 	UPROPERTY()
-	FIntVector2 Coordinates;
+	FIntVector2 Coordinates = FIntVector2(0.f);
 	UPROPERTY()
 	bool bRotated;
 
