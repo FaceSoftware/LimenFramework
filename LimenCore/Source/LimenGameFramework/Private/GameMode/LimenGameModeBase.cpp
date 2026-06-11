@@ -65,7 +65,7 @@ void ALimenGameModeBase::PostLogin(APlayerController* NewPlayer)
 	{
 		LimenGameState->AddPlayerToPlayerList(NewPlayer->PlayerState.Get());
 	}
-	if (ALimenPlayerControllerBase* PC = Cast<ALimenPlayerControllerBase>(NewPlayer))
+	if (auto* PC = Cast<ALimenPlayerControllerBase>(NewPlayer))
 	{
 		PC->OnClientReady.AddUObject(this, &ThisClass::ClientReady);
 	}
