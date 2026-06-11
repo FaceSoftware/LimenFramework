@@ -16,11 +16,9 @@ class LIMENDOORS_API ULimenLock : public UActorComponent
 	GENERATED_BODY()
 
 public:
-	DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FLimenLockEvent, AController*, Controller, APawn*, Pawn);
-
-	UPROPERTY(BlueprintAssignable)
+	DECLARE_MULTICAST_DELEGATE_TwoParams(FLimenLockEvent, AController* /* Controller */, APawn* /* Pawn */);
+	
 	FLimenLockEvent OnUnlocked;
-	UPROPERTY(BlueprintAssignable)
 	FLimenLockEvent OnLocked;
 	
 	explicit ULimenLock(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
