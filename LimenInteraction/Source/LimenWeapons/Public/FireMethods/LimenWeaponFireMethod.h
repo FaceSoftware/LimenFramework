@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Tickable.h"
+#include "UObject/LimenReplicatedUObject.h"
 #include "UObject/Object.h"
 #include "LimenWeaponFireMethod.generated.h"
 
@@ -21,15 +22,12 @@ class ALimenWeapon;
  * customization and extension for specific use cases.
  */
 UCLASS(Blueprintable, BlueprintType)
-class LIMENWEAPONS_API ULimenWeaponFireMethod : public UObject
+class LIMENWEAPONS_API ULimenWeaponFireMethod : public ULimenReplicatedUObject
 {
 	GENERATED_BODY()
 
 public:
-	virtual void ProcessFire(ALimenWeapon* Weapon, const uint64 ShotsToSimulate);
-	virtual bool IsSupportedForNetworking() const override;
-	virtual int32 GetFunctionCallspace(UFunction* Function, FFrame* Stack) override;
-	virtual bool CallRemoteFunction(UFunction* Function, void* Parameters, FOutParmRec* OutParms, FFrame* Stack) override;
+	virtual void ProcessFire(AController* Controller, APawn* Pawn, ALimenWeapon* Weapon, const uint64 ShotsToSimulate);
 };
 
 
@@ -41,7 +39,7 @@ class ULimenLineTraceFireMethod : public ULimenWeaponFireMethod, public FTickabl
 public:
 	ULimenLineTraceFireMethod();
 
-	virtual void ProcessFire(ALimenWeapon* Weapon, const uint64 ShotsToSimulate) override;
+	virtual void ProcessFire(AController* Controller, APawn* Pawn, ALimenWeapon* Weapon, const uint64 ShotsToSimulate) override;
 
 #pragma region FTickableGameObject
 

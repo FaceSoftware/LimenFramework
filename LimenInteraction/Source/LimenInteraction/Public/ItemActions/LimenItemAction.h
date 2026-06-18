@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "UObject/Object.h"
+#include "UObject/LimenReplicatedUObject.h"
 #include "LimenItemAction.generated.h"
 
 class ALimenItemBase;
@@ -11,7 +11,7 @@ class ALimenItemBase;
  * 
  */
 UCLASS(Abstract, BlueprintType, Blueprintable)
-class LIMENINTERACTION_API ULimenItemAction : public UObject
+class LIMENINTERACTION_API ULimenItemAction : public ULimenReplicatedUObject
 {
 	GENERATED_BODY()
 
@@ -21,7 +21,6 @@ public:
 	virtual void SetupAction(ALimenItemBase* InItem);
 	UFUNCTION(BlueprintCallable, Category="Limen|Items")
 	virtual void ActivateAction(AController* InController, APawn* InPawn);
-
 	
 	UFUNCTION(BlueprintCallable, Category="Limen|Item Actions")
 	virtual bool CanPerformAction() const;

@@ -71,17 +71,17 @@ public:
 	
 	explicit ALimenWeapon(const FObjectInitializer& InObjectInitializer = FObjectInitializer::Get());
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
-	virtual void BeginPlay() override;
-	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;;
 	virtual void Tick(float DeltaSeconds) override;
 	
-	void StartFiring();
-	void StopFiring();
+	void HoldTrigger();
+	void StopHoldingTrigger();
 	void StartReloading();
 	void StopReloading();
 
 	UFUNCTION(BlueprintCallable)
 	bool IsFiring() const;
+	UFUNCTION(BlueprintCallable)
+	bool IsHoldingTrigger() const;
 	UFUNCTION(BlueprintCallable)
 	bool IsReloading() const;
 	UFUNCTION(BlueprintCallable)
@@ -141,7 +141,7 @@ public:
 	void SetInfiniteAmmoType(const EInfiniteAmmoType NewValue);
 
 	UFUNCTION(BlueprintCallable)
-	virtual FVector GetFiringLocation() const;
+	virtual bool GetFiringLocationAndDirection(FVector& OutLocation, FRotator& OutDirection) const;
 		
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Weapon Parameters")
@@ -176,7 +176,10 @@ protected:
 	bool bIsSilenced;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Weapon Parameters", Replicated)
 	EInfiniteAmmoType InfiniteAmmoType;
-
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Weapon Parameters")
+	TSubclassOf<ULimenProceduralRecoil> RecoilClass;
+	
+	virtual void BeginPlay() override;
 	virtual void Dropped(AController* InController, APawn* InPawn) override;
 	virtual void PickedUp(AController* InController, APawn* InPawn) override;
 
@@ -212,11 +215,16 @@ private:
 	FTimerHandle ReloadTimer;
 
 	TWeakObjectPtr<UCameraShakeBase> RecoilCameraShakePtr;
-	TStrongObjectPtr<ULimenWeaponFireMethod> FireMethodObject;
+	UPROPERTY(Replicated)
+	TObjectPtr<ULimenWeaponFireMethod> FireMethodObject;
 
 	int32 ShotsInARow;
 	double FireAccumulator;
 	uint64 SimulatingShotsCount;
+	
+	TWeakObjectPtr<AController> WeaponOwnerController;
+	UPROPERTY(Replicated)
+	TObjectPtr<APawn> WeaponOwnerPawn;
 
 	void HandleWeaponCooldown();
 	void SetNextShotReady();

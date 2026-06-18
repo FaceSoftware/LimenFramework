@@ -20,15 +20,14 @@ struct FLimenItemHoldComponent_ReplicatedData
 	TObjectPtr<AActor> Previous;
 };
 
-DECLARE_MULTICAST_DELEGATE_TwoParams(FPhysicalItemChange, AActor* /* Old */, AActor* /* New */);
-
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
 class LIMENINTERACTION_API ULimenHoldComponent : public UActorComponent
 {
 	GENERATED_BODY()
 
 public:
-	FPhysicalItemChange OnItemChanged;
+	DECLARE_MULTICAST_DELEGATE_TwoParams(FActorChanged, AActor* /* Old */, AActor* /* New */);
+	FActorChanged OnItemChanged;
 
 	ULimenHoldComponent();
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;

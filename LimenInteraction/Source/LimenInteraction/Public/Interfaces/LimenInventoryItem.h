@@ -43,6 +43,7 @@ public:
 	virtual const FGameplayTagContainer& GetTags() const = 0;
 	virtual void PickUp(AController* InController, APawn* InPawn) = 0;
 	virtual void Drop(AController* InController, APawn* InPawn) = 0;
+	virtual bool IsDropped() const = 0;
 	
 	template<typename T>
 	T* GetActor()

@@ -25,7 +25,7 @@ public class LimenBackend : ModuleRules
                 "Json",
                 "JsonUtilities",
                 "LimenCore",
-                "HttpServer",
+                "HTTPServer",
             }
         );
     }

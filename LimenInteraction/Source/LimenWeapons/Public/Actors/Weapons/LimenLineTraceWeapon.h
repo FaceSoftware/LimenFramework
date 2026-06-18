@@ -13,5 +13,5 @@ class LIMENWEAPONS_API ALimenLineTraceWeapon : public ALimenWeapon
 	GENERATED_BODY()
 
 public:
-	ALimenLineTraceWeapon();
+	explicit ALimenLineTraceWeapon(const FObjectInitializer& InObjectInitializer = FObjectInitializer::Get());
 };

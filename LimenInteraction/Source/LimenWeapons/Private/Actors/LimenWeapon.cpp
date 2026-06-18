@@ -26,7 +26,7 @@ ALimenWeapon::ALimenWeapon(const FObjectInitializer& InObjectInitializer) : Supe
 	SetNetUpdateFrequency(20.f);
 	SetMinNetUpdateFrequency(5.f);
 
-	FireMethodClass = ULimenDamageType::StaticClass();
+	FireMethodClass = ULimenWeaponFireMethod::StaticClass();
 	DamageType = ULimenDamageType::StaticClass();
 	BaseDamage = 0.f;
 	SecondsPerShot = 0.f;
@@ -56,7 +56,7 @@ void ALimenWeapon::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
-	FDoRepLifetimeParams Params(COND_None, REPNOTIFY_OnChanged, true);
+	constexpr FDoRepLifetimeParams Params(COND_None, REPNOTIFY_OnChanged, true);
 
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, BaseDamage, Params)
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, SecondsPerShot, Params)
@@ -75,38 +75,7 @@ void ALimenWeapon::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, bIsFiring, Params)
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, bIsReloading, Params)
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, bIsNextShotReady, Params)
-}
-
-void ALimenWeapon::BeginPlay()
-{
-	Super::BeginPlay();
-
-	if (HasAuthority())
-	{
-		CurrentAmmo = InitialAmmo;
-		MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, CurrentAmmo, this)
-
-		if (!FireMethodClass.IsNull())
-		{
-			FireMethodObject = TStrongObjectPtr(NewObject<ULimenWeaponFireMethod>(this, FireMethodClass.LoadSynchronous()));
-		}
-
-		if (GetWorld()->IsGameWorld())
-		{
-			ensureAlways(!FMath::IsNegativeOrNegativeZero(SecondsPerShot));
-		}
-	}
-}
-
-void ALimenWeapon::EndPlay(const EEndPlayReason::Type EndPlayReason)
-{
-	if (FireMethodObject)
-	{
-		FireMethodObject->ConditionalBeginDestroy();
-		FireMethodObject.Reset();
-	}
-
-	Super::EndPlay(EndPlayReason);
+	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, FireMethodObject, Params)
 }
 
 void ALimenWeapon::Tick(float DeltaSeconds)
@@ -125,12 +94,12 @@ void ALimenWeapon::Tick(float DeltaSeconds)
 	}
 }
 
-void ALimenWeapon::StartFiring()
+void ALimenWeapon::HoldTrigger()
 {
 	NETWORK_PREDICTION(SetFireStateInternal(true), Server_SetFireState(true))
 }
 
-void ALimenWeapon::StopFiring()
+void ALimenWeapon::StopHoldingTrigger()
 {
 	NETWORK_PREDICTION(SetFireStateInternal(false), Server_SetFireState(false))
 }
@@ -148,6 +117,11 @@ void ALimenWeapon::StopReloading()
 bool ALimenWeapon::IsFiring() const
 {
 	return bIsFiring;
+}
+
+bool ALimenWeapon::IsHoldingTrigger() const
+{
+	return bIsHoldingTrigger;
 }
 
 float ALimenWeapon::GetSecondsPerShot() const
@@ -287,18 +261,18 @@ void ALimenWeapon::SetInfiniteAmmoType(const EInfiniteAmmoType NewValue)
 	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, InfiniteAmmoType, this)
 }
 
-FVector ALimenWeapon::GetFiringLocation() const
+bool ALimenWeapon::GetFiringLocationAndDirection(FVector& OutLocation, FRotator& OutDirection) const
 {
-	if(!GetOwner())
-	{
-		return FVector::ZeroVector;
-	}
+	if (UNLIKELY(!WeaponOwnerPawn)) { return false; }
 
 	FVector Location;
 	FRotator Rotation;
-	GetOwner()->GetActorEyesViewPoint(Location, Rotation);
+	WeaponOwnerPawn->GetActorEyesViewPoint(Location, Rotation);
 
-	return Location;
+	OutLocation = Location;
+	OutDirection = Rotation;
+	
+	return true;
 }
 
 TSubclassOf<ALimenAmmo> ALimenWeapon::GetCompatibleAmmo() const
@@ -317,6 +291,27 @@ int32 ALimenWeapon::GetAmmoCountUntilFull() const
 	return MagazineCapacity - CurrentAmmo;
 }
 
+void ALimenWeapon::BeginPlay()
+{
+	Super::BeginPlay();
+	
+	CurrentAmmo = InitialAmmo;
+	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, CurrentAmmo, this)
+
+	if (HasAuthority())
+	{
+		if (!FireMethodClass.IsNull())
+		{
+			FireMethodObject = NewObject<ULimenWeaponFireMethod>(this, FireMethodClass.LoadSynchronous());
+		}
+	}
+	
+	if (GetWorld()->IsGameWorld())
+	{
+		ensureAlways(!FMath::IsNegativeOrNegativeZero(SecondsPerShot));
+	}
+}
+
 void ALimenWeapon::Dropped(AController* InController, APawn* InPawn)
 {
 	Super::Dropped(InController, InPawn);
@@ -328,11 +323,16 @@ void ALimenWeapon::Dropped(AController* InController, APawn* InPawn)
 		Component->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 		Component->SetSimulatePhysics(true);
 	}
+	
+	WeaponOwnerController.Reset();
 }
 
 void ALimenWeapon::PickedUp(AController* InController, APawn* InPawn)
 {
 	Super::PickedUp(InController, InPawn);
+	
+	WeaponOwnerController = InController;
+	WeaponOwnerPawn = InPawn;
 
 	TArray<UPrimitiveComponent*> Components;
 	GetComponents<UPrimitiveComponent>(Components);
@@ -417,16 +417,15 @@ void ALimenWeapon::Fire()
 		{
 			bIsFiring = false;
 			MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, bIsFiring, this)
-
-			if (GetNetMode() != NM_Standalone && HasAuthority())
-			{
-				StopWeaponFire();
-			}
-			else
+			
+			if (HasAuthority())
 			{
 				Multicast_StopWeaponFire();
 			}
-				
+			else
+			{
+				StopWeaponFire();
+			}
 		}
 
 		if (CurrentAmmo <= 0)
@@ -454,7 +453,7 @@ void ALimenWeapon::Fire()
 				bIsFiring = true;
 				MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, bIsFiring, this)
 
-				if (GetNetMode() != NM_Standalone && HasAuthority())
+				if (HasAuthority())
 				{
 					Multicast_StartWeaponFire();
 				}
@@ -466,14 +465,11 @@ void ALimenWeapon::Fire()
 
 			DecrementAmmo(SimulatingShotsCount);
 			ShotsInARow += SimulatingShotsCount;
+			
+			check(FireMethodObject)
+			FireMethodObject->ProcessFire(WeaponOwnerController.Get(), WeaponOwnerPawn.Get(), this, SimulatingShotsCount);
 
 			if (HasAuthority())
-			{
-				check(FireMethodObject)
-				FireMethodObject->ProcessFire(this, SimulatingShotsCount);
-			}
-
-			if (GetNetMode() != NM_Standalone && HasAuthority())
 			{
 				Multicast_WeaponFired();
 			}
@@ -560,26 +556,17 @@ void ALimenWeapon::ReloadInternal()
 
 void ALimenWeapon::StartFireCameraShake()
 {
-	if (!RecoilCameraShakeClass)
-	{
-		return;
-	}
+	if (!RecoilCameraShakeClass) { return; }
 
 	const APawn* Pawn = GetOwner<APawn>();
-	if (!Pawn || !Pawn->IsPlayerControlled() || !Pawn->IsLocallyControlled())
-	{
-		return;
-	}
+	if (!Pawn) { return; }
 
 	const APlayerController* PC = Pawn->GetController<APlayerController>();
-	if (!PC)
-	{
-		return;
-	}
+	if (!PC) { return; }
 
 	if (RecoilCameraShakePtr.IsValid() && RecoilCameraShakePtr->IsActive())
 	{
-		PC->PlayerCameraManager->StopCameraShake(RecoilCameraShakePtr.Get(), true);
+		PC->PlayerCameraManager->StopCameraShake(RecoilCameraShakePtr.Get(), false);
 		RecoilCameraShakePtr.Reset();
 	}
 	
@@ -588,10 +575,7 @@ void ALimenWeapon::StartFireCameraShake()
 
 void ALimenWeapon::StopFireCameraShake()
 {
-	if (!RecoilCameraShakePtr.IsValid())
-	{
-		return;
-	}
+	if (!RecoilCameraShakePtr.IsValid()) { return; }
 
 	if (const APawn* Pawn = GetOwner<APawn>(); Pawn && Pawn->IsPlayerControlled() && Pawn->IsLocallyControlled())
 	{
@@ -635,31 +619,16 @@ void ALimenWeapon::Multicast_ReloadStart_Implementation()
 
 void ALimenWeapon::Multicast_StartWeaponFire_Implementation()
 {
-	if (const auto* OwnerPawn = GetOwner<APawn>(); OwnerPawn->IsLocallyControlled())
-	{
-		return;
-	}
-
 	StartWeaponFire();
 }
 
 void ALimenWeapon::Multicast_StopWeaponFire_Implementation()
 {
-	if (const auto* OwnerPawn = GetOwner<APawn>(); OwnerPawn->IsLocallyControlled())
-	{
-		return;
-	}
-
 	StopWeaponFire();
 }
 
 void ALimenWeapon::Multicast_WeaponFired_Implementation()
 {
-	if (const auto* OwnerPawn = GetOwner<APawn>(); OwnerPawn->IsLocallyControlled())
-	{
-		return;
-	}
-
 	WeaponFired();
 }
 
@@ -668,7 +637,10 @@ void ALimenWeapon::SetFireStateInternal(const bool bEnabled)
 	if (bEnabled != bIsHoldingTrigger)
 	{
 		bIsHoldingTrigger = bEnabled;
+		bIsFiring = false;
+		
 		MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, bIsHoldingTrigger, this)
+		MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, bIsFiring, this)
 	}
 }
 

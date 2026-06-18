@@ -21,6 +21,39 @@ namespace Limen::Interaction::ItemTags
 }
 
 
+FString FReplicatedItemAction::GetDebugString()
+
+{
+	static const FString ItemNameTag = TEXT("%ITEM%");
+	static const FString ActionNameTag = TEXT("%ACTION%");
+	static const FString InvalidText = TEXT("INVALID");
+		
+	const FString ItemName = [&]
+	{
+		if (!Item) { return InvalidText; }
+		
+		FString Name = Item->GetDisplayName().ToString();
+		Name.ReplaceInline(TEXT(" "), TEXT("_"));
+		return Name;
+	}();
+	const FString ActionName = [&]
+	{
+		if (!ItemAction) { return InvalidText; }
+		
+		FString Name = ItemAction->GetDisplayName().ToString();
+		Name.ReplaceInline(TEXT(" "), TEXT("_"));
+		return Name;
+	}();
+	
+	
+	FString DebugData = ItemNameTag + TEXT("_Action_") + ActionNameTag;
+	
+		
+	DebugData.ReplaceInline(*ActionNameTag, *ActionName);
+	DebugData.ReplaceInline(*ItemNameTag, *ItemName);
+	
+	return DebugData;
+}
 
 ALimenItemBase::ALimenItemBase(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
 {
@@ -35,29 +68,38 @@ void ALimenItemBase::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	Params.bIsPushBased = true;
 
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, PickUpState, Params);
+	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, ReplicatedItemActions, Params);
+	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, PrimaryItemAction, Params);
 }
 
 void ALimenItemBase::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
 	
-	for (const TSubclassOf<ULimenItemAction>& ActionClass : ItemActionsClass)
+	if (HasAuthority())
 	{
-		if (!ensureAlwaysMsgf(ActionClass != nullptr, TEXT("This item contains an invalid item action. Please remove it to prevent unnecessary overhead!!")))
+		for (const TSubclassOf<ULimenItemAction>& ActionClass : ItemActionsClass)
 		{
-			continue;
+			if (!ensureAlwaysMsgf(ActionClass != nullptr, TEXT("This item contains an invalid item action. Please remove it to prevent unnecessary overhead!!")))
+			{
+				continue;
+			}
+			
+			ULimenItemAction* Action = NewObject<ULimenItemAction>(this, ActionClass);
+			Action->SetupAction(this);
+			
+			const int32 Index = ReplicatedItemActions.Items.Add(FReplicatedItemAction(Action, this));
+			ReplicatedItemActions.MarkItemDirty(ReplicatedItemActions.Items[Index]);
 		}
 		
-		ULimenItemAction* Action = NewObject<ULimenItemAction>(this, ActionClass);
-		Action->SetupAction(this);
-		ItemActions.Push(TStrongObjectPtr(Action));
-	}
-	
-	if (PrimaryItemActionClass)
-	{
-		ULimenItemAction* PrimaryAction = NewObject<ULimenItemAction>(this, PrimaryItemActionClass);
-		PrimaryItemAction = TStrongObjectPtr(PrimaryAction);
-		PrimaryAction->SetupAction(this);
+		if (PrimaryItemActionClass)
+		{
+			PrimaryItemAction = NewObject<ULimenItemAction>(this, PrimaryItemActionClass);
+			PrimaryItemAction->SetupAction(this);
+		}
+		
+		MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, PrimaryItemAction, this)
+		MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, ReplicatedItemActions, this)
 	}
 }
 
@@ -93,11 +135,11 @@ const FText& ALimenItemBase::GetDescription() const
 TArray<ULimenItemAction*> ALimenItemBase::GetItemActions() const
 {
 	TArray<ULimenItemAction*> Out;
-	Out.Reserve(ItemActions.Num());
+	Out.Reserve(ReplicatedItemActions.Items.Num());
 	
-	for (auto& Action : ItemActions)
+	for (auto& Action : ReplicatedItemActions.Items)
 	{
-		Out.Push(Action.Get());
+		Out.Push(Action.ItemAction.Get());
 	}
 	
 	return Out;
@@ -193,14 +235,6 @@ void ALimenItemBase::Interact(AController* InController, APawn* InPawn)
 void ALimenItemBase::InteractionStopped(AController* InController, APawn* InPawn)
 {
 	Super::InteractionStopped(InController, InPawn);
-}
-
-void ALimenItemBase::EndPlay(const EEndPlayReason::Type EndPlayReason)
-{
-	Super::EndPlay(EndPlayReason);
-	
-	ItemActions.Empty();
-	PrimaryItemAction.Reset();
 }
 
 void ALimenItemBase::PickedUp(AController* InController, APawn* InPawn)

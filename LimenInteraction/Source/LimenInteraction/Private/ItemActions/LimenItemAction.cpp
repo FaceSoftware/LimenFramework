@@ -3,6 +3,8 @@
 
 #include "ItemActions/LimenItemAction.h"
 
+#include "Items/LimenItemBase.h"
+
 
 ULimenItemAction::ULimenItemAction()
 {
@@ -14,6 +16,7 @@ void ULimenItemAction::SetupAction(ALimenItemBase* InItem)
 {
 	check(InItem != nullptr);
 	BoundItem = InItem;
+	SetOwner(BoundItem.Get());
 }
 
 void ULimenItemAction::ActivateAction(AController* InController, APawn* InPawn)

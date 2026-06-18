@@ -48,13 +48,13 @@ public:
 	UPROPERTY(BlueprintAssignable)
 	FPlayerListChanged OnPlayerListChanged;
 
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	void AddPlayerToPlayerList(APlayerState* NewPlayer);
 	void RemovePlayerFromPlayerList(APlayerState* Player);
 	UFUNCTION(BlueprintCallable)
 	const TArray<APlayerState*>& GetPlayerList() const;
 
 protected:
-	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void PlayersListChanged();
 
 private:
