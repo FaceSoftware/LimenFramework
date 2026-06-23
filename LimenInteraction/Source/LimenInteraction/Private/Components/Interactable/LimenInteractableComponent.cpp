@@ -15,6 +15,7 @@ ULimenInteractableComponent::ULimenInteractableComponent() : Super()
 	SetIsReplicatedByDefault(true);
 	SetIsReplicated(true);
 	bAutoActivate = true;
+	bUsedAsProxyInteractable = false;
 }
 
 void ULimenInteractableComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -87,6 +88,11 @@ bool ULimenInteractableComponent::IsBeingInteracted() const
 const FGuid& ULimenInteractableComponent::GetReplicatedGuid() const
 {
 	return ReplicatedGuid;
+}
+
+bool ULimenInteractableComponent::UsedAsProxyInteractable() const
+{
+	return bUsedAsProxyInteractable;
 }
 
 void ULimenInteractableComponent::Interact(AController* InController, APawn* InPawn)

@@ -298,9 +298,41 @@ void ULimenInteractionComponent::InteractInternal()
 	
 	if (CurrentInteractable.IsValid())
 	{
-		CurrentInteractable->Interact(InteractionParams.Controller.Get(), InteractionParams.Pawn.Get());
-		const AActor* ComponentOwner = CurrentInteractable->GetOwner();
+		AActor* ComponentOwner = CurrentInteractable->GetOwner();
 		check(ComponentOwner);
+		
+		if (CurrentInteractable->UsedAsProxyInteractable())
+		{
+			// 1. Save the exact internal name of the current interactable component
+			const FName TargetComponentName = CurrentInteractable->GetFName();
+          
+			FActorSpawnParameters Params;
+			Params.Template = ComponentOwner;
+			AActor* ActualItem = GetWorld()->SpawnActor(ComponentOwner->GetClass(), nullptr, nullptr, Params);
+          
+			ComponentOwner->SetActorHiddenInGame(true);
+			ComponentOwner->SetActorEnableCollision(false);
+
+			// 2. Find the component on the new actor that matches that name
+			ULimenInteractableComponent* NewInteractable = nullptr;
+			
+			for (ULimenInteractableComponent* Comp : TInlineComponentArray<ULimenInteractableComponent*>(ActualItem))
+			{
+				if (Comp->GetFName() == TargetComponentName)
+				{
+					NewInteractable = Comp;
+					break;
+				}
+			}
+          
+			// Verify we successfully found the matching component clone
+			check(NewInteractable);
+          
+			ComponentOwner = ActualItem;
+			CurrentInteractable = NewInteractable;
+		}
+		
+		CurrentInteractable->Interact(InteractionParams.Controller.Get(), InteractionParams.Pawn.Get());
 
 		LIMEN_LOG(LogLimenInteraction, Log, this, TEXT("Interacted with: %s"), *ComponentOwner->GetName());
 	}

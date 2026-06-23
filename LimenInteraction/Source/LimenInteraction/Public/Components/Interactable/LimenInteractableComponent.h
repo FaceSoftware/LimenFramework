@@ -48,10 +48,19 @@ public:
 	virtual bool IsBeingInteracted() const;
 	
 	const FGuid& GetReplicatedGuid() const;
+	
+	bool UsedAsProxyInteractable() const;
 
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interactable Area")
 	bool bAllowPhysicsInteraction;
+	/**
+	 * @brief Useful if persistent items need to be inside a streamed level and to prevent them from being destroyed
+	 * after unloading the level. This will make the ULimenInteractionComponent hide this actor,
+	 * spawn a copy of it (in the persistent level) using the original as a template, and interact with the copy.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Interactable Area")
+	bool bUsedAsProxyInteractable;
 
 private:
 	UPROPERTY(Replicated)
