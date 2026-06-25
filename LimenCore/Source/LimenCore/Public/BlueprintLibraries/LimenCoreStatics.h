@@ -143,7 +143,7 @@ static void LimenLog(const UObject* Caller, const FString& LogText, const ELogTy
 
 
 UENUM(BlueprintType)
-enum class EComparisonOperator : uint8
+enum class ELimenComparisonOperator : uint8
 {
 	GreaterThan,
 	LessThan,

@@ -1,7 +1,7 @@
 // Copyright Face Software. All Rights Reserved.
 
 
-#include "LimenManagedSpawns/Public/Managers/LimenAtomicSpawnManager.h"
+#include "Managers/LimenAtomicSpawnManager.h"
 
 #include "EngineUtils.h"
 #include "BlueprintLibraries/LimenCoreStatics.h"

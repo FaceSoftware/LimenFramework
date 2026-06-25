@@ -7,6 +7,7 @@
 #include "LimenWeapon.generated.h"
 
 
+class ULimenProceduralRecoil;
 class ADecalActor;
 class ULimenWeaponFireMethod;
 class ULimenDamageType;

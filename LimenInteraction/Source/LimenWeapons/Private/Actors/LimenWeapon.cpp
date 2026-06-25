@@ -9,6 +9,7 @@
 #include "Actors/LimenAmmo.h"
 #include "Camera/CameraShakeBase.h"
 #include "Components/LimenInventoryComponent.h"
+#include "Components/PrimitiveComponent.h"
 #include "FireMethods/LimenWeaponFireMethod.h"
 #include "GameFramework/Pawn.h"
 #include "Net/UnrealNetwork.h"

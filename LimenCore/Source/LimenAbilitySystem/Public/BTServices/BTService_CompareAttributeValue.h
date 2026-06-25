@@ -8,7 +8,7 @@
 #include "BTService_CompareAttributeValue.generated.h"
 
 
-enum class EComparisonOperator : uint8;
+enum class ELimenComparisonOperator : uint8;
 
 /**
  * 
@@ -20,8 +20,6 @@ class LIMENABILITYSYSTEM_API UBTService_CompareAttributeValue : public UBTServic
 
 public:
 	UBTService_CompareAttributeValue();
-	virtual void OnSearchStart(FBehaviorTreeSearchData& SearchData) override;
-	virtual void TickNode(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, float DeltaSeconds) override;
 
 protected:
 	UPROPERTY(EditAnywhere)
@@ -29,7 +27,10 @@ protected:
 	UPROPERTY(EditAnywhere)
 	FValueOrBBKey_Float ValueToCompareAgainst;
 	UPROPERTY(EditAnywhere)
-	EComparisonOperator ComparisonOperator;
+	ELimenComparisonOperator ComparisonOperator;
 	UPROPERTY(EditAnywhere)
 	FBlackboardKeySelector ComparisonResult;
+	
+	virtual void OnSearchStart(FBehaviorTreeSearchData& SearchData) override;
+	virtual void TickNode(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory, float DeltaSeconds) override;
 };
