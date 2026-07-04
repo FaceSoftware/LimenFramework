@@ -6,95 +6,148 @@
 #include "BlueprintLibraries/LimenCoreStatics.h"
 
 
-const FString ULimenSelectionSetting::EnabledString = TEXT("Enabled");
-const FString ULimenSelectionSetting::DisabledString = TEXT("Disabled");
+#define LOCTEXT_NAMESPACE "Settings"
+
 
 ULimenSelectionSetting::ULimenSelectionSetting()
-{
-	DefaultSelection = TEXT("DefaultSelection");
+{	
+	DefaultSelectionId = TEXT("DefaultSelection");
 }
 
-const TArray<FString>& ULimenSelectionSetting::GetSettingValues() const
+bool ULimenSelectionSetting::SetNewValue(const FName& ValueId)
+{
+	return SetNewValue(FSelectionSettingEntry(ValueId));
+}
+
+const TArray<FSelectionSettingEntry>& ULimenSelectionSetting::GetSettingValues() const
 {
 	return PossibleSelections;
 }
 
-FString ULimenSelectionSetting::GetCurrentValue() const
+FSelectionSettingEntry ULimenSelectionSetting::GetCurrentValue() const
 {
 	return CurrentSelection;
 }
 
-FString ULimenSelectionSetting::GetPreviousValue() const
-{
-	return PreviousSelection;
-}
-
-FString ULimenSelectionSetting::GetAppliedValue() const
+FSelectionSettingEntry ULimenSelectionSetting::GetAppliedValue() const
 {
 	return AppliedSelection;
 }
 
-bool ULimenSelectionSetting::IsValueValid(const FString& Test)
+bool ULimenSelectionSetting::IsValueValid(const FSelectionSettingEntry& Test)
 {
-	for (const auto& Selection : PossibleSelections)
-	{
-		if (Selection.Equals(Test))
-		{
-			return true;
-		}
-	}
-	return false;
+	return PossibleSelections.Contains(Test);
 }
 
-bool ULimenSelectionSetting::CanEdit() const
+bool ULimenSelectionSetting::SetNewValue(const FSelectionSettingEntry& NewValue)
 {
-	return true;
-}
-
-bool ULimenSelectionSetting::SetNewValue(const FString& NewSelection)
-{
-	if (!TLimenEditableSetting<FString>::SetNewValue(NewSelection))
+	if (UNLIKELY(!CanEdit() || !IsValueValid(NewValue)))
 	{
-		ULimenCoreStatics::LimenLog(this, FString::Printf(TEXT("Error setting '%s' to '%s'"), *GetDisplayName().ToString(), *NewSelection), ELogType::Error);
+		ULimenCoreStatics::LimenLog(this, FString::Printf(TEXT("Error setting '%s' to '%s'"),
+			*GetDisplayName().ToString(), *NewValue.DisplayTextToString()), ELogType::Error);
 		return false;
 	}
 	
-	SetIsApplied(false);
-	PreviousSelection = CurrentSelection;
-	CurrentSelection = NewSelection;
-	OnSettingUpdated.Broadcast(this);
+	CurrentSelection = *PossibleSelections.FindByKey(NewValue.Id);
+	GetOnSettingUpdated().Broadcast(this);
 	return true;
-}
-
-void ULimenSelectionSetting::SetDefaults()
-{
-	Super::SetDefaults();
-	
-	PreviousSelection = CurrentSelection;
-}
-
-void ULimenSelectionSetting::SetDefaultValue()
-{
-	PreviousSelection = CurrentSelection;
-	CurrentSelection = DefaultSelection;
-
-	Super::SetDefaultValue();
 }
 
 void ULimenSelectionSetting::PostDataLoaded()
 {
-	PreviousSelection = CurrentSelection = AppliedSelection;	
 	Super::PostDataLoaded();
-}
-
-bool ULimenSelectionSetting::IsEnabled() const
-{
-	return CurrentSelection == EnabledString;
-}
-
-void ULimenSelectionSetting::ApplyCurrentSetting(bool bUserRequest)
-{
-	Super::ApplyCurrentSetting(bUserRequest);
 	
-	AppliedSelection = GetCurrentValue();
+	const FSelectionSettingEntry* ValuePtr = PossibleSelections.FindByKey(AppliedSelection.Id);
+	if (UNLIKELY(!ValuePtr))
+	{
+		LimenLog(this, FString::Printf(TEXT("Unable to find value with id '%s'"),
+			*DefaultSelectionId.ToString()));
+		
+		SetDefaultValue();
+	}
+	else
+	{
+		SetNewValue(*ValuePtr);
+	}
+	ApplySetting();
 }
+
+void ULimenSelectionSetting::SetDefaultValueImplementation()
+{
+	// Super::SetDefaultValueImplementation();
+
+	if (const FSelectionSettingEntry* DefaultValuePtr = PossibleSelections.FindByKey(DefaultSelectionId);
+		UNLIKELY(!DefaultValuePtr))
+	{
+		LimenLog(this, FString::Printf(TEXT("Unable to find value with id '%s'"),
+			*DefaultSelectionId.ToString()));
+	}
+	else
+	{
+		SetNewValue(*DefaultValuePtr);
+	}
+}
+
+ULimenToggleSetting::ULimenToggleSetting()
+{
+	EnabledEntry = FSelectionSettingEntry(LOCTEXT("ToggleSettingEnabled", "Enabled"), LOCTEXT("ToggleSettingEnabledDescription", "Enables this setting."));
+	DisabledEntry = FSelectionSettingEntry(LOCTEXT("ToggleSettingDisabled", "Disabled"), LOCTEXT("ToggleSettingDisabledDescription", "Disables this setting."));
+	
+	DefaultSelectionId = bEnabledByDefault ? EnabledEntry.Id : DisabledEntry.Id;
+}
+
+void ULimenToggleSetting::SetDefaults()
+{
+	Super::SetDefaults();
+	
+	PossibleSelections.Push(EnabledEntry);
+	PossibleSelections.Push(DisabledEntry);
+}
+
+bool ULimenToggleSetting::IsEnabled() const
+{
+	return GetAppliedValue() == EnabledEntry;
+}
+
+void ULimenToggleSetting::SetEnabledEntryDescription(const FText& InText)
+{
+	EnabledEntry.SettingEntryDescriptionText = InText;
+}
+
+void ULimenToggleSetting::SetEnabledEntryDescription(const FString& InTextString)
+{
+	EnabledEntry.SettingEntryDescriptionText = FText::FromString(InTextString);
+}
+
+void ULimenToggleSetting::SetDisabledEntryDescription(const FText& InText)
+{
+	DisabledEntry.SettingEntryDescriptionText = InText;
+}
+
+void ULimenToggleSetting::SetDisabledEntryDescription(const FString& InTextString)
+{
+	DisabledEntry.SettingEntryDescriptionText = FText::FromString(InTextString);
+}
+
+
+///
+///
+///
+
+
+
+FSelectionSettingEntry ULimenToggleSetting::FormatSetting(const bool bEnabled) const
+{
+	check(PossibleSelections.Contains(EnabledEntry))
+	check(PossibleSelections.Contains(DisabledEntry))
+	return bEnabled ? EnabledEntry : DisabledEntry;
+}
+
+bool ULimenToggleSetting::UnFormatSetting(const FSelectionSettingEntry& Selection) const
+{
+	check(PossibleSelections.FindByKey(Selection.Id) != nullptr)
+	return Selection == EnabledEntry;
+}
+
+
+#undef LOCTEXT_NAMESPACE

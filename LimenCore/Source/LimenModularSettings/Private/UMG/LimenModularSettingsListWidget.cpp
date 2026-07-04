@@ -6,7 +6,6 @@
 #include "Components/VerticalBox.h"
 #include "Engine/GameInstance.h"
 #include "Settings/LimenSelectionSetting.h"
-#include "Settings/DEPRECATED_LimenToggleSetting.h"
 #include "Settings/LimenValueSetting.h"
 #include "Subsystems/LimenModularSettingsSubsystem.h"
 #include "Widgets/DeclarativeSyntaxSupport.h"
@@ -33,9 +32,9 @@ void ULimenSettingWidget::BindSetting(ULimenSetting* InSetting)
 	check(!SettingPtr.IsValid())
 	
 	SettingPtr = InSetting;
-	InSetting->OnSettingUpdated.AddUniqueDynamic(this, &ThisClass::SettingUpdated);
-	InSetting->OnSettingApplied.AddUniqueDynamic(this, &ThisClass::SettingApplied);
-	InSetting->OnSettingEditableStateChanged.AddUniqueDynamic(this, &ThisClass::SettingEditableStateChanged);
+	InSetting->OnSettingUpdated.AddUObject(this, &ThisClass::SettingUpdated);
+	InSetting->OnSettingApplied.AddUObject(this, &ThisClass::SettingApplied);
+	InSetting->OnSettingEditableStateChanged.AddUObject(this, &ThisClass::SettingEditableStateChanged);
 	
 	if (IsConstructed()) SettingBound(InSetting);
 }

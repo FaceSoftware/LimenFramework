@@ -8,60 +8,148 @@
 
 
 /**
- * Base class for a setting containing a selection (egg. resolution list)
+ * Represents an individual option or entry within a selection-based setting.
+ */
+USTRUCT(BlueprintType)
+struct FSelectionSettingEntry
+{
+	GENERATED_BODY()
+	
+	FSelectionSettingEntry() = default;
+	explicit FSelectionSettingEntry(const FName& InId) : Id(InId) { }
+	explicit FSelectionSettingEntry(const FString& EntryText, const FString& EntryDescription = TEXT("")) :
+		Id(TEXT("setting_entry_") + EntryText),
+		SettingEntryDisplayText(FText::FromString(EntryText)),
+		SettingEntryDescriptionText(FText::FromString(EntryDescription))
+	{ }
+	explicit FSelectionSettingEntry(const FText& EntryText, const FText& EntryDescription = FText()) :
+		Id(TEXT("setting_entry_") + EntryText.ToString()),
+		SettingEntryDisplayText(EntryText),
+		SettingEntryDescriptionText(EntryDescription)
+	{ }
+
+	/**
+	 * @brief Unique identifier for the selection setting entry.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame)
+	FName Id;
+	/**
+	 * The localized text used to display this selection entry in the user interface.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FText SettingEntryDisplayText;
+	/**
+	 * The localized description text providing additional information about this selection entry.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FText SettingEntryDescriptionText;
+	
+	bool operator==(const FSelectionSettingEntry& Other) const
+	{
+		return Id == Other.Id;
+	}
+	bool operator==(const FName& InId) const
+	{
+		return Id == InId;
+	}
+	
+	FString DisplayTextToString() const
+	{
+		return SettingEntryDisplayText.ToString();
+	}
+
+	FText DisplayText() const
+	{
+		return SettingEntryDisplayText;
+	}
+};
+
+/**
+ * @brief Configuration settings for the Limen selection mechanism.
+ * This class encapsulates the parameters and criteria used to govern the selection process within the Limen framework.
  */
 UCLASS(Abstract, Blueprintable, BlueprintType)
-class LIMENMODULARSETTINGS_API ULimenSelectionSetting : public ULimenSetting, public TLimenEditableSetting<FString>, public TLimenReadableSetting<FString>
+class LIMENMODULARSETTINGS_API ULimenSelectionSetting : public ULimenSetting, public Limen::ModularSettings::TLimenSettingInterface<FSelectionSettingEntry>
+{
+	GENERATED_BODY()
+
+public:	
+	ULimenSelectionSetting();
+	
+	bool SetNewValue(const FName& ValueId);
+
+#pragma region TLimenSettingInterface
+	
+	virtual bool SetNewValue(const FSelectionSettingEntry& NewValue) override final;
+	virtual bool IsValueValid(const FSelectionSettingEntry& Test) override final;
+	virtual const TArray<FSelectionSettingEntry>& GetSettingValues() const override final;
+	virtual FSelectionSettingEntry GetCurrentValue() const override final;
+	virtual FSelectionSettingEntry GetAppliedValue() const override final;
+
+#pragma endregion
+	
+#pragma region ILimenSaveObjectInterface
+	
+	virtual void PostDataLoaded() override;
+	
+#pragma endregion
+
+protected:	
+	/**
+	 * @brief An array containing the list of valid entry options available for selection.
+	 */
+	UPROPERTY(EditAnywhere, Category="Selection Setting")
+	TArray<FSelectionSettingEntry> PossibleSelections;
+	/**
+	 * @brief The selection entry that serves as the default value for this setting.
+	 */
+	UPROPERTY(EditAnywhere, Category="Selection Setting")
+	FName DefaultSelectionId;
+	
+	virtual void SetDefaultValueImplementation() override;
+	
+private:
+	UPROPERTY(SaveGame)
+	FSelectionSettingEntry AppliedSelection;
+	FSelectionSettingEntry CurrentSelection;
+};
+
+
+UCLASS()
+class LIMENMODULARSETTINGS_API ULimenToggleSetting : public ULimenSelectionSetting
 {
 	GENERATED_BODY()
 
 public:
-	static const FString EnabledString; 
-	static const FString DisabledString; 
-	
-	ULimenSelectionSetting();
-
-	/// Readable Interface
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")
-	virtual const TArray<FString>& GetSettingValues() const override final;
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")
-	virtual FString GetCurrentValue() const override final;
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")
-	virtual FString GetPreviousValue() const override final;
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")
-	virtual FString GetAppliedValue() const override final;
-
-	/// Editable Interface
-protected:
-	virtual bool IsValueValid(const FString& Test) override;
-public:
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")	
-	virtual bool CanEdit() const override;
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")	
-	virtual bool SetNewValue(const FString& NewSelection) override;
-	
-	/// LimenSetting
-protected:
+	ULimenToggleSetting();
 	virtual void SetDefaults() override;
-	virtual void PostDataLoaded() override final;
-public:
-	virtual void SetDefaultValue() override final;
-
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")
+	
 	bool IsEnabled() const;
-
-protected:	
-	UPROPERTY(EditAnywhere)
-	TArray<FString> PossibleSelections;
-	UPROPERTY(EditAnywhere)
-	FString DefaultSelection;
-
-	virtual void ApplyCurrentSetting(bool bUserRequest = false) override;
+	
+protected:
+	/**
+	 * @brief The selection entry that represents the enabled state within the toggle setting.
+	 */
+	UPROPERTY(EditAnywhere, Category="Toggle Setting", meta=(AllowPrivateAccess=true))
+	FSelectionSettingEntry EnabledEntry;
+	/**
+	 * @brief The selection entry that represents the disabled state within the toggle setting.
+	 */
+	UPROPERTY(EditAnywhere, Category="Toggle Setting", meta=(AllowPrivateAccess=true))
+	FSelectionSettingEntry DisabledEntry;
+	/**
+	 * @brief Determines whether the toggle setting defaults to an enabled state.
+	 */
+	UPROPERTY(EditAnywhere, Category="Toggle Setting")
+	bool bEnabledByDefault;
+	
+	void SetEnabledEntryDescription(const FText& InText);
+	void SetEnabledEntryDescription(const FString& InTextString);
+	void SetDisabledEntryDescription(const FText& InText);
+	void SetDisabledEntryDescription(const FString& InTextString);
+	
+	virtual FSelectionSettingEntry FormatSetting(const bool bEnabled) const;
+	virtual bool UnFormatSetting(const FSelectionSettingEntry& Selection) const;
 	
 private:
-	FString CurrentSelection;
-	FString PreviousSelection;
-	
-	UPROPERTY(SaveGame)
-	FString AppliedSelection;
 };

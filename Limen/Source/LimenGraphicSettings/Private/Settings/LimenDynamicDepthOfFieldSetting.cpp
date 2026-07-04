@@ -4,38 +4,43 @@
 #include "Settings/LimenDynamicDepthOfFieldSetting.h"
 
 #include "EngineUtils.h"
+#include "BlueprintLibraries/LimenCoreStatics.h"
 #include "Components/LimenCameraComponent.h"
+#include "GameFramework/Pawn.h"
 #include "Subsystems/LimenGraphicalSettingsSubsystem.h"
 
 
-ULimenDynamicDepthOfFieldSetting::ULimenDynamicDepthOfFieldSetting()
+#define LOCTEXT_NAMESPACE "DynamicDepthOfFieldSetting"
+
+
+ULimenDynamicDepthOfFieldSetting::ULimenDynamicDepthOfFieldSetting() : Super()
 {
 	DevelopmentName = TEXT("setting_ddof");
-	Category = FText::FromString(TEXT("Post Process FX"));
-	DisplayName = FText::FromString(TEXT("Depth of Field"));
-	Description = FText::FromString(TEXT("Adds a level of realism by only focusing on what the camera is looking at."));
+	Category = LOCTEXT("Category", "Post Process FX");
+	DisplayName = LOCTEXT("DisplayName", "Depth of Field");
+	Description = LOCTEXT("Description", "Adds a level of realism by only focusing on the plane the camera is looking at.");
+	EnabledEntry.SettingEntryDescriptionText = LOCTEXT("EnabledEntryDescription", "Enables dynamic depth of field.");
+	DisabledEntry.SettingEntryDescriptionText = LOCTEXT("DisabledEntryDescription", "Disables dynamic depth of field.");
 }
 
-void ULimenDynamicDepthOfFieldSetting::ApplyCurrentSetting(const bool bUserRequest)
+bool ULimenDynamicDepthOfFieldSetting::ShouldReApplyOnPawnChange() const
 {
-	Super::ApplyCurrentSetting();
+	// return Super::ShouldReApplyOnPawnChange();
+	return true;
+}
+
+void ULimenDynamicDepthOfFieldSetting::ApplySettingImplementation(const bool bUserRequest)
+{
+	// Super::ApplySettingImplementation(bUserRequest);
+
+	const APawn* Pawn = GetOwnerSubsystem()->GetCurrentPlayerControllerPawn();
+	if (!Pawn) { return; }
 	
-	for (TActorIterator<AActor> It(GetWorld());	It; ++It)
-	{
-		if (auto* CameraComponent = It->GetComponentByClass<ULimenCameraComponent>())
-		{
-			CameraComponent->SetDynamicDOFEnabled(GetCurrentValue() == Enabled);
-		}
-	}
+	auto* CameraComponent = Pawn->GetComponentByClass<ULimenCameraComponent>();
+	if (!CameraComponent) { return; }
+	
+	CameraComponent->SetDynamicDOFEnabled(GetCurrentValue() == EnabledEntry);
 }
 
-void ULimenDynamicDepthOfFieldSetting::SetDefaults()
-{
-	Super::SetDefaults();
 
-	PossibleSelections.Reserve(2);
-	PossibleSelections.Push(Enabled);
-	PossibleSelections.Push(Disabled);
-
-	DefaultSelection = Enabled;
-}
+#undef LOCTEXT_NAMESPACE

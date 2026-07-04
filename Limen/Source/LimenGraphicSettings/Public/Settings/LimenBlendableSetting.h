@@ -6,26 +6,31 @@
 #include "Settings/LimenSelectionSetting.h"
 #include "LimenBlendableSetting.generated.h"
 
+struct FPostProcessSettings;
 class APostProcessVolume;
+
+
 /**
- * 
+ *
  */
 UCLASS()
-class LIMENGRAPHICSETTINGS_API ULimenBlendableSetting : public ULimenSelectionSetting
+class LIMENGRAPHICSETTINGS_API ULimenBlendableSetting : public ULimenToggleSetting
 {
 	GENERATED_BODY()
 
-public:
-	inline static const FString Enabled = TEXT("Enabled");
-	inline static const FString Disabled = TEXT("Disabled");
-	
+public:	
 	ULimenBlendableSetting();
+	virtual void SetDefaults() override;
+	virtual bool ShouldReApplyOnPlayerControllerChange() const override;
 
 protected:
-	UPROPERTY(EditAnywhere, Category = "Blendable Setting")
-	int32 BlendableIndex;
+	/** 
+	 * @brief The asset implementing the Blendable Interface used to apply post-process effects based on the current
+	 * toggle state. 
+	 */
+	UPROPERTY(EditAnywhere, Category="Blendable Setting", meta=(AllowedClasses="/Script/Engine.BlendableInterface"))
+	TObjectPtr<UObject> BlendableAsset;
 	
-	virtual void SetDefaults() override;
 	
 private:
 	void PostProcessSettingEvaluate(FPostProcessSettings& Settings);

@@ -40,10 +40,9 @@ void ULimenKeyBindSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		auto* MappingContext = PlayerMappingContext.Value.LoadSynchronous();
 		
 		auto* MappingContextObject = NewObject<UInputMappingContext>(this, MappingContext->GetClass(), NAME_None, RF_Transient, MappingContext);
-		TStrongObjectPtr MappingContextPtr(MappingContextObject);
 		
-		PlayerMappingContexts.Add(PlayerController, MappingContextPtr.Get());
-		MappingContexts.Push(MappingContextPtr);
+		MappingContexts.Push(TStrongObjectPtr(MappingContextObject));
+		PlayerMappingContexts.Add(PlayerController, TWeakObjectPtr(MappingContextObject));
 	}
 
 	for (auto& PawnMappingContext : SubsystemSettings->PawnMappingContexts)
@@ -52,10 +51,9 @@ void ULimenKeyBindSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 		auto* MappingContext = PawnMappingContext.Value.LoadSynchronous();
 		
 		auto* MappingContextObject = NewObject<UInputMappingContext>(this, MappingContext->GetClass(), NAME_None, RF_Transient, MappingContext);
-		TStrongObjectPtr MappingContextPtr(MappingContextObject);
 		
-		PawnMappingContexts.Add(Pawn, MappingContextPtr.Get());
-		MappingContexts.Push(TStrongObjectPtr(MappingContextPtr));
+		MappingContexts.Push(TStrongObjectPtr(MappingContextObject));
+		PawnMappingContexts.Add(Pawn, TWeakObjectPtr(MappingContextObject));
 	}
 	
 	Super::Initialize(Collection);
@@ -90,7 +88,7 @@ UInputMappingContext* ULimenKeyBindSubsystem::GetPlayerInputMappingContext(
 	{
 		if (PlayerControllerClass->IsChildOf(PlayerMappingContext.Key.LoadSynchronous()))
 		{
-			return PlayerMappingContext.Value;
+			return PlayerMappingContext.Value.Get();
 		}
 	}
 
@@ -105,7 +103,7 @@ UInputMappingContext* ULimenKeyBindSubsystem::GetPawnInputMappingContext(const T
 	{
 		if (Pawn->GetDefaultObject()->IsA(Context.Key.LoadSynchronous()))
 		{
-			return Context.Value;
+			return Context.Value.Get();
 		}
 	}
 
@@ -198,7 +196,7 @@ void ULimenKeyBindSubsystem::LoadDefaultSettingsList()
 			
 			ULimenKeyBind* KeyBindSetting = NewObject<ULimenKeyBind>(this);
 			KeyBindSetting->InitializeSetting(this, &MappingRef);
-			KeyBindSetting->OnSettingApplied.AddUniqueDynamic(this, &ThisClass::SettingApplied);
+			KeyBindSetting->OnSettingApplied.AddUObject(this, &ThisClass::SettingApplied);
 			AddItem(KeyBindSetting);
 		}
 	}
@@ -208,5 +206,6 @@ void ULimenKeyBindSubsystem::SettingApplied(const ULimenSetting* Setting)
 {
 	const FEnhancedActionKeyMapping KeyMapping = CastChecked<ULimenKeyBind>(Setting)->GetAppliedValue();
 	check(KeyMapping.Action != nullptr);
+	
 	OnKeyBindUpdate.Broadcast(KeyMapping);
 }

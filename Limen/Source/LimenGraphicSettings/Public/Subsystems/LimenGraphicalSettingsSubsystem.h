@@ -20,14 +20,17 @@ class LIMENGRAPHICSETTINGS_API ULimenGraphicalSettingsSubsystem : public ULimenM
 {
 	GENERATED_BODY()
 
-	DECLARE_MULTICAST_DELEGATE_OneParam(FPostProcessSettingsDelegate, FPostProcessSettings& /* OutSettings */);
 
 public:
+	DECLARE_MULTICAST_DELEGATE_OneParam(FPostProcessSettingsDelegate, FPostProcessSettings& /* OutSettings */);
 	FPostProcessSettingsDelegate OnPostProcessSettingEvaluate;
+	DECLARE_MULTICAST_DELEGATE_OneParam(FPlayerControllerChanged, APlayerController* /* PlayerController */);
+	FPlayerControllerChanged OnPlayerControllerChanged;
 	
 	ULimenGraphicalSettingsSubsystem();
 	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
 	virtual void PlayerControllerChanged(APlayerController* NewPlayerController) override;
+	ULimenGraphicalSettingsCameraModifier* GetCameraModifier() const;
 
 protected:
 	virtual void LoadDefaultSettingsList() override;

@@ -3,57 +3,37 @@
 
 #include "Settings/LimenHintsSetting.h"
 
-#include "TimerManager.h"
-#include "BlueprintAsyncActions/LimenTickCheck.h"
+#include "GameMode/LimenGameModeBase.h"
 #include "GameplayManagers/LimenHintsManager.h"
-#include "Kismet/GameplayStatics.h"
 
 
 ULimenHintsSetting::ULimenHintsSetting()
 {
-	Retries = 0;
+#define LOCTEXT_NAMESPACE "LimenHintsSetting"
 	
 	DevelopmentName = TEXT("setting_tutorialmsg");
-	Category = FText::FromString(TEXT("General"));
-	DisplayName = FText::FromString(TEXT("Tutorial Messages"));
-	Description = FText::FromString(TEXT("Whether or not to display tutorial messages."));
+	Category = LOCTEXT("Category", "General");
+	DisplayName = LOCTEXT("DisplayName", "Tutorial Messages");
+	Description = LOCTEXT("Description", "Whether to display tutorial (hint) messages.");
+	EnabledEntry.SettingEntryDescriptionText = LOCTEXT("EnabledEntryDescription", "Enables hints.");
+	DisabledEntry.SettingEntryDescriptionText = LOCTEXT("DisabledEntryDescription", "Disables hints.");
+	
+#undef LOCTEXT_NAMESPACE
+	
+	HintsManagerClass = ALimenHintsManager::StaticClass();
 }
 
-void ULimenHintsSetting::ApplyCurrentSetting(const bool bUserRequest)
+void ULimenHintsSetting::ApplySettingImplementation(const bool bUserRequest)
 {
-	Super::ApplyCurrentSetting();
+	// Super::ApplySettingImplementation(bUserRequest);
+	
+	check(HintsManagerClass != nullptr)
 
-	if (HintsManager = ALimenGameplayManager::GetGameplayManager<ALimenHintsManager>(this); HintsManager.IsValid())
-	{
-		UnFormatHintsSetting(GetCurrentValue()) ? HintsManager->EnableHints() : HintsManager->DisableHints();
-	}
-}
-
-void ULimenHintsSetting::SetDefaults()
-{
-	Super::SetDefaults();
-
-	PossibleSelections.Push(Enabled);
-	PossibleSelections.Push(Disabled);
-	DefaultSelection = Enabled;
-}
-
-FString ULimenHintsSetting::FormatHintsSetting(const bool bEnabled)
-{
-	return bEnabled ? Enabled : Disabled;
-}
-
-bool ULimenHintsSetting::UnFormatHintsSetting(const FString& Selection)
-{
-	if (Selection.Compare(Enabled) == 0)
-	{
-		return true;
-	}
-	if (Selection.Compare(Disabled) == 0)
-	{
-		return false;
-	}
-
-	checkNoEntry();
-	return {};
+	const auto* GameMode = GetWorld()->GetAuthGameMode<ALimenGameModeBase>();
+	if (!GameMode) { return; }
+	
+	auto* HintsManager = GameMode->GetManager<ALimenHintsManager>(HintsManagerClass);
+	if (!HintsManager) { return; }
+	
+	UnFormatSetting(GetCurrentValue()) ? HintsManager->EnableHints() : HintsManager->DisableHints();
 }

@@ -3,6 +3,8 @@
 
 #include "Subsystems/LimenModularSettingsSubsystem.h"
 
+#include "GameFramework/Pawn.h"
+
 
 void ULimenModularSettingsSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -12,8 +14,8 @@ void ULimenModularSettingsSubsystem::Initialize(FSubsystemCollectionBase& Collec
 	for (auto* Setting : GetItems<ULimenSetting>())
 	{
 		check(Setting != nullptr);
-		Setting->OnSettingUpdated.AddUniqueDynamic(this, &ThisClass::SettingUpdated);
-		Setting->SubsystemInitialized(this);
+		Setting->OnSettingUpdated.AddUObject(this, &ThisClass::SettingUpdated);
+		Setting->NotifySubsystemInitialized(this);
 	}
 	
 	Super::Initialize(Collection);
@@ -35,45 +37,29 @@ bool ULimenModularSettingsSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 
 void ULimenModularSettingsSubsystem::PlayerControllerChanged(APlayerController* NewPlayerController)
 {
+	Super::PlayerControllerChanged(NewPlayerController);
+	
 	CurrentPlayerController = NewPlayerController;
 	if (!CurrentPlayerController.IsValid()) { return; }
 	
 	for (ULimenSetting* const& Setting : GetItems<ULimenSetting>())
 	{
-		Setting->ApplySetting(false);
+		if (Setting->ShouldReApplyOnPlayerControllerChange())
+		{
+			Setting->ApplySetting();
+		}
 	}
+	
+	OnPlayerControllerChanged.Broadcast(CurrentPlayerController.Get());
+	
+	CurrentPlayerController->OnPossessedPawnChanged.AddUniqueDynamic(this, &ThisClass::PawnChanged);
+	PawnChanged(nullptr, CurrentPlayerController->GetPawn().Get());
 }
 
 bool ULimenModularSettingsSubsystem::CanEditSetting(const TSubclassOf<ULimenSetting>& Class) const
 {
-	ULimenSetting* Setting = GetItem<ULimenSetting>(Class);
-	if (Setting == nullptr)
-	{
-		return false;
-	}
-
-	const FLimenEditableSetting* EditableInterface = reinterpret_cast<FLimenEditableSetting*>(Setting);
-	if (EditableInterface == nullptr)
-	{
-		return false;
-	}
-
-	return EditableInterface->CanEdit();
-}
-
-bool ULimenModularSettingsSubsystem::EditSelectionSetting(const TSubclassOf<ULimenSetting>& Class, const FString& NewSelection)
-{
-	return EditSetting<FString>(Class, NewSelection);
-}
-
-bool ULimenModularSettingsSubsystem::EditToggleSetting(const TSubclassOf<ULimenSetting>& Class, const bool NewState)
-{
-	return EditSetting<bool>(Class, NewState);
-}
-
-bool ULimenModularSettingsSubsystem::EditValueSetting(const TSubclassOf<ULimenSetting>& Class, const float NewValue)
-{
-	return EditSetting<float>(Class, NewValue);
+	const ULimenSetting* Setting = GetItem<ULimenSetting>(Class);
+	return Setting && Setting->CanEdit();
 }
 
 void ULimenModularSettingsSubsystem::ResetAllToDefault()
@@ -97,8 +83,20 @@ ULimenSetting* ULimenModularSettingsSubsystem::GetSetting(const TSubclassOf<ULim
 	return GetItem<ULimenSetting>(Class);
 }
 
-void ULimenModularSettingsSubsystem::LoadDefaultSettingsList()
+void ULimenModularSettingsSubsystem::PawnChanged(APawn* OldPawn, APawn* NewPawn)
 {
+	CurrentPawn = NewPawn;
+	if (!CurrentPawn.IsValid()) { return; }
+	
+	for (ULimenSetting* const& Setting : GetItems<ULimenSetting>())
+	{
+		if (Setting->ShouldReApplyOnPawnChange())
+		{
+			Setting->ApplySetting();
+		}
+	}
+	
+	OnPawnChanged.Broadcast(CurrentPawn.Get());
 }
 
 void ULimenModularSettingsSubsystem::SettingUpdated(const ULimenSetting* UpdatedSetting)

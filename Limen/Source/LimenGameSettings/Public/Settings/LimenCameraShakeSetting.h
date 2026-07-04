@@ -4,28 +4,30 @@
 
 #include "CoreMinimal.h"
 #include "Settings/LimenSelectionSetting.h"
+#include "Templates/SubclassOf.h"
 #include "LimenCameraShakeSetting.generated.h"
 
+
+class UCameraModifier;
 /**
  * 
  */
 UCLASS()
-class LIMENGAMESETTINGS_API ULimenCameraShakeSetting : public ULimenSelectionSetting
+class LIMENGAMESETTINGS_API ULimenCameraShakeSetting : public ULimenToggleSetting
 {
 	GENERATED_BODY()
 
 public:	
 	ULimenCameraShakeSetting();
-	
+
 protected:
-	virtual void SetDefaults() override;
-	virtual void ApplyCurrentSetting(bool bUserRequest) override;
+	/**
+	 * @brief The camera modifier class used for managing camera shake effects.
+	 */
+	UPROPERTY(EditAnywhere, Category="Camera Shake Setting")
+	TSubclassOf<UCameraModifier> CameraShakeModifierClass;
+	
+	virtual void ApplySettingImplementation(bool bUserRequest = false) override;
 
 private:
-	FDelegateHandle ApplySettingToSpawnedActorHandle;
-	
-	static FString FormatCameraShakeSetting(const bool bEnabled);
-	static bool UnFormatCameraShakeSetting(const FString& Selection);
-
-	void ApplyCurrentSettingInternal(AActor* Actor) const;
 };

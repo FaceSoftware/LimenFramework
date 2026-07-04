@@ -26,57 +26,49 @@ struct FSaveableEnhancedActionKeyMapping : public FEnhancedActionKeyMapping
  * 
  */
 UCLASS(Blueprintable)
-class LIMENKEYBINDSETTINGS_API ULimenKeyBind : public ULimenSetting, public TLimenEditableSetting<FEnhancedActionKeyMapping>, public TLimenReadableSetting<FEnhancedActionKeyMapping>
+class LIMENKEYBINDSETTINGS_API ULimenKeyBind : public ULimenSetting, public Limen::ModularSettings::TLimenSettingInterface<FEnhancedActionKeyMapping>
 {
 	GENERATED_BODY()
 
 public:		
 	ULimenKeyBind();
-
 	virtual void Serialize(FArchive& Ar) override;
-	void InitializeSetting(ULimenModularSettingsSubsystem* InOwnerSubsystem, FEnhancedActionKeyMapping* InActionKeyMapping);
-	
-	/// Readable Interface
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")
-	virtual const TArray<FEnhancedActionKeyMapping>& GetSettingValues() const override final;
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")
-	virtual FEnhancedActionKeyMapping GetCurrentValue() const override final;
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")
-	virtual FEnhancedActionKeyMapping GetPreviousValue() const override final;
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")
-	virtual FEnhancedActionKeyMapping GetAppliedValue() const override final;
-
-	/// Editable Interface
-	virtual bool IsValueValid(const FEnhancedActionKeyMapping& Test) override;
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")	
-	virtual bool CanEdit() const override;
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")	
-	virtual bool SetNewValue(const FEnhancedActionKeyMapping& NewSelection) override;
-	
-	/// LimenSetting
-	virtual void ApplyCurrentSetting(bool bUserRequest = false) override;
 	virtual void SetDefaults() override;
-	virtual void SetDefaultValue() override final;
-	virtual void PostDataLoaded() override final;
+	
+	void InitializeSetting(ULimenModularSettingsSubsystem* InOwnerSubsystem, FEnhancedActionKeyMapping* InActionKeyMapping);
 
-	UFUNCTION(BlueprintCallable)
+#pragma region TLimenSettingInterface
+	
+	virtual bool SetNewValue(const FEnhancedActionKeyMapping& NewValue) override;
+	virtual bool IsValueValid(const FEnhancedActionKeyMapping& Test) override;
+	virtual const TArray<FEnhancedActionKeyMapping>& GetSettingValues() const override final;
+	virtual FEnhancedActionKeyMapping GetCurrentValue() const override final;
+	virtual FEnhancedActionKeyMapping GetAppliedValue() const override final;
+	
+#pragma endregion
+	
+#pragma region ILimenSaveObjectInterface
+	
+	virtual void PostDataLoaded() override;
+	
+#pragma endregion
+	
 	void SetInputActionHandlingType(const EInputActionHandlingType NewType);
 
 protected:
 	UPROPERTY(EditAnywhere)
 	bool bCanEdit;
+	
+	virtual void ApplySettingImplementation(const bool bUserRequest) override;
+	virtual void SetDefaultValueImplementation() override;
 
 private:
-	FEnhancedActionKeyMapping CurrentKeyMapping;
-	FEnhancedActionKeyMapping PreviousKeyMapping;
 	UPROPERTY(SaveGame)
 	FSaveableEnhancedActionKeyMapping AppliedKeyMapping;
-
+	FEnhancedActionKeyMapping CurrentKeyMapping;
 	UPROPERTY(SaveGame)
 	EInputActionHandlingType SavedInputHandlingType;
-
-	TArray<FEnhancedActionKeyMapping> PossibleValues;
-	FEnhancedActionKeyMapping DefaultSelection;
 	
+	FEnhancedActionKeyMapping DefaultSelection;
 	FEnhancedActionKeyMapping* ActionKeyMappingPtr;
 };

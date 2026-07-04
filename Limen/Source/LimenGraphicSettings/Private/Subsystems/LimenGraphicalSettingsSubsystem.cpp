@@ -40,6 +40,13 @@ void ULimenGraphicalSettingsSubsystem::PlayerControllerChanged(APlayerController
 			CameraModifier->BindSubsystem(this);
 		}
 	}
+	
+	OnPlayerControllerChanged.Broadcast(NewPlayerController);
+}
+
+ULimenGraphicalSettingsCameraModifier* ULimenGraphicalSettingsSubsystem::GetCameraModifier() const
+{
+	return CameraModifier.Get();
 }
 
 void ULimenGraphicalSettingsSubsystem::LoadDefaultSettingsList()

@@ -8,6 +8,11 @@
 #include "LimenResolutionSetting.generated.h"
 
 
+namespace EWindowMode
+{
+	enum Type : int;
+}
+
 class ULimenGenericModalWidget;
 struct FTimerHandle;
 struct FScreenResolutionRHI;
@@ -22,8 +27,9 @@ class LIMENGRAPHICSETTINGS_API ULimenResolutionSetting : public ULimenSelectionS
 
 public:
 	ULimenResolutionSetting();
-	virtual void SubsystemInitialized(ULimenModularSettingsSubsystem* ModularSettingsSubsystem) override;
+	virtual void NotifySubsystemInitialized(ULimenModularSettingsSubsystem* ModularSettingsSubsystem) override;
 	virtual bool CanEdit() const override;
+	virtual void SetDefaults() override;
 
 #pragma region FTicakbleGameObject
 
@@ -37,35 +43,35 @@ public:
 	
 #pragma endregion
 
-	virtual void ApplyCurrentSetting(const bool bUserRequest) override;
-	virtual void SetDefaults() override;
+protected:
+	UPROPERTY(EditAnywhere, Category="Screen Resolution Setting")
+	float ResolutionChangeTimeout;
+	UPROPERTY(EditAnywhere, Category="Screen Resolution Setting")
+	FText ConfirmationModalTitle;
+	UPROPERTY(EditAnywhere, Category="Screen Resolution Setting")
+	FText ConfirmationModalText;
+	
+	virtual void ApplySettingImplementation(const bool bUserRequest) override;
 
 private:
-	static const FString ConfirmationModalTitle;
-	static const FString SecondsTag;
-	static const FString ConfirmationModalText;
-	static const float ResolutionChangeTimeout;
-	
 	bool bIsResolutionChangeConfirmed;
 	bool bShouldTick;
 	float CurrentTime;
 	
-	FString CurrentWindowModeSetting;
-	FString LastWindowModeSetting;
+	EWindowMode::Type CurrentWindowMode;
+	EWindowMode::Type LastWindowMode;
+	FName CachedResolutionId;
 
 	TWeakObjectPtr<ULimenGenericModalWidget> ModalWidget;
 	
 	static FString FormatResolution(const FScreenResolutionRHI& InResolution);
 	static FString FormatResolution(const uint32 Width, const uint32 Height);
 	static FIntPoint DeFormatResolution(const FString& InResolutionString);
-
-	UFUNCTION()
+	
 	void OnWindowModeUpdated(const ULimenSetting* Setting);
-	UFUNCTION()
 	void OnMonitorDisplayUpdated(const ULimenSetting* Setting);
-
-	UFUNCTION()
+	
 	void ResolutionConfirmationReceived(ULimenGenericModalWidget* ULimenGenericModalWidget, const bool bConfirmed);
 
-	static FString FormatModalText(const int32 SecondsRemaining);
+	virtual FText FormatModalText(const float SecondsRemaining) const;
 };

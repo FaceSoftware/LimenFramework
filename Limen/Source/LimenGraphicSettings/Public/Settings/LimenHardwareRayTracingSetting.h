@@ -6,6 +6,8 @@
 #include "Settings/LimenSelectionSetting.h"
 #include "LimenHardwareRayTracingSetting.generated.h"
 
+class ULimenGlobalIlluminationSetting;
+class ULimenRayTracingSetting;
 /**
  * 
  */
@@ -15,21 +17,29 @@ class LIMENGRAPHICSETTINGS_API ULimenHardwareRayTracingSetting : public ULimenSe
 	GENERATED_BODY()
 
 public:
-	static const FString Software;
-	static const FString Hardware;
-
 	ULimenHardwareRayTracingSetting();
 	virtual bool CanEdit() const override;
-
-protected:
-	virtual void ApplyCurrentSetting(bool bUserRequest) override;
 	virtual void SetDefaults() override;
 
+protected:
+	UPROPERTY(EditAnywhere, Category="Hardware Ray Tracing Setting")
+	FName HardwareEntryId;
+	UPROPERTY(EditAnywhere, Category="Hardware Ray Tracing Setting")
+	FName SoftwareEntryId;
+	
+	virtual void ApplySettingImplementation(bool bUserRequest) override;
+
 private:
-	TArray<TConsoleSetting<bool>> SettingsDescription;
-
+	FSelectionSettingEntry NoneEntry;
+	TArray<Limen::ModularSettings::FConsoleSettingPtr> SettingsCVars;
 	bool bCanEditOverride;
-
-	UFUNCTION()
+	
+	TWeakObjectPtr<ULimenRayTracingSetting> RTSetting;
+	TWeakObjectPtr<ULimenGlobalIlluminationSetting> GISetting;
+	
 	void RayTracingSettingApplied(const ULimenSetting* Setting);
+	void GlobalIlluminationSettingApplied(const ULimenSetting* Setting);
+	
+	FName ResolveNewValue() const;
+	bool ResolveCanEdit();
 };

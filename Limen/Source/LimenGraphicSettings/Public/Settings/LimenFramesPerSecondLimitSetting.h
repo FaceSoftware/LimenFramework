@@ -6,6 +6,7 @@
 #include "Settings/LimenValueSetting.h"
 #include "LimenFramesPerSecondLimitSetting.generated.h"
 
+
 /**
  * 
  */
@@ -16,9 +17,14 @@ class LIMENGRAPHICSETTINGS_API ULimenFramesPerSecondLimitSetting : public ULimen
 
 public:
 	ULimenFramesPerSecondLimitSetting();
-	virtual void ApplyCurrentSetting(bool bUserRequest) override;
-	
-protected:
 	virtual void SetDefaults() override;
 	
+protected:
+	UPROPERTY(EditAnywhere, Category="FPS Limit Setting")
+	FFloatRange FPSRange;
+	
+	virtual void ApplySettingImplementation(const bool bUserRequest) override;
+	
+private:
+	FFloatRange	MinClampRange;
 };

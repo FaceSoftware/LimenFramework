@@ -4,6 +4,7 @@
 #include "Settings/LimenBrightnessSetting.h"
 
 #include "TimerManager.h"
+#include "BlueprintLibraries/LimenCoreStatics.h"
 #include "Subsystems/LimenGraphicalSettingsSubsystem.h"
 
 
@@ -20,59 +21,9 @@ ULimenBrightnessSetting::ULimenBrightnessSetting()
 	Description = FText::FromString(DescriptionStr);
 }
 
-const TArray<FBrightnessSettingValues>& ULimenBrightnessSetting::GetSettingValues() const
-{
-	return DummyData;
-}
-
-FBrightnessSettingValues ULimenBrightnessSetting::GetCurrentValue() const
-{
-	return CurrentSelection;
-}
-
-FBrightnessSettingValues ULimenBrightnessSetting::GetPreviousValue() const
-{
-	return PreviousSelection;
-}
-
-FBrightnessSettingValues ULimenBrightnessSetting::GetAppliedValue() const
-{
-	return AppliedSelection;
-}
-
-bool ULimenBrightnessSetting::IsValueValid(const FBrightnessSettingValues& Test)
-{
-	return FMath::IsFinite(Test.HighToneValue) && FMath::IsFinite(Test.LowToneValue);
-}
-
-bool ULimenBrightnessSetting::CanEdit() const
-{
-	return true;
-}
-
-bool ULimenBrightnessSetting::SetNewValue(const FBrightnessSettingValues& NewSelection)
-{
-	if (!TLimenEditableSetting<FBrightnessSettingValues>::SetNewValue(NewSelection))
-	{
-		return false;
-	}
-
-	PreviousSelection = CurrentSelection;
-	CurrentSelection = NewSelection;
-	OnSettingUpdated.Broadcast(this);
-	return true;
-}
-
-void ULimenBrightnessSetting::ApplyCurrentSetting(bool bUserRequest)
-{
-	Super::ApplyCurrentSetting(bUserRequest);
-}
-
 void ULimenBrightnessSetting::SetDefaults()
 {
 	Super::SetDefaults();
-
-	DefaultSelection = FBrightnessSettingValues();
 	
 	if (auto* Subsystem = GetOwnerSubsystem<ULimenGraphicalSettingsSubsystem>())
 	{
@@ -80,25 +31,63 @@ void ULimenBrightnessSetting::SetDefaults()
 	}
 }
 
-void ULimenBrightnessSetting::SetDefaultValue()
+bool ULimenBrightnessSetting::SetNewValue(const FUserBrightnessData& NewValue)
 {
-	Super::SetDefaultValue();
+	if (!CanEdit() || IsValueValid(NewValue))
+	{
+		ULimenCoreStatics::LimenLog(this, FString::Printf(TEXT("Error setting '%s' value"), *GetDisplayName().ToString()), ELogType::Error);
+		return false;
+	}	
 
-	CurrentSelection = DefaultSelection;
+	CurrentValue = NewValue;
+	OnSettingUpdated.Broadcast(this);
+	return true;
+}
+
+bool ULimenBrightnessSetting::IsValueValid(const FUserBrightnessData& Test)
+{
+	return FMath::IsFinite(Test.HighToneValue) && FMath::IsFinite(Test.LowToneValue);
+}
+
+const TArray<FUserBrightnessData>& ULimenBrightnessSetting::GetSettingValues() const
+{
+	static const TArray<FUserBrightnessData> DummyData;
+	return DummyData;
+}
+
+FUserBrightnessData ULimenBrightnessSetting::GetCurrentValue() const
+{
+	return CurrentValue;
+}
+
+FUserBrightnessData ULimenBrightnessSetting::GetAppliedValue() const
+{
+	return AppliedValue;
 }
 
 void ULimenBrightnessSetting::PostDataLoaded()
 {
-	PreviousSelection = CurrentSelection = AppliedSelection;
+	CurrentValue = AppliedValue;
 	Super::PostDataLoaded();
+}
+
+void ULimenBrightnessSetting::ApplySettingImplementation(const bool bUserRequest)
+{
+	// Super::ApplySettingImplementation(bUserRequest);
+}
+
+void ULimenBrightnessSetting::SetDefaultValueImplementation()
+{
+	// Super::SetDefaultValueImplementation();
+	CurrentValue = DefaultValue;
 }
 
 void ULimenBrightnessSetting::PostProcessSettingEvaluate(FPostProcessSettings& Settings) const
 {
 	Settings.bOverride_ColorGainHighlights = true;
-	Settings.ColorGainHighlights.W = AppliedSelection.HighToneValue;
+	Settings.ColorGainHighlights.W = AppliedValue.HighToneValue;
 	Settings.bOverride_ColorGainShadows = true;
-	Settings.ColorGainShadows.W = AppliedSelection.LowToneValue;
+	Settings.ColorGainShadows.W = AppliedValue.LowToneValue;
 
 	OnSettingApplied.Broadcast(this);
 }

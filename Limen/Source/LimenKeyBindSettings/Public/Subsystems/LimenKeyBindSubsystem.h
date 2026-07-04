@@ -51,17 +51,13 @@ protected:
 	virtual void LoadDefaultSettingsList() override;
 
 private:
-	UPROPERTY()
-	TObjectPtr<const ULimenKeyBindDeveloperSettings> SubsystemSettings;
-
-	UPROPERTY()
-	TMap<TSoftClassPtr<APlayerController>, UInputMappingContext*> PlayerMappingContexts;
-	UPROPERTY()
-	TMap<TSoftClassPtr<APawn>, UInputMappingContext*> PawnMappingContexts;
+	TWeakObjectPtr<const ULimenKeyBindDeveloperSettings> SubsystemSettings;
+	
+	TMap<TSoftClassPtr<APlayerController>, TWeakObjectPtr<UInputMappingContext>> PlayerMappingContexts;
+	TMap<TSoftClassPtr<APawn>, TWeakObjectPtr<UInputMappingContext>> PawnMappingContexts;
 	
 	TArray<TStrongObjectPtr<UInputMappingContext>> MappingContexts;
-
-	UFUNCTION()
+	
 	void SettingApplied(const ULimenSetting* Setting);
 };
 

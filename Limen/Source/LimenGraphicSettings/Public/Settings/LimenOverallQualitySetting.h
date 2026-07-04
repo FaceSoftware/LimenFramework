@@ -4,7 +4,21 @@
 
 #include "CoreMinimal.h"
 #include "Settings/LimenSelectionSetting.h"
+#include "Utils/BlueprintUtils.h"
 #include "LimenOverallQualitySetting.generated.h"
+
+
+USTRUCT()
+struct FOverallQualitySettingDefinition
+{
+	GENERATED_BODY()
+	
+	UPROPERTY(EditAnywhere)
+	FName Id;
+	UPROPERTY(EditAnywhere)
+	FBPQualityLevels QualityLevels;
+};
+
 
 /**
  * 
@@ -16,18 +30,26 @@ class LIMENGRAPHICSETTINGS_API ULimenOverallQualitySetting : public ULimenSelect
 	
 public:
 	ULimenOverallQualitySetting();
-
-protected:
-	virtual void ApplyCurrentSetting(bool bUserRequest) override;
 	virtual void SetDefaults() override;
 
-private:
-	static FString FormatReflectionSetting(const int32 Method);
-	static int32 UnFormatReflectionSetting(const FString& Selection);
+protected:
+	UPROPERTY(EditAnywhere, Category="Overall Quality Setting")
+	FOverallQualitySettingDefinition LowQualityLevels;
+	UPROPERTY(EditAnywhere, Category="Overall Quality Setting")
+	FOverallQualitySettingDefinition MediumQualityLevels;
+	UPROPERTY(EditAnywhere, Category="Overall Quality Setting")
+	FOverallQualitySettingDefinition HighQualityLevels;
+	UPROPERTY(EditAnywhere, Category="Overall Quality Setting")
+	FOverallQualitySettingDefinition EpicQualityLevels;
+	UPROPERTY(EditAnywhere, Category="Overall Quality Setting")
+	bool bUseCinematicQualityLevel;
+	UPROPERTY(EditAnywhere, Category="Overall Quality Setting", meta=(EditCondition="bUseCinematicQualityLevel"))
+	FOverallQualitySettingDefinition CinematicQualityLevels;
+	
+	
+	virtual void ApplySettingImplementation(bool bUserRequest) override;
 
-	inline static const FString Low = TEXT("Low");
-	inline static const FString Medium = TEXT("Medium");
-	inline static const FString High = TEXT("High");
-	inline static const FString Epic = TEXT("Epic");
-	inline static const FString Cinematic = TEXT("Cinematic");
+private:	
+	EBPQualityLevel UnFormatQualitySetting(const FName& SelectionId) const;
+	FBPQualityLevels GetDesiredQualityLevels(EBPQualityLevel Level) const;
 };

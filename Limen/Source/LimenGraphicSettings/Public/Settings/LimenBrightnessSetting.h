@@ -3,18 +3,18 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "BlueprintAsyncActions/LimenTickCheck.h"
 #include "Settings/LimenSetting.h"
 #include "LimenBrightnessSetting.generated.h"
 
 
-class APostProcessVolume;
-struct FLimenPolymorphicData;
+struct FPostProcessSettings;
 
 USTRUCT(BlueprintType)
-struct FBrightnessSettingValues
+struct FUserBrightnessData
 {
 	GENERATED_BODY()
+	
+	FUserBrightnessData() = default;
 
 	UPROPERTY(BlueprintReadWrite, SaveGame)
 	float HighToneValue = 1.f;
@@ -31,44 +31,41 @@ struct FBrightnessSettingValues
  * 
  */
 UCLASS()
-class LIMENGRAPHICSETTINGS_API ULimenBrightnessSetting : public ULimenSetting, public TLimenEditableSetting<FBrightnessSettingValues>, public TLimenReadableSetting<FBrightnessSettingValues>
+class LIMENGRAPHICSETTINGS_API ULimenBrightnessSetting : public ULimenSetting, public Limen::ModularSettings::TLimenSettingInterface<FUserBrightnessData>
 {
 	GENERATED_BODY()
 
 public:
 	ULimenBrightnessSetting();
-
-	/// Readable Interface
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")
-	virtual const TArray<FBrightnessSettingValues>& GetSettingValues() const override final;
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")
-	virtual FBrightnessSettingValues GetCurrentValue() const override final;
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")
-	virtual FBrightnessSettingValues GetPreviousValue() const override final;
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")
-	virtual FBrightnessSettingValues GetAppliedValue() const override final;
-
-	/// Editable Interface
-	virtual bool IsValueValid(const FBrightnessSettingValues& Test) override;
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")	
-	virtual bool CanEdit() const override;
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")	
-	virtual bool SetNewValue(const FBrightnessSettingValues& NewSelection) override;
-	
-	/// LimenSetting
-	virtual void ApplyCurrentSetting(bool bUserRequest = false) override;
 	virtual void SetDefaults() override;
-	virtual void SetDefaultValue() override final;
+	
+#pragma region TLimenSettingInterface
+	
+	virtual bool SetNewValue(const FUserBrightnessData& NewValue) override;
+	virtual bool IsValueValid(const FUserBrightnessData& Test) override;
+	virtual const TArray<FUserBrightnessData>& GetSettingValues() const override final;
+	virtual FUserBrightnessData GetCurrentValue() const override final;
+	virtual FUserBrightnessData GetAppliedValue() const override final;
+	
+#pragma endregion
+	
+#pragma region ILimenSaveObjectInterface
+	
 	virtual void PostDataLoaded() override final;
+	
+#pragma endregion
+	
+protected:
+	UPROPERTY(EditAnywhere, Category="Brightness Setting")
+	FUserBrightnessData DefaultValue;
+	
+	virtual void ApplySettingImplementation(const bool bUserRequest) override;
+	virtual void SetDefaultValueImplementation() override;
 
 private:
-	FBrightnessSettingValues CurrentSelection;
-	FBrightnessSettingValues PreviousSelection;
 	UPROPERTY(SaveGame)
-	FBrightnessSettingValues AppliedSelection;
-
-	FBrightnessSettingValues DefaultSelection;
-	TArray<FBrightnessSettingValues> DummyData;
+	FUserBrightnessData AppliedValue;
+	FUserBrightnessData CurrentValue;
 
 	void PostProcessSettingEvaluate(FPostProcessSettings& Settings) const;
 };

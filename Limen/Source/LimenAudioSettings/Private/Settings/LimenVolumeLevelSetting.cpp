@@ -3,8 +3,9 @@
 
 #include "Settings/LimenVolumeLevelSetting.h"
 
-#include "FMODBlueprintStatics.h"
-#include "Engine/GameInstance.h"
+#include "FMODStudioModule.h"
+#include "fmod_errors.h"
+#include "fmod_studio.hpp"
 #include "LogMacros/LimenLogMacros.h"
 #include "Sound/SoundClass.h"
 
@@ -15,6 +16,7 @@ ULimenVolumeLevelSetting::ULimenVolumeLevelSetting()
 	DisplayName = FText();
 	Category = FText();
 	DecimalsDisplayed = 2;
+	FmodBusName = FmodBusPrefix;
 	FmodBus = nullptr;
 	
 	ValueRange.Reserve(2);
@@ -24,22 +26,32 @@ ULimenVolumeLevelSetting::ULimenVolumeLevelSetting()
 	DefaultSettingValue = 1.f;
 }
 
-void ULimenVolumeLevelSetting::ApplyCurrentSetting(const bool bUserRequest)
-{
-	Super::ApplyCurrentSetting();
-
-	if (FmodBus) FmodBus->setVolume(GetCurrentValue());
-	if (SoundClass) SoundClass->Properties.Volume = GetCurrentValue();
-}
-
 void ULimenVolumeLevelSetting::SetDefaults()
 {
 	Super::SetDefaults();
 	
-	const FMOD::Studio::System* StudioSystem = IFMODStudioModule::Get().GetStudioSystem(EFMODSystemContext::Runtime);
-	const FString BusPath = TEXT("bus:/") + FmodBusName;
-	const FMOD_RESULT Result = StudioSystem->getBus(TCHAR_TO_UTF8(*BusPath), &FmodBus);
-	if (Result == FMOD_OK) { return; }
+	if (!FmodBusName.IsEmpty())
+	{
+		FString BusPath;
+		if (!FmodBusName.Contains(FmodBusPrefix))
+		{
+			BusPath = FmodBusPrefix + FmodBusName;
+		}
+		
+		const FMOD::Studio::System* FmodSystem = IFMODStudioModule::Get().GetStudioSystem(EFMODSystemContext::Runtime);
+		checkf(FmodSystem, TEXT("FMOD Runtime System failed to initialize!"))
+		
+		if (const FMOD_RESULT Result = FmodSystem->getBus(TCHAR_TO_UTF8(*BusPath), &FmodBus); Result != FMOD_OK)
+		{
+			const FString ErrorMessage = UTF8_TO_TCHAR(FMOD_ErrorString(Result));
+			LIMEN_LOG(LogTemp, Error, this, TEXT("Failed to get Bus '%s'! Error: %s"), *BusPath, *ErrorMessage);
+		}
+	}
+}
 
-	LIMEN_LOG(LogTemp, Warning, this, TEXT("Failed to get Bus! Error: %d"), Result);
+void ULimenVolumeLevelSetting::ApplySettingImplementation(const bool bUserRequest)
+{
+	// Super::ApplySettingImplementation(bUserRequest);
+	if (FmodBus) { FmodBus->setVolume(GetCurrentValue()); }
+	if (SoundClass) { SoundClass->Properties.Volume = GetCurrentValue(); }
 }

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "../../../../../../FMOD/FMODStudio/Source/FMODStudioEditor/Private/AssetTypeActions_FMODEvent.h"
 #include "Settings/LimenSelectionSetting.h"
 #include "LimenWindowModeSetting.generated.h"
 
@@ -21,12 +22,29 @@ class LIMENGRAPHICSETTINGS_API ULimenWindowModeSetting : public ULimenSelectionS
 	
 public:
 	ULimenWindowModeSetting();
+	virtual void SetDefaults() override;
+	
+	EWindowMode::Type GetAppliedWindowMode() const;
 
 protected:
-	virtual void ApplyCurrentSetting(bool bUserRequest) override;
-	virtual void SetDefaults() override;
+	UPROPERTY(EditAnywhere, Category="Window Mode Setting")
+	bool bUseFullscreen;
+	UPROPERTY(EditAnywhere, Category="Window Mode Setting", meta=(EditCondition="bUseFullscreen"))
+	FName FullscreenOptionDisplayId;
+	
+	UPROPERTY(EditAnywhere, Category="Window Mode Setting")
+	bool bUseWindowedFullscreen;
+	UPROPERTY(EditAnywhere, Category="Window Mode Setting", meta=(EditCondition="bUseWindowedFullscreen"))
+	FName WindowedFullscreenOptionDisplayId;
+	
+	UPROPERTY(EditAnywhere, Category="Window Mode Setting")
+	bool bUseWindowed;
+	UPROPERTY(EditAnywhere, Category="Window Mode Setting", meta=(EditCondition="bUseWindowed"))
+	FName WindowedOptionDisplayId;
+	
+	virtual void ApplySettingImplementation(bool bUserRequest) override;
 
 private:
-	static FString FormatWindowMode(const EWindowMode::Type InType);
-	static EWindowMode::Type UnFormatWindowMode(const FString& InWindowMode);
+	FName FormatWindowMode(EWindowMode::Type InType) const;
+	EWindowMode::Type UnFormatWindowMode(const FName& InId) const;
 };

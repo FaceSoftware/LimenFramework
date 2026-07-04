@@ -3,9 +3,11 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "BlueprintLibraries/LimenCoreStatics.h"
 #include "Settings/LimenSelectionSetting.h"
 #include "LimenGlobalIlluminationSetting.generated.h"
 
+struct FPostProcessSettings;
 /**
  * 
  */
@@ -15,14 +17,18 @@ class LIMENGRAPHICSETTINGS_API ULimenGlobalIlluminationSetting : public ULimenSe
 	GENERATED_BODY()
 
 public:
-	inline static const FString None = TEXT("Disabled");
-	inline static const FString ScreenSpace = TEXT("Screen Space");
-	inline static const FString Lumen = TEXT("Lumen");
-	
 	ULimenGlobalIlluminationSetting();
+	virtual void SetDefaults() override;
+	
+	EDynamicGlobalIlluminationMethod::Type GetAppliedGlobalIlluminationMethod() const;
 	
 protected:
-	virtual void SetDefaults() override;
+	UPROPERTY(EditAnywhere, Category="Global Illumination Setting")
+	FName LumenEntryId;
+	UPROPERTY(EditAnywhere, Category="Global Illumination Setting")
+	FName ScreenSpaceEntryId;
+	UPROPERTY(EditAnywhere, Category="Global Illumination Setting")
+	FName DisabledEntryId;
 	
 private:	
 	void PostProcessSettingEvaluate(FPostProcessSettings& Settings);

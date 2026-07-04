@@ -6,51 +6,41 @@
 #include "LimenSetting.h"
 #include "LimenValueSetting.generated.h"
 
+
 /**
  * Base class for a ranged value setting (egg. volume usually is set from 0 to 100)
  */
 UCLASS(Abstract, Blueprintable, BlueprintType)
-class LIMENMODULARSETTINGS_API ULimenValueSetting : public ULimenSetting, public TLimenEditableSetting<float>, public TLimenReadableSetting<float>
+class LIMENMODULARSETTINGS_API ULimenValueSetting : public ULimenSetting, public Limen::ModularSettings::TLimenSettingInterface<float>
 {
 	GENERATED_BODY()
 
 public:
 	ULimenValueSetting();
-
-	UFUNCTION(BlueprintCallable)
-	float GetMinValuePerChange() const;
-	UFUNCTION(BlueprintCallable)
-	int32 GetDecimalCount() const;
-
-	/// Readable Interface
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")
-	virtual const TArray<float>& GetSettingValues() const override final;
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")
-	virtual float GetCurrentValue() const override final;
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")
-	virtual float GetPreviousValue() const override final;
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")
-	virtual float GetAppliedValue() const override final;
-
-	/// Editable Interface
-protected:
-	virtual bool IsValueValid(const float& Test) override;
-public:
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")	
-	virtual bool CanEdit() const override;
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")	
-	virtual bool SetNewValue(const float& NewSelection) override;
-	
-	/// LimenSetting
-protected:
 	virtual void SetDefaults() override;
+	
+	float GetMinValuePerChange() const;
+	int32 GetDecimalCount() const;
+	
+#pragma region TLimenSettingInterface
+	
+	virtual bool SetNewValue(const float& NewValue) override;
+	virtual bool IsValueValid(const float& Test) override;
+	virtual const TArray<float>& GetSettingValues() const override final;
+	virtual float GetCurrentValue() const override final;
+	virtual float GetAppliedValue() const override final;
+	
+#pragma endregion
+	
+#pragma region ILimenSaveObjectInterface
+	
 	virtual void PostDataLoaded() override final;
-public:
-	virtual void SetDefaultValue() override final;
+	
+#pragma endregion
 
 protected:
 	/**
-	 * @brief Use index 0 for minimum value and index 1 for the max value.
+	 * @brief Use index 0 for the minimum value and index 1 for the max value.
 	 */
 	UPROPERTY(EditAnywhere)
 	TArray<float> ValueRange;
@@ -60,15 +50,16 @@ protected:
 	UPROPERTY(EditAnywhere, meta=(ClampMin="0"))
 	int32 DecimalsDisplayed;
 	
-	virtual void ApplyCurrentSetting(bool bUserRequest = false) override;
+	virtual void SetDefaultValueImplementation() override;
+	virtual void ApplySettingImplementation(bool bUserRequest = false) override;
 	
 private:	
 	float CurrentSettingValue;
-	float PreviousSettingValue;
 	float AppliedSettingValue;
 
 	// For serialization.
 	// A float doesn't override its value after loading if it's 0, don't know why...
+	// This behavior might already be fixed.
 	UPROPERTY(SaveGame)
 	FString StringValue;
 

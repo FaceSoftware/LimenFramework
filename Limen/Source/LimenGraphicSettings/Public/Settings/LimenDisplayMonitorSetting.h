@@ -16,12 +16,15 @@ class LIMENGRAPHICSETTINGS_API ULimenDisplayMonitorSetting : public ULimenSelect
 
 public:
 	ULimenDisplayMonitorSetting();
-
 	virtual bool CanEdit() const override;
-	
-	virtual void ApplyCurrentSetting(bool bUserRequest) override;
 	virtual void SetDefaults() override;
 
-private:
+protected:
+	UPROPERTY(EditAnywhere, Category="Display Monitor Setting")
+	FText MonitorDescriptionTextFormat;
+	UPROPERTY(EditAnywhere, Category="Display Monitor Setting")
+	FText PrimaryMonitorDescriptionTextFormat;
+	
+	virtual void ApplySettingImplementation(const bool bUserRequest) override;
 	
 };

@@ -10,26 +10,21 @@
  * 
  */
 UCLASS()
-class LIMENGRAPHICSETTINGS_API ULimenRayTracedShadowsSetting : public ULimenSelectionSetting
+class LIMENGRAPHICSETTINGS_API ULimenRayTracedShadowsSetting : public ULimenToggleSetting
 {
 	GENERATED_BODY()
 
 public:
-	static const FString Enabled;
-	static const FString Disabled;
-
 	ULimenRayTracedShadowsSetting();
 	virtual bool CanEdit() const override;
-
-protected:
-	virtual void ApplyCurrentSetting(bool bUserRequest) override;
 	virtual void SetDefaults() override;
 
-private:
-	TArray<TConsoleSetting<bool>> SettingsDescription;
-	
-	bool bCanEditOverride;
+protected:
+	virtual void ApplySettingImplementation(bool bUserRequest) override;
 
-	UFUNCTION()
+private:
+	TArray<Limen::ModularSettings::FConsoleSettingPtr> SettingCVars;
+	bool bCanEditOverride;
+	
 	void RayTracingSettingApplied(const ULimenSetting* Setting);
 };

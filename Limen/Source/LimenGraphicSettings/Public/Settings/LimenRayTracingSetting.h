@@ -6,25 +6,23 @@
 #include "Settings/LimenSelectionSetting.h"
 #include "LimenRayTracingSetting.generated.h"
 
+
 /**
  * 
  */
 UCLASS()
-class LIMENGRAPHICSETTINGS_API ULimenRayTracingSetting : public ULimenSelectionSetting
+class LIMENGRAPHICSETTINGS_API ULimenRayTracingSetting : public ULimenToggleSetting
 {
 	GENERATED_BODY()
 	
-public:
-	static const FString Enabled;
-	static const FString Disabled;
-	
+public:	
 	ULimenRayTracingSetting();
 	virtual bool CanEdit() const override;
-
-protected:
-	virtual void ApplyCurrentSetting(bool bUserRequest) override;
 	virtual void SetDefaults() override;
 
+protected:
+	virtual void ApplySettingImplementation(bool bUserRequest) override;
+
 private:
-	TArray<TConsoleSetting<bool>> SettingsDescription;
+	TArray<Limen::ModularSettings::FConsoleSettingPtr> SettingsCVars;
 };

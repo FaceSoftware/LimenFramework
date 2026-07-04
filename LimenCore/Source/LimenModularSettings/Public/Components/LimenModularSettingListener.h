@@ -17,8 +17,7 @@ class LIMENMODULARSETTINGS_API ULimenModularSettingListener : public UActorCompo
 	GENERATED_BODY()
 
 public:
-	UPROPERTY(BlueprintAssignable)
-	FSettingUpdated OnSettingUpdated;
+	Limen::ModularSettings::FLimenSettingInterface::FSettingUpdated OnSettingUpdated;
 	
 	ULimenModularSettingListener();
 	virtual void Activate(bool bReset = false) override;
@@ -27,7 +26,6 @@ public:
 protected:
 	TArray<TSoftClassPtr<ULimenSetting>> SettingsToListen;
 
-	UFUNCTION()
 	virtual void SettingUpdated(const ULimenSetting* Setting);
 
 private:

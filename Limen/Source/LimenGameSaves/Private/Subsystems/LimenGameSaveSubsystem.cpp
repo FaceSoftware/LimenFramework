@@ -128,7 +128,7 @@ void ULimenGameSaveSubsystem::LoadCurrentGame(UWorld* InWorld)
 		ULimenGenericModalWidget* Modal = ModalsSubsystem->DisplayConfirmationModal(Settings->LoadGameFailedModalParams);
 		check(Modal != nullptr)
 
-		Modal->OnModalResponseReceived.AddDynamic(this, &ThisClass::FailedToLoadDataModalDismissed);
+		Modal->OnModalResponseReceived.AddUObject(this, &ThisClass::FailedToLoadDataModalDismissed);
 	}
 
 	auto* Settings = GetDefault<ULimenGameSavesDeveloperSettings>();
@@ -300,7 +300,7 @@ void ULimenGameSaveSubsystem::OnWorldActorsInitialized(const FActorsInitializedP
 
 void ULimenGameSaveSubsystem::FailedToLoadDataModalDismissed(ULimenGenericModalWidget* ModalWidget, bool bAccepted)
 {
-	ModalWidget->OnModalResponseReceived.RemoveDynamic(this, &ThisClass::FailedToLoadDataModalDismissed);
+	ModalWidget->OnModalResponseReceived.AddUObject(this, &ThisClass::FailedToLoadDataModalDismissed);
 
 	ULimenLevelManagerSubsystem* LevelManager = GetWorld()->GetGameInstance()->GetSubsystem<ULimenLevelManagerSubsystem>();
 	check(LevelManager != nullptr);
@@ -310,7 +310,7 @@ void ULimenGameSaveSubsystem::FailedToLoadDataModalDismissed(ULimenGenericModalW
 
 void ULimenGameSaveSubsystem::FailedToSaveDataModalDismissed(ULimenGenericModalWidget* ModalWidget, bool bAccepted)
 {
-	ModalWidget->OnModalResponseReceived.RemoveDynamic(this, &ThisClass::FailedToSaveDataModalDismissed);
+	ModalWidget->OnModalResponseReceived.AddUObject(this, &ThisClass::FailedToSaveDataModalDismissed);
 }
 
 void ULimenGameSaveSubsystem::DisplaySaveErrorModal()
@@ -320,7 +320,5 @@ void ULimenGameSaveSubsystem::DisplaySaveErrorModal()
 
 	const ULimenGameSavesDeveloperSettings* Settings = GetDefault<ULimenGameSavesDeveloperSettings>();
 	ULimenGenericModalWidget* Modal = ModalsSubsystem->DisplayConfirmationModal(Settings->SaveGameFailedModalParams);
-
-	if (!Modal) { return; }
-	Modal->OnModalResponseReceived.AddDynamic(this, &ThisClass::FailedToSaveDataModalDismissed);
+	Modal->OnModalResponseReceived.AddUObject(this, &ThisClass::FailedToSaveDataModalDismissed);
 }

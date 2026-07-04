@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Engine/World.h"
 #include "LimenStorageSubsystem.h"
+#include "GameFramework/PlayerController.h"
 #include "Settings/LimenSetting.h"
 #include "LimenModularSettingsSubsystem.generated.h"
 
@@ -23,11 +24,12 @@ class LIMENMODULARSETTINGS_API ULimenModularSettingsSubsystem : public ULimenLoc
 	GENERATED_BODY()
 
 public:
-	DECLARE_MULTICAST_DELEGATE_OneParam(FPlayerPostLoginDelegate, APlayerController* /* PlayerController */)
-	FPlayerPostLoginDelegate OnPlayerPostLogin;
-	
-	UPROPERTY(BlueprintAssignable)
-	FSettingUpdated OnSettingUpdated; 
+	DECLARE_MULTICAST_DELEGATE_OneParam(FPlayerControllerChangedDelegate, APlayerController* /* PlayerController */)
+	FPlayerControllerChangedDelegate OnPlayerControllerChanged;
+	DECLARE_MULTICAST_DELEGATE_OneParam(FPawnChangedDelegate, APawn* /* Pawn */)
+	FPawnChangedDelegate OnPawnChanged;
+
+	Limen::ModularSettings::FLimenSettingInterface::FSettingUpdated OnSettingUpdated; 
 
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
@@ -36,15 +38,6 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")
 	bool CanEditSetting(const TSubclassOf<ULimenSetting>& Class) const;
-
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")
-	bool EditSelectionSetting(const TSubclassOf<ULimenSetting>& Class, const FString& NewSelection);
-	
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")
-	bool EditToggleSetting(const TSubclassOf<ULimenSetting>& Class, const bool NewState);
-
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")
-	bool EditValueSetting(const TSubclassOf<ULimenSetting>& Class, const float NewValue);
 	
 	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")
 	void ResetAllToDefault();
@@ -54,15 +47,6 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings", meta=(DeterminesOutputType=Class))
 	ULimenSetting* GetSetting(const TSubclassOf<ULimenSetting> Class) const;
-
-	template<typename SettingType>
-	bool EditSetting(const TSubclassOf<ULimenSetting>& Class, const SettingType& NewValue);
-
-	template<typename SettingType>
-	bool EditSetting(ULimenSetting* InSetting, const SettingType& NewValue);
-	
-	template<typename SettingType>
-	bool ReapplySetting(const TSubclassOf<ULimenSetting>& Class);
 	
 	template<typename T = APlayerController>
 	T* GetCurrentPlayerController() const
@@ -75,79 +59,28 @@ public:
 	T* GetCurrentPlayerControllerPawn() const
 	{
 		static_assert(TIsDerivedFrom<T, APawn>::Value);
-		
-		APlayerController* PC = GetCurrentPlayerController();
-		return PC ? Cast<T>(PC->GetPawn()) : nullptr;
+		return Cast<T>(CurrentPawn.Get());
 	}
 	
 protected:
-
+	/**
+	 * Callback function invoked when the pawn possessed by the current player controller changes.
+	 *
+	 * @param OldPawn The previously possessed pawn.
+	 * @param NewPawn The newly possessed pawn.
+	 */
+	UFUNCTION() virtual void PawnChanged(APawn* OldPawn, APawn* NewPawn);
+	
 	/**
 	 * @brief Used to load the settings list into the 'Settings' variable.
 	 * Needs to be implemented in a child class.
 	 * It is recommended to load from a custom ULimenModularSettingsSubsystemDeveloperSettings-derived class but not mandatory.
 	 * Called before loading the settings so we know which settings still exist.
-	 * @warning Must be overriden.
 	 */
-	virtual void LoadDefaultSettingsList();
-	UFUNCTION()
+	virtual void LoadDefaultSettingsList() PURE_VIRTUAL(ULimenModularSettingsSubsystem::LoadDefaultSettingsList);
 	virtual void SettingUpdated(const ULimenSetting* UpdatedSetting);
 	
 private:
 	TWeakObjectPtr<APlayerController> CurrentPlayerController;
+	TWeakObjectPtr<APawn> CurrentPawn;
 };
-
-template <typename SettingType>
-bool ULimenModularSettingsSubsystem::EditSetting(const TSubclassOf<ULimenSetting>& Class, const SettingType& NewValue)
-{
-	ULimenSetting* Setting = GetItem<ULimenSetting>(Class);
-	if (Setting == nullptr)
-	{
-		return false;
-	}
-		
-	return EditSetting(Setting, NewValue);
-}
-
-template <typename SettingType>
-bool ULimenModularSettingsSubsystem::EditSetting(ULimenSetting* InSetting, const SettingType& NewValue)
-{
-	if (InSetting == nullptr)
-	{
-		return false;
-	}
-		
-	TLimenEditableSetting<SettingType>* EditableInterface = reinterpret_cast<TLimenEditableSetting<SettingType>*>(InSetting);
-	if (EditableInterface == nullptr)
-	{
-		return false;
-	}
-		
-	EditableInterface->SetNewValue(NewValue);
-	return true;
-}
-
-template <typename SettingType>
-bool ULimenModularSettingsSubsystem::ReapplySetting(const TSubclassOf<ULimenSetting>& Class)
-{
-	ULimenSetting* Setting = GetItem<ULimenSetting>(Class);
-	if (Setting == nullptr)
-	{
-		return false;
-	}
-
-	TLimenEditableSetting<SettingType>* EditableInterface = reinterpret_cast<TLimenEditableSetting<SettingType>*>(Setting);
-	if (EditableInterface == nullptr)
-	{
-		return false;
-	}
-	TLimenReadableSetting<SettingType>* ReadableInterface = reinterpret_cast<TLimenReadableSetting<SettingType>*>(Setting);
-	if (ReadableInterface == nullptr)
-	{
-		return false;
-	}
-
-	const SettingType& CurrentValue = ReadableInterface->GetCurrentValue();
-	EditableInterface->SetNewValue(CurrentValue);
-	return true;
-}

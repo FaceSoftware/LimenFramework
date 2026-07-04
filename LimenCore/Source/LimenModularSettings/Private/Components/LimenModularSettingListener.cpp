@@ -4,6 +4,7 @@
 #include "Components/LimenModularSettingListener.h"
 
 #include "Engine/GameInstance.h"
+#include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "Subsystems/LimenModularSettingsSubsystem.h"
 
@@ -22,7 +23,7 @@ void ULimenModularSettingListener::Activate(const bool bReset)
 		if (const auto* LocalPlayer = PC->GetLocalPlayer(); LocalPlayer && !ModularSettingsSubsystem.IsValid())
 		{
 			ModularSettingsSubsystem = LocalPlayer->GetSubsystem<ULimenModularSettingsSubsystem>();
-			ModularSettingsSubsystem->OnSettingUpdated.AddUniqueDynamic(this, &ThisClass::SettingUpdated);
+			ModularSettingsSubsystem->OnSettingUpdated.AddUObject(this, &ThisClass::SettingUpdated);
 		}
 	}
 }
@@ -32,7 +33,7 @@ void ULimenModularSettingListener::Deactivate()
 	if (ShouldActivate()==false)
 	{
 		check(ModularSettingsSubsystem.IsValid())
-		ModularSettingsSubsystem->OnSettingUpdated.RemoveDynamic(this, &ThisClass::SettingUpdated);
+		ModularSettingsSubsystem->OnSettingUpdated.AddUObject(this, &ThisClass::SettingUpdated);
 	}
 	
 	Super::Deactivate();

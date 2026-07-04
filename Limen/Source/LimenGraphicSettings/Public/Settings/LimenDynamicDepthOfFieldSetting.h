@@ -7,22 +7,19 @@
 #include "LimenDynamicDepthOfFieldSetting.generated.h"
 
 
+struct FPostProcessSettings;
 /**
  * 
  */
 UCLASS()
-class LIMENGRAPHICSETTINGS_API ULimenDynamicDepthOfFieldSetting : public ULimenSelectionSetting
+class LIMENGRAPHICSETTINGS_API ULimenDynamicDepthOfFieldSetting : public ULimenToggleSetting
 {
 	GENERATED_BODY()
 
 public:
 	ULimenDynamicDepthOfFieldSetting();
+	virtual bool ShouldReApplyOnPawnChange() const override;
 	
-protected:
-	virtual void ApplyCurrentSetting(bool bUserRequest) override;
-	virtual void SetDefaults() override;
-	
-private:
-	inline static const FString Enabled		= TEXT("Enabled");
-	inline static const FString Disabled	= TEXT("Disabled");
+protected:	
+	virtual void ApplySettingImplementation(const bool bUserRequest) override;
 };

@@ -16,11 +16,11 @@ class LIMENGRAPHICSETTINGS_API ULimenScreenPercentageSetting : public ULimenValu
 
 public:
 	ULimenScreenPercentageSetting();
-	
-protected:
-	virtual void ApplyCurrentSetting(bool bUserRequest) override;
 	virtual void SetDefaults() override;
 	
+protected:
+	virtual void ApplySettingImplementation(bool bUserRequest) override;
+	
 private:
-	TConsoleSetting<float> Setting;
+	Limen::ModularSettings::TConsoleSettingPtr<float> ScreenPercentageSetting;
 };
