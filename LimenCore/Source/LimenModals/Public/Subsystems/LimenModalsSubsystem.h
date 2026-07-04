@@ -41,7 +41,7 @@ class LIMENMODALS_API UConfirmationModalAsyncAction : public UBlueprintAsyncActi
 
 public:
 	UPROPERTY(BlueprintAssignable)
-	FModalDelegate OnModalDismissed;
+	ULimenGenericModalWidget::FBPModalDelegate OnModalDismissed;
 	
 	UFUNCTION(BlueprintCallable, Category="Limen|Modals", meta=(WorldContext="WorldContextObject"))
 	static UConfirmationModalAsyncAction* DisplayConfirmationModal(const UObject* WorldContextObject, const FModalParams& InParams);
@@ -64,7 +64,7 @@ class LIMENMODALS_API UConsentModalAsyncAction : public UBlueprintAsyncActionBas
 
 public:
 	UPROPERTY(BlueprintAssignable)
-	FModalDelegate OnModalDismissed;
+	ULimenGenericModalWidget::FBPModalDelegate OnModalDismissed;
 	
 	UFUNCTION(BlueprintCallable, Category="Limen|Modals", meta=(WorldContext="WorldContextObject"))
 	static UConsentModalAsyncAction* DisplayConsentModal(const UObject* WorldContextObject, const FModalParams& InParams);

@@ -82,18 +82,12 @@ public:
 	UFUNCTION(BlueprintCallable)
 	bool CanSeeLocation(const FVector& InLocation) const;
 	UFUNCTION(BlueprintCallable)
-	bool CanSeeActor(const AActor* OtherActor) const;
-	UFUNCTION(BlueprintCallable, Exec)
-	void Sensitivity(const float NewSensitivity);
-	
+	bool CanSeeActor(const AActor* OtherActor) const;	
 
 	virtual void AddYawInput(const float Val) override;
 	virtual void AddPitchInput(const float Val) override;
 
 protected:
-	UPROPERTY(EditAnywhere, BlueprintReadOnly)
-	TObjectPtr<ULimenMouseSensitivityComponent> MouseInputSensitivityComponent;
-
 	TWeakObjectPtr<ALimenBaseHUD> LimenBaseHUD;
 	
 	virtual void BeginPlay() override;
@@ -117,9 +111,6 @@ private:
 
 	FTimerHandle ViewTargetTransitionTimerHandle;
 	FDelegateHandle LoadingScreenVisibilityChangedDelegateHandle;
-
-	UFUNCTION()
-	virtual void SensitivityUpdated(ULimenMouseSensitivityComponent* Component);
 
 	void CurrentPawnReadyInternal(APawn* InPawn);
 	

@@ -6,6 +6,7 @@
 #include "EngineUtils.h"
 #include "Actors/LimenGameplayManager.h"
 #include "BlueprintLibraries/LimenCoreStatics.h"
+#include "Engine/LevelStreaming.h"
 #include "GameState/LimenGameStateBase.h"
 #include "HUD/LimenBaseHUD.h"
 #include "Pawn/LimenCharacterBase.h"

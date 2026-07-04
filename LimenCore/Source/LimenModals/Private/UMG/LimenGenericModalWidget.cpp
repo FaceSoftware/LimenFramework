@@ -31,4 +31,5 @@ void ULimenGenericModalWidget::ModalDismissed(const bool bAccepted)
 {
 	DestroyWidget();
 	OnModalResponseReceived.Broadcast(this, bAccepted);
+	BP_OnModalResponseReceived.Broadcast(this, bAccepted);
 }

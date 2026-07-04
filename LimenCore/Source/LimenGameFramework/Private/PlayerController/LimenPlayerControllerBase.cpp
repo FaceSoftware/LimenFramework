@@ -39,8 +39,6 @@ ALimenPlayerControllerBase::ALimenPlayerControllerBase(const FObjectInitializer&
 	bPawnBeginPlayBound = false;
 	MouseYawMultiplier = 1.f;
 	MousePitchMultiplier = 1.f;
-
-	MouseInputSensitivityComponent = CreateDefaultSubobject<ULimenMouseSensitivityComponent>(TEXT("MouseInputSensitivityComponent"));
 }
 
 void ALimenPlayerControllerBase::SetPawn(APawn* InPawn)
@@ -270,11 +268,6 @@ bool ALimenPlayerControllerBase::CanSeeActor(const AActor* OtherActor) const
 	return true;
 }
 
-void ALimenPlayerControllerBase::Sensitivity(const float NewSensitivity)
-{
-	MouseInputSensitivityComponent->SetSensitivity(NewSensitivity);
-}
-
 void ALimenPlayerControllerBase::AddYawInput(const float Val)
 {
 	Super::AddYawInput(Val * MouseYawMultiplier);
@@ -299,9 +292,6 @@ void ALimenPlayerControllerBase::BeginPlay()
 	{
 		NotifyClientReady();
 	}
-	
-	MouseInputSensitivityComponent->OnSensitivityUpdated.AddUniqueDynamic(this, &ThisClass::SensitivityUpdated);
-	SensitivityUpdated(MouseInputSensitivityComponent.Get());
 
 	if (HasAuthority() && LimenBaseHUD.IsValid() && GetPawn() == nullptr)
 	{
@@ -370,21 +360,6 @@ void ALimenPlayerControllerBase::CurrentPawnReady()
 			LimenBaseHUD->UpdateWidgets(this, GetPawn());
 			BindWidgetDelegates();
 		}
-	}
-}
-
-void ALimenPlayerControllerBase::SensitivityUpdated(ULimenMouseSensitivityComponent* Component)
-{
-	{
-		const float MouseMultiplier = MouseInputSensitivityComponent->GetMouseX();
-		const bool bInvert = MouseInputSensitivityComponent->GetInvertMouseX();
-		MouseYawMultiplier = MouseMultiplier * (bInvert ? -1.0f : 1.0f);
-	}
-
-	{
-		const float MouseMultiplier = MouseInputSensitivityComponent->GetMouseY();
-		const bool bInvert = MouseInputSensitivityComponent->GetInvertMouseY();
-		MousePitchMultiplier = MouseMultiplier * (bInvert ? -1.0f : 1.0f);
 	}
 }
 

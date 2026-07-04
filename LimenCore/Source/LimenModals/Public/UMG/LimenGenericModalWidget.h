@@ -7,6 +7,8 @@
 #include "LimenGenericModalWidget.generated.h"
 
 
+class ULimenGenericModalWidget;
+
 USTRUCT(BlueprintType)
 struct LIMENMODALS_API FModalParams
 {
@@ -22,7 +24,6 @@ struct LIMENMODALS_API FModalParams
 	FText Content = FText::FromString(TEXT("ModalContent"));
 };
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FModalDelegate, ULimenGenericModalWidget*, ModalWidget, bool, bAccepted);
 /**
  * 
  */
@@ -32,7 +33,11 @@ class LIMENMODALS_API ULimenGenericModalWidget : public ULimenWidget
 	GENERATED_BODY()
 
 public:
+	DECLARE_MULTICAST_DELEGATE_TwoParams(FModalDelegate, ULimenGenericModalWidget* /* ModalWidget */, bool /* bAccepted */);
 	FModalDelegate OnModalResponseReceived;
+	DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FBPModalDelegate, ULimenGenericModalWidget*, ModalWidget, bool, bAccepted);
+	UPROPERTY(BlueprintAssignable, DisplayName="OnModalResponseReceived")
+	FBPModalDelegate BP_OnModalResponseReceived;
 
 	explicit ULimenGenericModalWidget(const FObjectInitializer& InObjectInitializer = FObjectInitializer::Get());
 	void SetParams(const FModalParams& InParams);

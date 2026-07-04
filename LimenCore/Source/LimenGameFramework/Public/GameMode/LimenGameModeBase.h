@@ -47,6 +47,20 @@ public:
 		return nullptr;
 	}
 	template<typename T>
+	T* GetManager(const TSubclassOf<ALimenGameplayManager>& ManagerClass) const
+	{
+		static_assert(TIsDerivedFrom<T, ALimenGameplayManager>::IsDerived);
+		
+		for (auto& [Class, ManagerWeakPtr] : ManagersList)
+		{
+			if (UNLIKELY(ManagerWeakPtr->IsA(ManagerClass)))
+			{
+				return Cast<T>(ManagerWeakPtr.Get());
+			}
+		}
+		return nullptr;
+	}
+	template<typename T>
 	TArray<T*> GetManagers() const
 	{
 		static_assert(TIsDerivedFrom<T, ALimenGameplayManager>::IsDerived);

@@ -30,6 +30,8 @@ public:
 	 * This function searches the world associated with the provided context object for an actor
 	 * of the specified gameplay manager class and returns it.
 	 * If no matching instance is found, the function will return nullptr.
+	 * 
+	 * @warning Loops through all actors in the level. For an optimized version, see ALimenGameModeBase::GetManager.
 	 *
 	 * @param WorldContextObject The context object used to derive the world in which to search for the manager.
 	 *                           Typically, this is a valid UObject with access to the game world.
@@ -44,6 +46,8 @@ public:
 	 * Retrieves an instance of the specified gameplay manager class for the given world context.
 	 * This method ensures the provided manager class is derived from ALimenGameplayManager
 	 * and returns the corresponding instance if found.
+	 * 
+	 * @warning Loops through all actors in the level. For an optimized version, see ALimenGameModeBase::GetManager.
 	 *
 	 * @param WorldContextObject The context object used to retrieve the world reference.
 	 * Typically, this is an object that exists in the same world as the desired manager.

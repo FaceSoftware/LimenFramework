@@ -73,7 +73,7 @@ void UConfirmationModalAsyncAction::Activate()
 	ULimenModalsSubsystem* ModalSubsystem = World->GetGameInstance()->GetSubsystem<ULimenModalsSubsystem>();
 	if (ULimenGenericModalWidget* ModalWidget = ModalSubsystem->DisplayConfirmationModal(Params))
 	{
-		ModalWidget->OnModalResponseReceived.AddDynamic(this, &ThisClass::ModalDismissed);
+		ModalWidget->OnModalResponseReceived.AddUObject(this, &ThisClass::ModalDismissed);
 	}
 }
 
@@ -101,7 +101,7 @@ void UConsentModalAsyncAction::Activate()
 	ULimenModalsSubsystem* ModalSubsystem = World->GetGameInstance()->GetSubsystem<ULimenModalsSubsystem>();
 	if (ULimenGenericModalWidget* ModalWidget = ModalSubsystem->DisplayConsentModal(Params))
 	{
-		ModalWidget->OnModalResponseReceived.AddDynamic(this, &ThisClass::ModalDismissed);
+		ModalWidget->OnModalResponseReceived.AddUObject(this, &ThisClass::ModalDismissed);
 	}
 }
 

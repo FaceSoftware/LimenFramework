@@ -7,6 +7,10 @@
 #include "LimenString.generated.h"
 
 
+#define GET_STRING_HELPER(x) #x
+#define GET_STRING(x) GET_STRING_HELPER(x)
+
+
 /**
  * 
  */
