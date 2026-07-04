@@ -181,6 +181,7 @@ protected:
 	TSubclassOf<ULimenProceduralRecoil> RecoilClass;
 	
 	virtual void BeginPlay() override;
+	virtual void BeginDestroy() override;
 	virtual void Dropped(AController* InController, APawn* InPawn) override;
 	virtual void PickedUp(AController* InController, APawn* InPawn) override;
 

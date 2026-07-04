@@ -304,6 +304,7 @@ void ALimenWeapon::BeginPlay()
 		if (!FireMethodClass.IsNull())
 		{
 			FireMethodObject = NewObject<ULimenWeaponFireMethod>(this, FireMethodClass.LoadSynchronous());
+			FireMethodObject->Initialize();
 		}
 	}
 	
@@ -311,6 +312,13 @@ void ALimenWeapon::BeginPlay()
 	{
 		ensureAlways(!FMath::IsNegativeOrNegativeZero(SecondsPerShot));
 	}
+}
+
+void ALimenWeapon::BeginDestroy()
+{
+	Super::BeginDestroy();
+	
+	FireMethodObject->Deinitialize();
 }
 
 void ALimenWeapon::Dropped(AController* InController, APawn* InPawn)

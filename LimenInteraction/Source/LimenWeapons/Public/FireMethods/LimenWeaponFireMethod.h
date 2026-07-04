@@ -27,6 +27,9 @@ class LIMENWEAPONS_API ULimenWeaponFireMethod : public ULimenReplicatedUObject
 	GENERATED_BODY()
 
 public:
+	virtual void Initialize();
+	virtual void Deinitialize();
+	
 	virtual void ProcessFire(AController* Controller, APawn* Pawn, ALimenWeapon* Weapon, const uint64 ShotsToSimulate);
 };
 
@@ -38,6 +41,8 @@ class ULimenLineTraceFireMethod : public ULimenWeaponFireMethod, public FTickabl
 
 public:
 	ULimenLineTraceFireMethod();
+	virtual void Initialize() override;
+	virtual void Deinitialize() override;
 
 	virtual void ProcessFire(AController* Controller, APawn* Pawn, ALimenWeapon* Weapon, const uint64 ShotsToSimulate) override;
 

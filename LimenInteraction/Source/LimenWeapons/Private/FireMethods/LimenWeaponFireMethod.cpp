@@ -25,6 +25,14 @@
 #include "Perception/AISense_Damage.h"
 
 
+void ULimenWeaponFireMethod::Initialize()
+{
+}
+
+void ULimenWeaponFireMethod::Deinitialize()
+{
+}
+
 void ULimenWeaponFireMethod::ProcessFire(AController* Controller, APawn* Pawn, ALimenWeapon* Weapon, const uint64 ShotsToSimulate)
 {
 	SetOwner(Weapon);
@@ -36,7 +44,7 @@ void ULimenWeaponFireMethod::ProcessFire(AController* Controller, APawn* Pawn, A
 
 }
 
-ULimenLineTraceFireMethod::ULimenLineTraceFireMethod()
+ULimenLineTraceFireMethod::ULimenLineTraceFireMethod() : Super(), FTickableGameObject(ETickableTickType::Never)
 {
 	bDebugMode = false;
 	TraceChannel = ECollisionChannel::ECC_Visibility;
@@ -44,6 +52,20 @@ ULimenLineTraceFireMethod::ULimenLineTraceFireMethod()
 	DecalLifetime = 10.f;
 	BulletTracerSpeed = 5000.f;
 	TracerLifetimeSeconds = 0.5f;
+}
+
+void ULimenLineTraceFireMethod::Initialize()
+{
+	Super::Initialize();
+	
+	SetTickableTickType(ETickableTickType::Conditional);
+}
+
+void ULimenLineTraceFireMethod::Deinitialize()
+{
+	Super::Deinitialize();
+	
+	SetTickableTickType(ETickableTickType::Never);
 }
 
 void ULimenLineTraceFireMethod::ProcessFire(AController* Controller, APawn* Pawn, ALimenWeapon* Weapon, const uint64 ShotsToSimulate)

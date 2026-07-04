@@ -25,7 +25,7 @@ protected:
 	constexpr bool ShouldAllowInput() { return false; }
 };
 
-ULimenLevelTransitionSubsystem::ULimenLevelTransitionSubsystem()
+ULimenLevelTransitionSubsystem::ULimenLevelTransitionSubsystem() : Super(), FTickableGameObject(ETickableTickType::Never)
 {
 	bIsPreLoadingLevel = false;
 	bIsLoadingScreenNotifiedToHide = false;
@@ -54,10 +54,14 @@ void ULimenLevelTransitionSubsystem::Initialize(FSubsystemCollectionBase& Collec
 	
 	FCoreUObjectDelegates::PreLoadMapWithContext.AddUObject(this, &ThisClass::HandlePreLoadMap);
 	FCoreUObjectDelegates::PostLoadMapWithWorld.AddUObject(this, &ThisClass::HandlePostLoadMap);
+	
+	SetTickableTickType(ETickableTickType::Always);
 }
 
 void ULimenLevelTransitionSubsystem::Deinitialize()
 {
+	SetTickableTickType(ETickableTickType::Never);
+
 	FCoreUObjectDelegates::PreLoadMapWithContext.RemoveAll(this);
 	FCoreUObjectDelegates::PostLoadMapWithWorld.RemoveAll(this);
 	
@@ -73,12 +77,12 @@ void ULimenLevelTransitionSubsystem::Tick(float DeltaTime)
 
 ETickableTickType ULimenLevelTransitionSubsystem::GetTickableTickType() const
 {
-	return ETickableTickType::Conditional;
+	return HasAnyFlags(RF_ClassDefaultObject) ? ETickableTickType::Never : ETickableTickType::Conditional;
 }
 
 bool ULimenLevelTransitionSubsystem::IsTickable() const
 {
-	return !HasAnyFlags(RF_ClassDefaultObject);
+	return IsLoadingScreenActive();
 }
 
 TStatId ULimenLevelTransitionSubsystem::GetStatId() const
@@ -228,7 +232,7 @@ void ULimenLevelTransitionSubsystem::HideLoadingScreen()
 	if (LoadingScreenWidget.IsValid())
 	{
 		LoadingScreenWidget->DestroyWidget(true);
-		LoadingScreenWidget = nullptr;
+		LoadingScreenWidget.Reset();
 	}
 
 	UnblockInput();
