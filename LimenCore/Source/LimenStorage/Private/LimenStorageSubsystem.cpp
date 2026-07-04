@@ -9,17 +9,40 @@
 #include "Engine/GameInstance.h"
 #include "Subsystems/LimenSaveSubsystem.h"
 
-FLimenStorageSubsystem::FLimenStorageSubsystem() 
-	: bHasSavedData(false)
+
+FLimenStorageSubsystem::FLimenStorageSubsystem()
+	: StorageType(EStorageType::Static), bHasSavedData(false)
 {
+	LoadFunctorMap.Add(EStorageType::Static, [&] (const UClass* Class, const FObjectSaveData& Data)
+		{
+			const TStrongObjectPtr<ULimenStorageItem>* ItemPtr = StorageItems.FindByPredicate(
+				[this, &Class] (const TStrongObjectPtr<ULimenStorageItem>& Test)
+				{
+					return Test->GetClass() == Class && Test->ShouldLoadData();
+				});
+			
+			if (!ItemPtr)
+			{
+				Data.LoadData(ItemPtr->Get());
+			}
+		});
+	
+	LoadFunctorMap.Add(EStorageType::Dynamic, [&] (const UClass* Class, const FObjectSaveData& Data)
+		{
+			ULimenStorageItem* Item = NewObject<ULimenStorageItem>(ContextObject.Get(), Class);
+			check(Item != nullptr)
+			Data.LoadData(Item);
+			AddItem(Item);
+		});
 }
 
 FLimenStorageSubsystem::~FLimenStorageSubsystem()
 {
 }
 
-void FLimenStorageSubsystem::InitializeStorage(ULimenSaveSubsystem* InSaveSubsystem)
+void FLimenStorageSubsystem::InitializeStorage(ULimenSaveSubsystem* InSaveSubsystem, UObject* InContextObject)
 {
+	ContextObject = TStrongObjectPtr(InContextObject);
 	SaveSubsystem = InSaveSubsystem;
 	if (ensureAlways(SaveSubsystem.IsValid()))
 	{
@@ -156,6 +179,11 @@ ULimenStorageItem* FLimenStorageSubsystem::GetItem(const TSubclassOf<ULimenStora
 	return nullptr;
 }
 
+FLimenStorageSubsystem::EStorageType FLimenStorageSubsystem::GetStorageType() const
+{
+	return StorageType;
+}
+
 void FLimenStorageSubsystem::AddItem(ULimenStorageItem* NewItem)
 {
 	StorageItems.Push(TStrongObjectPtr(NewItem));
@@ -188,6 +216,13 @@ const TArray<TStrongObjectPtr<ULimenStorageItem>>& FLimenStorageSubsystem::GetSt
 	return StorageItems;
 }
 
+const FLimenStorageSubsystem::FLoadFunctor& FLimenStorageSubsystem::GetLoadFunctor()
+{
+	const EStorageType Type = GetStorageType();
+	checkf(LoadFunctorMap.Contains(Type), TEXT("Unhandled storage type!"))
+	return LoadFunctorMap[Type];
+}
+
 void FLimenStorageSubsystem::Save_Internal()
 {
 	GenerateNewSaveData();
@@ -207,34 +242,21 @@ void FLimenStorageSubsystem::Save_Internal()
 
 void FLimenStorageSubsystem::Load_Internal()
 {
+	const FLoadFunctor& LoadFunctor = GetLoadFunctor();
+	if (!LoadFunctor) { return; }
+		
 	const uint32 NumberOfItems = CurrentSaveData->GetObjectSaveDataCount();
 	for (uint32 i = 0; i < NumberOfItems; ++i)
 	{
 		FObjectSaveData SaveData;
-		if (!CurrentSaveData->GetObjectSaveData(i, SaveData))
-		{
-			continue;
-		}
+		if (!CurrentSaveData->GetObjectSaveData(i, SaveData)) { continue; }
 
 		// Search the items for the class
 		const FSoftClassPath& ArchiveClassPath = SaveData.GetObjectClass();
 		const UClass* ItemClass = ArchiveClassPath.TryLoadClass<ULimenStorageItem>();
-		if (ItemClass == nullptr)
-		{
-			continue;
-		}
+		if (!ItemClass) { continue; }
 
-		const TStrongObjectPtr<ULimenStorageItem>* Item = StorageItems.FindByPredicate([this, &ItemClass] (const TStrongObjectPtr<ULimenStorageItem>& Test)
-		{
-			return Test->GetClass() == ItemClass && Test->ShouldLoadData();
-		});
-		
-		if (Item != nullptr)
-		{
-			SaveData.LoadData(Item->Get());
-		}
-		/// If the item no longer exists don't do anything
-		/// This way there's backwards compatibility between updates
+		LoadFunctor(ItemClass, SaveData);
 	}
 }
 
@@ -247,7 +269,7 @@ void FLimenStorageSubsystem::Load_Internal()
 void ULimenGameInstanceStorageSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
-	InitializeStorage(Collection.InitializeDependency<ULimenSaveSubsystem>());
+	InitializeStorage(Collection.InitializeDependency<ULimenSaveSubsystem>(), this);
 }
 
 void ULimenGameInstanceStorageSubsystem::Deinitialize()
@@ -265,7 +287,7 @@ void ULimenGameInstanceStorageSubsystem::Deinitialize()
 void ULimenLocalPlayerStorageSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
-	InitializeStorage(GetWorld()->GetGameInstance()->GetSubsystem<ULimenSaveSubsystem>());
+	InitializeStorage(Collection.InitializeDependency<ULimenSaveSubsystem>(), this);
 }
 
 void ULimenLocalPlayerStorageSubsystem::Deinitialize()

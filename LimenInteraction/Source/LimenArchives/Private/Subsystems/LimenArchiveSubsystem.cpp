@@ -10,6 +10,7 @@
 ULimenArchiveSubsystem::ULimenArchiveSubsystem()
 {
 	SaveDataName = TEXT("ArchivesData");
+	StorageType = EStorageType::Dynamic;
 }
 
 bool ULimenArchiveSubsystem::ShouldCreateSubsystem(UObject* Outer) const
@@ -28,37 +29,16 @@ void ULimenArchiveSubsystem::AddArchive(ULimenArchive* NewArchive)
 	AddItem(NewArchive);
 	Save();
 	
-	NewArchive->OnArchiveRead.AddUniqueDynamic(this, &ThisClass::Save);
+	NewArchive->OnArchiveRead.AddUObject(this, &ThisClass::Save);
 	OnArchiveAdded.Broadcast(NewArchive);
 }
 
-void ULimenArchiveSubsystem::Load_Internal()
+void ULimenArchiveSubsystem::AddItem(ULimenStorageItem* NewItem)
 {
-	const uint32 NumberOfArchives = GetCurrentSaveData()->GetObjectSaveDataCount();
-	for (uint32 i = 0; i < NumberOfArchives; ++i)
-	{
-		FObjectSaveData SaveData;
-		if (!GetCurrentSaveData()->GetObjectSaveData(i, SaveData))
-		{
-			continue;
-		}
-		
-		// Create the archive
-		const FSoftClassPath& ArchiveClassPath = SaveData.GetObjectClass();
-		const UClass* ArchiveClass = ArchiveClassPath.TryLoadClass<ULimenArchive>();
-		if (ArchiveClass == nullptr)
-		{
-			continue;
-		}
-		
-		ULimenArchive* Archive = NewObject<ULimenArchive>(this, ArchiveClass);
-		check(Archive != nullptr)
-
-		// Load data into the specific archive
-		SaveData.LoadData(Archive);
-
-		// Add the item again into the list and bind events (without saving the list!!)
-		AddItem(Archive);
-		Archive->OnArchiveRead.AddUniqueDynamic(this, &ThisClass::Save);
-	}
+	Super::AddItem(NewItem);
+	
+	auto* Archive = CastChecked<ULimenArchive>(NewItem);
+	checkf(Archive, TEXT("Only ULimenArchive objects are allowed!"))
+	
+	Archive->OnArchiveRead.AddUObject(this, &ThisClass::Save);
 }

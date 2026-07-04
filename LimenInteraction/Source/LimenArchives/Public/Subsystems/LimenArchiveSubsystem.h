@@ -33,7 +33,7 @@ public:
 	void AddArchive(ULimenArchive* NewArchive);
 
 protected:
+	virtual void AddItem(ULimenStorageItem* NewItem) override;
 
-private:	
-	virtual void Load_Internal() override;
+private:
 };

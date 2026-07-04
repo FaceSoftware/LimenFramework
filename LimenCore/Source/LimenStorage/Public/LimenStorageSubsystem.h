@@ -7,6 +7,7 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Templates/SubclassOf.h"
 #include "LimenStorageSaveData.h"
+#include "Subsystems/LocalPlayerSubsystem.h"
 #include "LimenStorageSubsystem.generated.h"
 
 
@@ -15,13 +16,39 @@ class ULimenStorageSaveData;
 class ULimenSettingsSaveData;
 
 
+/**
+ * @brief Default storage implementation. This is its own class so it can be used with any kind of subsystem.
+ * 
+ * Most public methods in the class are const because it is expected to be wrapped around a UObject derived class
+ * with its own public interface and wrappers with custom rules.
+ * 
+ * ULimenArchiveSubsystem is an example of this implementation
+ */
 class LIMENSTORAGE_API FLimenStorageSubsystem
 {
 public:
+	using FLoadFunctor = TFunction<void(const UClass*, const FObjectSaveData&)>;
+	
+	enum class EStorageType : uint8
+	{
+		/**
+		 * @brief Static storage expects all items belonging to the storage to be present at load time
+		 * A good example are settings: Video, audio & other settings should be present at load time
+		 * and are NOT dynamically added to the storage.
+		 */
+		Static,
+		/**
+		 * @brief Dynamic storage expects the storage to be empty at load time, and it will check the save data for
+		 * which items were added and populate it accordingly.
+		 * A good use case are collectibles that the player must discover in order to unlock them.
+		 */
+		Dynamic,
+	};
+	
 	FLimenStorageSubsystem();
 	virtual ~FLimenStorageSubsystem();
 	
-	virtual void InitializeStorage(ULimenSaveSubsystem* InSaveSubsystem);
+	virtual void InitializeStorage(ULimenSaveSubsystem* InSaveSubsystem, UObject* InContextObject);
 	virtual void DeinitializeStorage();
 	
 	virtual TArray<FText> GetCategories() const;
@@ -85,22 +112,28 @@ public:
 	}
 	
 	ULimenStorageItem* GetItem(const TSubclassOf<ULimenStorageItem>& Class) const;
+	
+	virtual EStorageType GetStorageType() const;
 
 protected:
+	EStorageType StorageType;
 	FString SaveDataName;
+	TMap<EStorageType, FLoadFunctor> LoadFunctorMap;
 	
-	void AddItem(ULimenStorageItem* NewItem);
-	void RemoveItem(ULimenStorageItem* NewItem);
+	virtual void AddItem(ULimenStorageItem* NewItem);
+	virtual void RemoveItem(ULimenStorageItem* NewItem);
 
 	ULimenStorageSaveData* GetCurrentSaveData() const;
 	ULimenStorageSaveData* GenerateNewSaveData();
 	
 	const TArray<TStrongObjectPtr<ULimenStorageItem>>& GetStorageItems() const;
+	virtual const FLoadFunctor& GetLoadFunctor();
 	
 private:
 	TWeakObjectPtr<ULimenSaveSubsystem> SaveSubsystem;
 	TArray<TStrongObjectPtr<ULimenStorageItem>> StorageItems;
 	TStrongObjectPtr<ULimenStorageSaveData> CurrentSaveData;
+	TStrongObjectPtr<UObject> ContextObject;
 
 	bool bHasSavedData;
 

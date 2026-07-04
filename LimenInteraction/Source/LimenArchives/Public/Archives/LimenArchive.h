@@ -18,9 +18,7 @@ class LIMENARCHIVES_API ULimenArchive : public ULimenStorageItem
 	GENERATED_BODY()
 
 public:
-	DECLARE_DYNAMIC_MULTICAST_DELEGATE(FArchiveDelegate);
-
-	UPROPERTY(BlueprintAssignable)
+	DECLARE_MULTICAST_DELEGATE(FArchiveDelegate);
 	FArchiveDelegate OnArchiveRead;
 	
 	ULimenArchive();

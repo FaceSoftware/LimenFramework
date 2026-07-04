@@ -8,7 +8,12 @@
 #include "LimenStorageItem.generated.h"
 
 /**
- * 
+ * @brief Represents an individual item within the Limen storage system.
+ *
+ * This class serves as a container for metadata and identification information associated with
+ * a specific entry in the Limen storage layer. It provides the necessary structure to reference
+ * and manage stored objects throughout their lifecycle, including retrieval, modification,
+ * and deletion operations.
  */
 UCLASS(Abstract, Blueprintable, BlueprintType)
 class LIMENSTORAGE_API ULimenStorageItem : public UObject, public ILimenSaveObjectInterface
@@ -16,11 +21,11 @@ class LIMENSTORAGE_API ULimenStorageItem : public UObject, public ILimenSaveObje
 	GENERATED_BODY()
 
 public:	
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, Category="Storage Item")
 	FName DevelopmentName;
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, Category="Storage Item")
 	FText Category;
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, Category="Storage Item")
 	FText DisplayName;
 
 	UFUNCTION(BlueprintCallable, Category="Limen|Archives")
