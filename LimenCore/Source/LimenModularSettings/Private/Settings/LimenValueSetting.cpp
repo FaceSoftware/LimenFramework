@@ -23,7 +23,7 @@ int32 ULimenValueSetting::GetDecimalCount() const
 	return DecimalsDisplayed;
 }
 
-const TArray<float>& ULimenValueSetting::GetSettingValues() const
+const TArray<float>& ULimenValueSetting::GetSettingValues() const &
 {
 	return ValueRange;
 }
@@ -72,16 +72,16 @@ void ULimenValueSetting::PostDataLoaded()
 	Super::PostDataLoaded();
 }
 
+void ULimenValueSetting::StoreAppliedValueFromCurrentValue()
+{
+	// Super::StoreAppliedValueFromCurrentValue();
+	AppliedSettingValue = CurrentSettingValue;
+	StringValue = FString::SanitizeFloat(AppliedSettingValue);
+}
+
 void ULimenValueSetting::SetDefaultValueImplementation()
 {
 	// Super::SetDefaultValueImplementation();
 	CurrentSettingValue = DefaultSettingValue;
-	StringValue = FString::Printf(TEXT("%f"), DefaultSettingValue);
-}
-
-void ULimenValueSetting::ApplySettingImplementation(bool bUserRequest)
-{
-	// Super::ApplySettingImplementation(bUserRequest);
-	AppliedSettingValue = GetCurrentValue();
-	StringValue = FString::Printf(TEXT("%f"), AppliedSettingValue);
+	StringValue = FString::SanitizeFloat(DefaultSettingValue);
 }

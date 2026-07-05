@@ -30,6 +30,11 @@ void ULimenMotionBlurSetting::SetDefaults()
 	GraphicalSettings->OnPostProcessSettingEvaluate.AddUObject(this, &ThisClass::PostProcessSettingsEvaluate);
 }
 
+void ULimenMotionBlurSetting::ApplySettingImplementation(const bool bUserRequest)
+{
+	// Super::ApplySettingImplementation(bUserRequest);
+}
+
 void ULimenMotionBlurSetting::PostProcessSettingsEvaluate(FPostProcessSettings& Settings)
 {
 	const float Value = GetAppliedValue();

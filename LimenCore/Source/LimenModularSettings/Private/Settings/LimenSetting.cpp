@@ -41,22 +41,22 @@ const FText& ULimenSetting::GetDescription() const
 	return Description;
 }
 
-Limen::ModularSettings::FLimenSettingInterface::FSettingUpdated& ULimenSetting::GetOnSettingPossibleValuesUpdated()
+Limen::ModularSettings::FLimenSettingInterface::FSettingUpdated& ULimenSetting::GetOnSettingPossibleValuesUpdated() &
 {
 	return OnSettingPossibleValuesUpdated;
 }
 
-Limen::ModularSettings::FLimenSettingInterface::FSettingUpdated& ULimenSetting::GetOnSettingUpdated()
+Limen::ModularSettings::FLimenSettingInterface::FSettingUpdated& ULimenSetting::GetOnSettingUpdated() &
 {
 	return OnSettingUpdated;
 }
 
-Limen::ModularSettings::FLimenSettingInterface::FSettingUpdated& ULimenSetting::GetOnSettingApplied()
+Limen::ModularSettings::FLimenSettingInterface::FSettingUpdated& ULimenSetting::GetOnSettingApplied() &
 {
 	return OnSettingApplied;
 }
 
-Limen::ModularSettings::FLimenSettingInterface::FSettingUpdated& ULimenSetting::GetOnSettingEditableStateChanged()
+Limen::ModularSettings::FLimenSettingInterface::FSettingUpdated& ULimenSetting::GetOnSettingEditableStateChanged() &
 {
 	return OnSettingEditableStateChanged;
 }
@@ -79,6 +79,8 @@ bool ULimenSetting::ShouldReApplyOnPawnChange() const
 void ULimenSetting::ApplySetting(const bool bUserRequest)
 {
 	ApplySettingImplementation(bUserRequest);
+	
+	StoreAppliedValueFromCurrentValue();
 	
 	bIsApplied = true;
 	OnSettingApplied.Broadcast(this);

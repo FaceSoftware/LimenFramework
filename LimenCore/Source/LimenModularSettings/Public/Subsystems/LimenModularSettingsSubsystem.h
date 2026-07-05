@@ -62,6 +62,8 @@ public:
 		return Cast<T>(CurrentPawn.Get());
 	}
 	
+	virtual bool UseStorageInEditor() const PURE_VIRTUAL(ULimenModularSettingsSubsystem::UseStorageInEditor, return false; )
+	
 protected:
 	/**
 	 * Callback function invoked when the pawn possessed by the current player controller changes.

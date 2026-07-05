@@ -17,9 +17,14 @@ class LIMENGAMESETTINGS_API ULimenGameSettingsSubsystem : public ULimenModularSe
 {
 	GENERATED_BODY()
 
-protected:
+public:
 	ULimenGameSettingsSubsystem();
 	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
+#if WITH_EDITOR
+	virtual bool UseStorageInEditor() const override;
+#endif
+	
+protected:
 	virtual void LoadDefaultSettingsList() override;
 
 private:

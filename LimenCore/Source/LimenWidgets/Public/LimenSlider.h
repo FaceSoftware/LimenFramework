@@ -69,6 +69,7 @@ public:
 	FLimenSliderBlinkEvent OnBlink;
 	
 	ULimenSlider();
+	virtual void ReleaseSlateResources(const bool bReleaseChildren) override;
 
 	UFUNCTION(BlueprintCallable)
 	float GetValue() const;
@@ -106,7 +107,11 @@ protected:
 	UPROPERTY(EditAnywhere)
 	FSlateBrush BackgroundBrush;
 	UPROPERTY(EditAnywhere)
-	FSlateBrush BackgroundHoveredBrush;
+	FSlateBrush SliderBackgroundBrush;
+	UPROPERTY(EditAnywhere)
+	FSlateBrush SliderBackgroundHoveredBrush;
+	UPROPERTY(EditAnywhere)
+	FSlateBrush SliderBackgroundPressedBrush;
 
 	UPROPERTY(EditAnywhere)
 	FSlateBrush BorderBrush;
@@ -149,7 +154,6 @@ protected:
 	FMargin NumberTextMargin;
 	
 	virtual TSharedRef<SWidget> RebuildWidget() override;
-	virtual void ReleaseSlateResources(const bool bReleaseChildren) override;
 
 	virtual void OnHover(const FGeometry& InGeometry, const FPointerEvent& Event);
 	virtual void OnUnHover(const FPointerEvent& Event);

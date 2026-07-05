@@ -15,17 +15,16 @@ using namespace Limen::ModularSettings;
 ULimenRayTracingSetting::ULimenRayTracingSetting() : Super()
 {
 	DevelopmentName = TEXT("setting_rt");
-	Category = LOCTEXT("Category", "Ray-tracing");
-	DisplayName = LOCTEXT("DisplayName", "Ray-tracing");
-	Description = LOCTEXT("Description", "Enable or disable raytracing.");
+	Category = LOCTEXT("Category", "Ray-Tracing");
+	DisplayName = LOCTEXT("DisplayName", "Ray-Tracing");
+	Description = LOCTEXT("Description", "Enable or disable ray-tracing.");
 	
 	EnabledEntry.SettingEntryDescriptionText = LOCTEXT("EnabledEntryDescription",
-	                                                   "Enables real-time ray-tracing for highly realistic lighting, shadows, and reflections. (Requires compatible hardware and may impact performance).");
+	                                                   "Enables real-time raytracing for highly realistic lighting, shadows, and reflections. (Requires compatible hardware and may impact performance).");
 	DisabledEntry.SettingEntryDescriptionText = LOCTEXT("DisabledEntryDescription",
 	                                                    "Uses standard rendering techniques. Provides better performance at the cost of lighting realism.");
 	
-	PossibleSelections.Push(EnabledEntry);
-	PossibleSelections.Push(DisabledEntry);
+	DefaultSelectionId = GRHIGlobals.RayTracing.Supported ? EnabledEntry.Id : DisabledEntry.Id;
 }
 
 bool ULimenRayTracingSetting::CanEdit() const
@@ -43,12 +42,12 @@ void ULimenRayTracingSetting::SetDefaults()
 		SettingsCVars.Push(Setting);
 	}
 	{
-		const TConsoleSettingPtr Setting = MakeConsoleSetting<bool>(EnabledEntry.Id.ToString());
+		const TConsoleSettingPtr Setting = MakeConsoleSetting<bool>(DisabledEntry.Id.ToString());
 		Setting->AddCVar(TEXT("r.RayTracing"), false);
 		SettingsCVars.Push(Setting);
 	}
 	
-	DefaultSelectionId = GRHIGlobals.RayTracing.Supported ? EnabledEntry.Id : EnabledEntry.Id;
+	DefaultSelectionId = GRHIGlobals.RayTracing.Supported ? EnabledEntry.Id : DisabledEntry.Id;
 }
 
 void ULimenRayTracingSetting::ApplySettingImplementation(bool bUserRequest)

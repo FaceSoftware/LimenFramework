@@ -318,7 +318,10 @@ void ALimenWeapon::BeginDestroy()
 {
 	Super::BeginDestroy();
 	
-	FireMethodObject->Deinitialize();
+	if (FireMethodObject)
+	{
+		FireMethodObject->Deinitialize();
+	}
 }
 
 void ALimenWeapon::Dropped(AController* InController, APawn* InPawn)

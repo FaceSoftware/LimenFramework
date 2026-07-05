@@ -16,33 +16,30 @@ using namespace Limen::ModularSettings;
 ULimenRayTracedShadowsSetting::ULimenRayTracedShadowsSetting()
 {
 	DevelopmentName = TEXT("setting_rtshadows");
-	Category = LOCTEXT("Category", "Ray-tracing");
-	DisplayName = LOCTEXT("DisplayName", "Raytraced Shadows");
+	Category = LOCTEXT("Category", "Ray-Tracing");
+	DisplayName = LOCTEXT("DisplayName", "Ray-Traced Shadows");
 	Description = LOCTEXT("Description", "Enable or disable ray-traced shadows.");
 
-	bCanEditOverride = false;
+	bCanEditOverride = true;
 	
-	DefaultSelectionId = EnabledEntry.Id;
+	DefaultSelectionId = GRHIGlobals.RayTracing.Supported ? EnabledEntry.Id : DisabledEntry.Id;
 }
 
 bool ULimenRayTracedShadowsSetting::CanEdit() const
 {
-	const IConsoleManager& ConsoleManager = IConsoleManager::Get();
-	const IConsoleVariable* RTVar = ConsoleManager.FindConsoleVariable(TEXT("r.RayTracing"));
-	return Super::CanEdit() && bCanEditOverride && (RTVar ? RTVar->GetBool() : true);
+	return Super::CanEdit() && bCanEditOverride;
 }
 
 void ULimenRayTracedShadowsSetting::SetDefaults()
 {
-	ULimenSelectionSetting::SetDefaults();
+	Super::SetDefaults();
 	
-	if (!GRHIGlobals.RayTracing.Supported) { DefaultSelectionId = DisabledEntry.Id; }
+	DefaultSelectionId = GRHIGlobals.RayTracing.Supported ? EnabledEntry.Id : DisabledEntry.Id;
 
 	if (auto* RTSetting = GetOwnerSubsystem<ULimenGraphicalSettingsSubsystem>()->GetItem<ULimenRayTracingSetting>();
 		RTSetting != nullptr)
 	{
 		RTSetting->OnSettingApplied.AddUObject(this, &ThisClass::RayTracingSettingApplied);
-		RayTracingSettingApplied(RTSetting);
 	}
 
 	{
@@ -72,14 +69,12 @@ void ULimenRayTracedShadowsSetting::ApplySettingImplementation(bool bUserRequest
 
 void ULimenRayTracedShadowsSetting::RayTracingSettingApplied(const ULimenSetting* Setting)
 {
+	bCanEditOverride = true;
+
 	const auto* RTSetting = CastChecked<ULimenRayTracingSetting>(Setting);
-	if (!RTSetting->IsEnabled())
-	{
-		bCanEditOverride = true;
-		
-		SetNewValue(DisabledEntry);
-		ApplySetting(false);
-	}
+	
+	SetNewValue(RTSetting->IsEnabled() ? DefaultSelectionId : DisabledEntry.Id);
+	ApplySetting(false);
 	
 	bCanEditOverride = RTSetting->IsEnabled();
 	OnSettingEditableStateChanged.Broadcast(this);

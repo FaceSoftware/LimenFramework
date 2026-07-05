@@ -42,6 +42,11 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Window Mode Setting", meta=(EditCondition="bUseWindowed"))
 	FName WindowedOptionDisplayId;
 	
+#if WITH_EDITORONLY_DATA
+	UPROPERTY(EditAnywhere, Category="Window Mode Setting")
+	bool bApplySettingInEditor;
+#endif
+	
 	virtual void ApplySettingImplementation(bool bUserRequest) override;
 
 private:

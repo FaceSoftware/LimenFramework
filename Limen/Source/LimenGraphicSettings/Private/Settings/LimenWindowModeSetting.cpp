@@ -34,6 +34,10 @@ ULimenWindowModeSetting::ULimenWindowModeSetting()
 	if (bUseWindowed)			{ PossibleSelections.Add(Windowed);				}
 	
 	if (!PossibleSelections.IsEmpty()) { DefaultSelectionId = PossibleSelections[0].Id; }
+	
+#if WITH_EDITORONLY_DATA
+	bApplySettingInEditor = false;
+#endif
 }
 
 void ULimenWindowModeSetting::SetDefaults()
@@ -60,8 +64,13 @@ void ULimenWindowModeSetting::ApplySettingImplementation(bool bUserRequest)
 	check(GEngine)
 	check(GEngine->GetGameUserSettings())
 	
-	GEngine->GetGameUserSettings()->SetFullscreenMode(UnFormatWindowMode(GetCurrentValue().Id));
-	GEngine->GetGameUserSettings()->ApplySettings(false);
+#if WITH_EDITOR
+	if (bApplySettingInEditor)
+#endif
+	{
+		GEngine->GetGameUserSettings()->SetFullscreenMode(UnFormatWindowMode(GetCurrentValue().Id));
+		GEngine->GetGameUserSettings()->ApplySettings(false);
+	}
 }
 
 FName ULimenWindowModeSetting::FormatWindowMode(const EWindowMode::Type InType) const

@@ -19,9 +19,10 @@ class LIMENGRAPHICSETTINGS_API ULimenMotionBlurSetting : public ULimenValueSetti
 
 public:
 	ULimenMotionBlurSetting();
+	virtual void SetDefaults() override;
 
 protected:
-	virtual void SetDefaults() override;
+	virtual void ApplySettingImplementation(const bool bUserRequest) override;
 
 private:	
 	void PostProcessSettingsEvaluate(FPostProcessSettings& Settings);

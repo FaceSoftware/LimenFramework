@@ -37,30 +37,62 @@ ULimenSlider::ULimenSlider() : Super(),
 							   bIsBlinkColorActive(false)
 {
 	InitialSliderValue = SliderMinValue;
-
+	
+	SliderBrush.DrawAs = ESlateBrushDrawType::Type::Image;
+	SliderBrush.Margin = FMargin();
+	SliderBrush.Tiling = ESlateBrushTileType::Type::NoTile;
+	SliderBrush.ImageType = ESlateBrushImageType::Type::NoImage;
+	SliderBrush.ImageSize = FVector2D(0.f);
+	SliderBrush.TintColor = FLinearColor::White;
+	
 	BackgroundBrush.DrawAs = ESlateBrushDrawType::Type::Image;
 	BackgroundBrush.Margin = FMargin();
 	BackgroundBrush.Tiling = ESlateBrushTileType::Type::NoTile;
-	BackgroundBrush.ImageType = ESlateBrushImageType::Type::FullColor;
-	BackgroundBrush.ImageSize = FVector2D(0.f, 0.f);
-	BackgroundBrush.TintColor = FSlateColor(FLinearColor::Transparent);
-
-	BackgroundHoveredBrush.DrawAs = ESlateBrushDrawType::Type::Image;
-	BackgroundHoveredBrush.Margin = FMargin();
-	BackgroundHoveredBrush.Tiling = ESlateBrushTileType::Type::NoTile;
-	BackgroundHoveredBrush.ImageType = ESlateBrushImageType::Type::FullColor;
-	BackgroundHoveredBrush.ImageSize = FVector2D(0.f, 0.f);
-	BackgroundHoveredBrush.TintColor = FLinearColor(1.f, 1.f, 1.f, .3f);
-
-	BorderBrush.DrawAs = ESlateBrushDrawType::Type::RoundedBox;
-	BorderBrush.Margin = FMargin();
+	BackgroundBrush.ImageType = ESlateBrushImageType::Type::NoImage;
+	BackgroundBrush.ImageSize = FVector2D(0.f);
+	BackgroundBrush.TintColor = FLinearColor::Transparent;
+	
+	SliderBackgroundBrush.DrawAs = ESlateBrushDrawType::Type::Image;
+	SliderBackgroundBrush.Margin = FMargin();
+	SliderBackgroundBrush.Tiling = ESlateBrushTileType::Type::NoTile;
+	SliderBackgroundBrush.ImageType = ESlateBrushImageType::Type::NoImage;
+	SliderBackgroundBrush.ImageSize = FVector2D(0.f);
+	SliderBackgroundBrush.TintColor = FLinearColor::Transparent;
+	
+	SliderBackgroundHoveredBrush.DrawAs = ESlateBrushDrawType::Type::Image;
+	SliderBackgroundHoveredBrush.Margin = FMargin();
+	SliderBackgroundHoveredBrush.Tiling = ESlateBrushTileType::Type::NoTile;
+	SliderBackgroundHoveredBrush.ImageType = ESlateBrushImageType::Type::NoImage;
+	SliderBackgroundHoveredBrush.ImageSize = FVector2D(0.f);
+	SliderBackgroundHoveredBrush.TintColor = FLinearColor(1.f, 1.f, 1.f, .1f);
+	
+	SliderBackgroundPressedBrush.DrawAs = ESlateBrushDrawType::Type::Image;
+	SliderBackgroundPressedBrush.Margin = FMargin();
+	SliderBackgroundPressedBrush.Tiling = ESlateBrushTileType::Type::NoTile;
+	SliderBackgroundPressedBrush.ImageType = ESlateBrushImageType::Type::NoImage;
+	SliderBackgroundPressedBrush.ImageSize = FVector2D(0.f);
+	SliderBackgroundPressedBrush.TintColor = FLinearColor(1.f, 1.f, 1.f, .2f);
+	
+	BorderBrush.DrawAs = ESlateBrushDrawType::Type::Border;
+	BorderBrush.Margin = FMargin(1.f);
 	BorderBrush.Tiling = ESlateBrushTileType::Type::NoTile;
 	BorderBrush.ImageType = ESlateBrushImageType::Type::FullColor;
-	BorderBrush.ImageSize = FVector2D(0.f, 0.f);
-	BorderBrush.TintColor = FLinearColor::Transparent;
-	BorderBrush.OutlineSettings.Color = FLinearColor::White;
-	BorderBrush.OutlineSettings.Width = 1.f;
-	BorderBrush.OutlineSettings.RoundingType = ESlateBrushRoundingType::FixedRadius;
+	BorderBrush.ImageSize = FVector2D(0.f);
+	BorderBrush.TintColor = FLinearColor::White;
+}
+
+void ULimenSlider::ReleaseSlateResources(const bool bReleaseChildren)
+{
+	Super::ReleaseSlateResources(bReleaseChildren);
+
+	InputDetector.Reset();
+	SliderImage.Reset();
+	SliderBackground.Reset();
+	Root.Reset();
+
+	SliderDisplay.Reset();
+	SliderTextDisplay.Reset();
+	SliderImageDisplay.Reset();
 }
 
 float ULimenSlider::GetValue() const
@@ -163,8 +195,8 @@ TSharedRef<SWidget> ULimenSlider::RebuildWidget()
 		.Image(&SliderBrush);
 
 	SliderBackground = SNew(SImage)
-		.Image(&BackgroundHoveredBrush)
-		.ColorAndOpacity(FSlateColor(FColor::Transparent));
+		.Image(&SliderBackgroundBrush)
+		.ColorAndOpacity(FSlateColor(FColor::White));
 
 	const TSharedRef<SHorizontalBox> HorizontalBox = SNew(SHorizontalBox).Clipping(EWidgetClipping::ClipToBounds)
 	+SHorizontalBox::Slot()
@@ -272,35 +304,24 @@ TSharedRef<SWidget> ULimenSlider::RebuildWidget()
 	return Root.ToSharedRef();
 }
 
-void ULimenSlider::ReleaseSlateResources(const bool bReleaseChildren)
-{
-	InputDetector.Reset();
-	SliderImage.Reset();
-	SliderBackground.Reset();
-	Root.Reset();
-
-	SliderDisplay.Reset();
-	SliderTextDisplay.Reset();
-	SliderImageDisplay.Reset();
-	
-
-	Super::ReleaseSlateResources(bReleaseChildren);
-}
-
 void ULimenSlider::OnHover(const FGeometry& InGeometry, const FPointerEvent& Event)
 {
 	bIsHovering = true;
 	PreviousMouseCursor = GetCursor();
 	bShouldRevertCursorIcon = false;
 	SetCursor(EMouseCursor::ResizeLeftRight);
-	SliderBackground->SetColorAndOpacity(FSlateColor(FLinearColor::White));
+	
+	if (!bIsDragging) { SliderBackground->SetImage(&SliderBackgroundHoveredBrush); }
 }
 
 void ULimenSlider::OnUnHover(const FPointerEvent& Event)
 {
 	bIsHovering = false;
 	bShouldRevertCursorIcon = true;
-	if (!bIsDragging) SliderBackground->SetColorAndOpacity(FSlateColor(FLinearColor::Transparent));
+	if (!bIsDragging)
+	{
+		SliderBackground->SetImage(&SliderBackgroundBrush);
+	}
 }
 
 FReply ULimenSlider::OnPressed(const FGeometry& InGeometry, const FPointerEvent& Event)
@@ -323,6 +344,8 @@ FReply ULimenSlider::OnPressed(const FGeometry& InGeometry, const FPointerEvent&
 			break;
 		}
 		
+		SliderBackground->SetImage(&SliderBackgroundPressedBrush);
+		
 		return FReply::Handled().CaptureMouse(InputDetector.ToSharedRef());
 	}
 
@@ -334,9 +357,10 @@ FReply ULimenSlider::OnReleased(const FGeometry& InGeometry, const FPointerEvent
 	if (bIsDragging && Event.GetEffectingButton() == EKeys::LeftMouseButton)
 	{
 		bIsDragging = false;
-
-		if (!bIsHovering) SliderBackground->SetColorAndOpacity(FSlateColor(FLinearColor::Transparent));
-		if (bShouldRevertCursorIcon) SetCursor(PreviousMouseCursor);
+		
+		SliderBackground->SetImage(&(bIsHovering ? SliderBackgroundHoveredBrush : SliderBackgroundBrush));
+		
+		if (bShouldRevertCursorIcon) { SetCursor(PreviousMouseCursor); }
 
 		return FReply::Handled().ReleaseMouseCapture();
 	}

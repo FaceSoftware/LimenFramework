@@ -26,7 +26,7 @@ public:
 	
 	virtual bool SetNewValue(const float& NewValue) override;
 	virtual bool IsValueValid(const float& Test) override;
-	virtual const TArray<float>& GetSettingValues() const override final;
+	virtual const TArray<float>& GetSettingValues() const & override final;
 	virtual float GetCurrentValue() const override final;
 	virtual float GetAppliedValue() const override final;
 	
@@ -50,8 +50,8 @@ protected:
 	UPROPERTY(EditAnywhere, meta=(ClampMin="0"))
 	int32 DecimalsDisplayed;
 	
+	virtual void StoreAppliedValueFromCurrentValue() override final;
 	virtual void SetDefaultValueImplementation() override;
-	virtual void ApplySettingImplementation(bool bUserRequest = false) override;
 	
 private:	
 	float CurrentSettingValue;

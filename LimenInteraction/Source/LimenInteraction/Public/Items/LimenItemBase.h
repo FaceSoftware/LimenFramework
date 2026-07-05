@@ -13,6 +13,7 @@
 #include "LimenItemBase.generated.h"
 
 
+class UMeshComponent;
 class UTexture;
 class ULimenItemAction;
 class ALimenItemBase;

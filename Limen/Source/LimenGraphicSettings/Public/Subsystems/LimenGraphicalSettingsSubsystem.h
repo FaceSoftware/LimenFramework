@@ -30,6 +30,10 @@ public:
 	ULimenGraphicalSettingsSubsystem();
 	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
 	virtual void PlayerControllerChanged(APlayerController* NewPlayerController) override;
+#if WITH_EDITOR
+	virtual bool UseStorageInEditor() const override;
+#endif
+	
 	ULimenGraphicalSettingsCameraModifier* GetCameraModifier() const;
 
 protected:

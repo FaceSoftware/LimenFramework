@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "EnhancedActionKeyMapping.h"
+#include "EnhancedInputSubsystemInterface.h"
 #include "Settings/LimenSetting.h"
 #include "LimenKeyBind.generated.h"
 
@@ -34,41 +35,43 @@ public:
 	ULimenKeyBind();
 	virtual void Serialize(FArchive& Ar) override;
 	virtual void SetDefaults() override;
+	virtual bool CanEdit() const override;
+	virtual void PostDataLoaded() override;
 	
 	void InitializeSetting(ULimenModularSettingsSubsystem* InOwnerSubsystem, FEnhancedActionKeyMapping* InActionKeyMapping);
+	void SetInputActionHandlingType(const EInputActionHandlingType NewType);
 
 #pragma region TLimenSettingInterface
 	
 	virtual bool SetNewValue(const FEnhancedActionKeyMapping& NewValue) override;
 	virtual bool IsValueValid(const FEnhancedActionKeyMapping& Test) override;
-	virtual const TArray<FEnhancedActionKeyMapping>& GetSettingValues() const override final;
+	virtual const TArray<FEnhancedActionKeyMapping>& GetSettingValues() const & override final;
 	virtual FEnhancedActionKeyMapping GetCurrentValue() const override final;
 	virtual FEnhancedActionKeyMapping GetAppliedValue() const override final;
 	
 #pragma endregion
-	
-#pragma region ILimenSaveObjectInterface
-	
-	virtual void PostDataLoaded() override;
-	
-#pragma endregion
-	
-	void SetInputActionHandlingType(const EInputActionHandlingType NewType);
 
 protected:
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, Category="Keybind Setting")
 	bool bCanEdit;
+	UPROPERTY(EditAnywhere, Category="Keybind Setting")
+	FModifyContextOptions RebuiltMappingContextOptions;
+	UPROPERTY(EditAnywhere, Category="Keybind Setting")
+	EInputMappingRebuildType RebuiltMappingContextType;
 	
 	virtual void ApplySettingImplementation(const bool bUserRequest) override;
+	virtual void StoreAppliedValueFromCurrentValue() override;
 	virtual void SetDefaultValueImplementation() override;
 
 private:
 	UPROPERTY(SaveGame)
-	FSaveableEnhancedActionKeyMapping AppliedKeyMapping;
-	FEnhancedActionKeyMapping CurrentKeyMapping;
+	FSaveableEnhancedActionKeyMapping AppliedKeyMappingCopy;
+	FEnhancedActionKeyMapping CurrentKeyMappingCopy;
+	
 	UPROPERTY(SaveGame)
 	EInputActionHandlingType SavedInputHandlingType;
 	
-	FEnhancedActionKeyMapping DefaultSelection;
-	FEnhancedActionKeyMapping* ActionKeyMappingPtr;
+	FEnhancedActionKeyMapping DefaultKeyMappingCopy;
+	
+	FEnhancedActionKeyMapping* ActiveKeyMappingPtr;
 };

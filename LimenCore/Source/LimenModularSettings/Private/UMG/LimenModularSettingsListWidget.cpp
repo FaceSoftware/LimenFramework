@@ -19,12 +19,6 @@ ULimenSettingWidget::ULimenSettingWidget(const FObjectInitializer& ObjectInitial
 	SetVisibilityInternal(ESlateVisibility::Visible);
 }
 
-void ULimenSettingWidget::NativeConstruct()
-{
-	Super::NativeConstruct();
-	if (SettingPtr.IsValid()) SettingBound(SettingPtr.Get());
-}
-
 void ULimenSettingWidget::BindSetting(ULimenSetting* InSetting)
 {
 	if (!InSetting) return;
@@ -32,11 +26,18 @@ void ULimenSettingWidget::BindSetting(ULimenSetting* InSetting)
 	check(!SettingPtr.IsValid())
 	
 	SettingPtr = InSetting;
-	InSetting->OnSettingUpdated.AddUObject(this, &ThisClass::SettingUpdated);
-	InSetting->OnSettingApplied.AddUObject(this, &ThisClass::SettingApplied);
-	InSetting->OnSettingEditableStateChanged.AddUObject(this, &ThisClass::SettingEditableStateChanged);
+	SettingPtr->GetOnSettingUpdated().AddUObject(this, &ThisClass::SettingUpdated);
+	SettingPtr->GetOnSettingApplied().AddUObject(this, &ThisClass::SettingApplied);
+	SettingPtr->GetOnSettingEditableStateChanged().AddUObject(this, &ThisClass::SettingEditableStateChanged);
+	SettingPtr->GetOnSettingPossibleValuesUpdated().AddUObject(this, &ThisClass::SettingPossibleValuesUpdated);
 	
-	if (IsConstructed()) SettingBound(InSetting);
+	if (IsConstructed()) { SettingBound(SettingPtr.Get()); }
+}
+
+void ULimenSettingWidget::NativeConstruct()
+{
+	Super::NativeConstruct();
+	if (SettingPtr.IsValid()) { SettingBound(SettingPtr.Get()); }
 }
 
 void ULimenValueSettingWidget::BindSetting(ULimenSetting* InSetting)

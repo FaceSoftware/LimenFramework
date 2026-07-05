@@ -66,6 +66,18 @@ void ULimenKeyBindSubsystem::Deinitialize()
 	MappingContexts.Empty();
 }
 
+#if WITH_EDITOR
+
+bool ULimenKeyBindSubsystem::UseStorageInEditor() const
+{
+	// return Super::UseStorageInEditor();
+	
+	auto* Settings = GetDefault<ULimenKeyBindDeveloperSettings>();
+	return Settings && Settings->bEnableSavesInEditor;
+}
+
+#endif
+
 UInputMappingContext* ULimenKeyBindSubsystem::GetPlayerInputMappingContext(
 	const APlayerController* PlayerController) const
 {
@@ -171,7 +183,7 @@ bool ULimenKeyBindSubsystem::SetActionKeyMappingByAction(const UInputAction* Act
 
 void ULimenKeyBindSubsystem::LoadDefaultSettingsList()
 {
-	Super::LoadDefaultSettingsList();
+	// Super::LoadDefaultSettingsList();
 	
 	for (const auto& SettingClass : SubsystemSettings->SettingsList)
 	{

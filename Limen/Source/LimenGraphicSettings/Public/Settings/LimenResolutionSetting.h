@@ -50,6 +50,10 @@ protected:
 	FText ConfirmationModalTitle;
 	UPROPERTY(EditAnywhere, Category="Screen Resolution Setting")
 	FText ConfirmationModalText;
+#if WITH_EDITORONLY_DATA
+	UPROPERTY(EditAnywhere, Category="Screen Resolution Setting")
+	bool bApplySettingInEditor;
+#endif
 	
 	virtual void ApplySettingImplementation(const bool bUserRequest) override;
 

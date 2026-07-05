@@ -19,10 +19,10 @@ namespace Limen::ModularSettings
 		
 		virtual ~FLimenSettingInterface() = default;
 		
-		virtual FSettingUpdated& GetOnSettingPossibleValuesUpdated() = 0;
-		virtual FSettingUpdated& GetOnSettingUpdated() = 0;
-		virtual FSettingUpdated& GetOnSettingApplied() = 0;
-		virtual FSettingUpdated& GetOnSettingEditableStateChanged() = 0;
+		virtual FSettingUpdated& GetOnSettingPossibleValuesUpdated() & = 0;
+		virtual FSettingUpdated& GetOnSettingUpdated() & = 0;
+		virtual FSettingUpdated& GetOnSettingApplied() & = 0;
+		virtual FSettingUpdated& GetOnSettingEditableStateChanged() & = 0;
 		
 		/**
 		 * @brief Defines the rules of editing this setting.
@@ -80,7 +80,7 @@ namespace Limen::ModularSettings
 		 * @brief Getter for the available states
 		 * @return The available states
 		 */
-		virtual const TArray<SettingType>& GetSettingValues() const = 0;
+		virtual const TArray<SettingType>& GetSettingValues() const & = 0;
 		/**
 		 * @brief Getter for the current selected value.
 		 * @return The current selected value.

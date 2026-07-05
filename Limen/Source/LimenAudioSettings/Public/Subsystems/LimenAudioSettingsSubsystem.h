@@ -17,6 +17,11 @@ class LIMENAUDIOSETTINGS_API ULimenAudioSettingsSubsystem : public ULimenModular
 
 public:
 	ULimenAudioSettingsSubsystem();
+	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
+	
+#if WITH_EDITOR
+	virtual bool UseStorageInEditor() const override;
+#endif
 
 protected:
 	virtual void LoadDefaultSettingsList() override;

@@ -26,7 +26,6 @@ class LIMENMODULARSETTINGS_API ULimenSettingWidget : public ULimenWidget
 
 public:
 	explicit ULimenSettingWidget(const FObjectInitializer& ObjectInitializer);
-	virtual void NativeConstruct() override;
 	virtual void BindSetting(ULimenSetting* InSetting);
 	template<typename T>
 	T* GetBoundSetting()
@@ -36,19 +35,14 @@ public:
 	}
 
 protected:
-	UFUNCTION(BlueprintNativeEvent)
-	void SettingUpdated(const ULimenSetting* Setting);
-	virtual void SettingUpdated_Implementation(const ULimenSetting* Setting) {}
-	UFUNCTION(BlueprintNativeEvent)
-	void SettingApplied(const ULimenSetting* Setting);
-	virtual void SettingApplied_Implementation(const ULimenSetting* Setting) {}
-	UFUNCTION(BlueprintNativeEvent)
-	void SettingEditableStateChanged(const ULimenSetting* Setting);
-	virtual void SettingEditableStateChanged_Implementation(const ULimenSetting* Setting) {}
-	UFUNCTION(BlueprintNativeEvent)
-	void SettingBound(const ULimenSetting* Setting);
-	virtual void SettingBound_Implementation(const ULimenSetting* Setting) {}
-
+	virtual void NativeConstruct() override;
+	
+	virtual void SettingBound(const ULimenSetting* Setting) { }
+	virtual void SettingUpdated(const ULimenSetting* Setting) { }
+	virtual void SettingApplied(const ULimenSetting* Setting) { }
+	virtual void SettingEditableStateChanged(const ULimenSetting* Setting) { }
+	virtual void SettingPossibleValuesUpdated(const ULimenSetting* Setting) { }
+	
 private:
 	TWeakObjectPtr<ULimenSetting> SettingPtr;
 };

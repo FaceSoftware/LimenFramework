@@ -15,15 +15,20 @@ struct FSelectionSettingEntry
 {
 	GENERATED_BODY()
 	
+	static FName GetDeterministicId(const FString& EntryText)
+	{
+		return FName(TEXT("setting_entry_") + EntryText.ToLower());
+	}
+	
 	FSelectionSettingEntry() = default;
 	explicit FSelectionSettingEntry(const FName& InId) : Id(InId) { }
 	explicit FSelectionSettingEntry(const FString& EntryText, const FString& EntryDescription = TEXT("")) :
-		Id(TEXT("setting_entry_") + EntryText),
+		Id(GetDeterministicId(EntryText)),
 		SettingEntryDisplayText(FText::FromString(EntryText)),
 		SettingEntryDescriptionText(FText::FromString(EntryDescription))
 	{ }
 	explicit FSelectionSettingEntry(const FText& EntryText, const FText& EntryDescription = FText()) :
-		Id(TEXT("setting_entry_") + EntryText.ToString()),
+		Id(GetDeterministicId(EntryText.ToString())),
 		SettingEntryDisplayText(EntryText),
 		SettingEntryDescriptionText(EntryDescription)
 	{ }
@@ -76,13 +81,13 @@ class LIMENMODULARSETTINGS_API ULimenSelectionSetting : public ULimenSetting, pu
 public:	
 	ULimenSelectionSetting();
 	
-	bool SetNewValue(const FName& ValueId);
-
+	bool SetNewValue(const FName& ValueId); 
+	
 #pragma region TLimenSettingInterface
 	
 	virtual bool SetNewValue(const FSelectionSettingEntry& NewValue) override final;
 	virtual bool IsValueValid(const FSelectionSettingEntry& Test) override final;
-	virtual const TArray<FSelectionSettingEntry>& GetSettingValues() const override final;
+	virtual const TArray<FSelectionSettingEntry>& GetSettingValues() const & override final;
 	virtual FSelectionSettingEntry GetCurrentValue() const override final;
 	virtual FSelectionSettingEntry GetAppliedValue() const override final;
 
@@ -106,6 +111,7 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Selection Setting")
 	FName DefaultSelectionId;
 	
+	virtual void StoreAppliedValueFromCurrentValue() override final;
 	virtual void SetDefaultValueImplementation() override;
 	
 private:
@@ -122,7 +128,6 @@ class LIMENMODULARSETTINGS_API ULimenToggleSetting : public ULimenSelectionSetti
 
 public:
 	ULimenToggleSetting();
-	virtual void SetDefaults() override;
 	
 	bool IsEnabled() const;
 	

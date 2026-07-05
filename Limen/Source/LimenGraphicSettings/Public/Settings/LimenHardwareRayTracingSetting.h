@@ -39,7 +39,5 @@ private:
 	
 	void RayTracingSettingApplied(const ULimenSetting* Setting);
 	void GlobalIlluminationSettingApplied(const ULimenSetting* Setting);
-	
-	FName ResolveNewValue() const;
 	bool ResolveCanEdit();
 };

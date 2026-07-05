@@ -56,10 +56,10 @@ public:
 	
 #pragma region FLimenSettingInterface
 	
-	virtual FSettingUpdated& GetOnSettingPossibleValuesUpdated() override final;
-	virtual FSettingUpdated& GetOnSettingUpdated() override final;
-	virtual FSettingUpdated& GetOnSettingApplied() override final;
-	virtual FSettingUpdated& GetOnSettingEditableStateChanged() override final;
+	virtual FSettingUpdated& GetOnSettingPossibleValuesUpdated() & override final;
+	virtual FSettingUpdated& GetOnSettingUpdated() & override final;
+	virtual FSettingUpdated& GetOnSettingApplied() & override final;
+	virtual FSettingUpdated& GetOnSettingEditableStateChanged() & override final;
 	
 	virtual bool CanEdit() const override;
 	virtual bool ShouldReApplyOnPlayerControllerChange() const override;
@@ -81,6 +81,8 @@ public:
 protected:
 	UPROPERTY(EditAnywhere, Category="Setting")
 	FText Description;
+	
+	virtual void StoreAppliedValueFromCurrentValue() PURE_VIRTUAL(ULimenSetting::StoreAppliedValueFromCurrentValue)
 	
 	virtual void ApplySettingImplementation(const bool bUserRequest) PURE_VIRTUAL(ULimenSetting::ApplySettingImplementation)
 	virtual void SetDefaultValueImplementation() PURE_VIRTUAL(ULimenSetting::SetDefaultValueImplementation)

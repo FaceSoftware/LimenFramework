@@ -18,7 +18,13 @@ void ULimenModularSettingsSubsystem::Initialize(FSubsystemCollectionBase& Collec
 		Setting->NotifySubsystemInitialized(this);
 	}
 	
-	Super::Initialize(Collection);
+#if WITH_EDITOR
+	if (UseStorageInEditor())
+#endif
+	{
+		// Parent class will initialize the actual storage.
+		Super::Initialize(Collection);
+	}
 }
 
 void ULimenModularSettingsSubsystem::Deinitialize()
@@ -26,7 +32,12 @@ void ULimenModularSettingsSubsystem::Deinitialize()
 	FWorldDelegates::OnPostWorldInitialization.RemoveAll(this);
 	Save();
 	
-	Super::Deinitialize();
+#if WITH_EDITOR
+	if (UseStorageInEditor())
+#endif
+	{
+		Super::Deinitialize();
+	}
 }
 
 bool ULimenModularSettingsSubsystem::ShouldCreateSubsystem(UObject* Outer) const

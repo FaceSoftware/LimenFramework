@@ -15,13 +15,10 @@ ULimenGraphicalSettingsSubsystem::ULimenGraphicalSettingsSubsystem()
 
 bool ULimenGraphicalSettingsSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
-	if (!Super::ShouldCreateSubsystem(Outer))
-	{
-		return false;
-	}
+	if (!Super::ShouldCreateSubsystem(Outer)) { return false; }
 
-	const auto* DeveloperSettings = GetDefault<ULimenGraphicalSettingsDeveloperSettings>();
-	return DeveloperSettings->bUseSubsystem;
+	const auto* Settings = GetDefault<ULimenGraphicalSettingsDeveloperSettings>();
+	return Settings && Settings->bUseSubsystem;
 }
 
 void ULimenGraphicalSettingsSubsystem::PlayerControllerChanged(APlayerController* NewPlayerController)
@@ -44,6 +41,18 @@ void ULimenGraphicalSettingsSubsystem::PlayerControllerChanged(APlayerController
 	OnPlayerControllerChanged.Broadcast(NewPlayerController);
 }
 
+#if WITH_EDITOR
+
+bool ULimenGraphicalSettingsSubsystem::UseStorageInEditor() const
+{
+	// return Super::UseStorageInEditor();
+	
+	auto* Settings = GetDefault<ULimenGraphicalSettingsDeveloperSettings>();
+	return Settings && Settings->bEnableSavesInEditor;
+}
+
+#endif
+
 ULimenGraphicalSettingsCameraModifier* ULimenGraphicalSettingsSubsystem::GetCameraModifier() const
 {
 	return CameraModifier.Get();
@@ -51,7 +60,7 @@ ULimenGraphicalSettingsCameraModifier* ULimenGraphicalSettingsSubsystem::GetCame
 
 void ULimenGraphicalSettingsSubsystem::LoadDefaultSettingsList()
 {
-	Super::LoadDefaultSettingsList();
+	// Super::LoadDefaultSettingsList();
 
 	SubsystemSettings = GetDefault<ULimenGraphicalSettingsDeveloperSettings>();
 	for (const TSoftClassPtr<ULimenSetting>& SettingClass : SubsystemSettings->SettingsList)

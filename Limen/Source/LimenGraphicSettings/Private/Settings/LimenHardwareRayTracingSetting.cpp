@@ -4,12 +4,12 @@
 #include "Settings/LimenHardwareRayTracingSetting.h"
 
 #include "RHIGlobals.h"
-#include "HAL/IConsoleManager.h"
 #include "Settings/LimenGlobalIlluminationSetting.h"
 #include "Settings/LimenRayTracingSetting.h"
 #include "Subsystems/LimenGraphicalSettingsSubsystem.h"
 
 #define LOCTEXT_NAMESPACE "HardwareRayTracingSetting"
+
 
 using namespace Limen::ModularSettings;
 
@@ -17,11 +17,11 @@ using namespace Limen::ModularSettings;
 ULimenHardwareRayTracingSetting::ULimenHardwareRayTracingSetting()
 {
 	DevelopmentName = TEXT("setting_lumenhrt");
-	Category = LOCTEXT("Category", "Ray-tracing");
-	DisplayName = LOCTEXT("DisplayName", "Lumen Raytracing Method");
-	Description = LOCTEXT("Description", "Whether hardware or software raytracing should be used for Lumen global illumination.");
+	Category = LOCTEXT("Category", "Ray-Tracing");
+	DisplayName = LOCTEXT("DisplayName", "Lumen Ray-Tracing");
+	Description = LOCTEXT("Description", "Whether hardware or software ray-tracing should be used for Lumen global illumination.");
 
-	bCanEditOverride = false;
+	bCanEditOverride = true;
 
 	const FSelectionSettingEntry HardwareEntry(LOCTEXT("HRTEntry", "Hardware"), LOCTEXT("HRTEntryDescription",
 		                                           "Uses dedicated hardware to trace rays against actual geometry. Delivers the highest quality global illumination but requires a compatible graphics card."));
@@ -34,17 +34,15 @@ ULimenHardwareRayTracingSetting::ULimenHardwareRayTracingSetting()
 	PossibleSelections.Push(SoftwareEntry);
 	PossibleSelections.Push(HardwareEntry);
 	
-	HardwareEntryId = SoftwareEntry.Id;
-	SoftwareEntryId = HardwareEntry.Id;
+	HardwareEntryId = HardwareEntry.Id;
+	SoftwareEntryId = SoftwareEntry.Id;
+	
+	DefaultSelectionId = GRHIGlobals.RayTracing.Supported ? HardwareEntryId : SoftwareEntryId;
 }
 
 bool ULimenHardwareRayTracingSetting::CanEdit() const
 {
-	IConsoleManager& ConsoleManager = IConsoleManager::Get();
-	const IConsoleVariable* RTVar = ConsoleManager.FindConsoleVariable(TEXT("r.RayTracing"));
-	checkf(RTVar, TEXT("Failed to find RayTracing console variable. Has it changed?"))
-	
-	return Super::CanEdit() && bCanEditOverride && (RTVar ? RTVar->GetBool() : true);
+	return Super::CanEdit() && bCanEditOverride;
 }
 
 void ULimenHardwareRayTracingSetting::SetDefaults()
@@ -54,12 +52,12 @@ void ULimenHardwareRayTracingSetting::SetDefaults()
 	DefaultSelectionId = GRHIGlobals.RayTracing.Supported ? HardwareEntryId : SoftwareEntryId;
 	
 	{
-		TConsoleSettingPtr HRT = MakeConsoleSetting<bool>(HardwareEntryId.ToString());
+		const TConsoleSettingPtr HRT = MakeConsoleSetting<bool>(HardwareEntryId.ToString());
 		HRT->AddCVar(TEXT("r.Lumen.HardwareRayTracing"), true);
 		SettingsCVars.Push(HRT);
 	}
 	{
-		TConsoleSettingPtr SRT = MakeConsoleSetting<bool>(SoftwareEntryId.ToString());
+		const TConsoleSettingPtr SRT = MakeConsoleSetting<bool>(SoftwareEntryId.ToString());
 		SRT->AddCVar(TEXT("r.Lumen.HardwareRayTracing"), false);
 		SettingsCVars.Push(SRT);
 	}
@@ -68,13 +66,11 @@ void ULimenHardwareRayTracingSetting::SetDefaults()
 	if (RTSetting.IsValid())
 	{
 		RTSetting->OnSettingApplied.AddUObject(this, &ThisClass::RayTracingSettingApplied);
-		RayTracingSettingApplied(RTSetting.Get());
 	}
 	GISetting = GetOwnerSubsystem<ULimenGraphicalSettingsSubsystem>()->GetItem<ULimenGlobalIlluminationSetting>();
 	if (GISetting.IsValid())
 	{
 		GISetting->OnSettingApplied.AddUObject(this, &ThisClass::GlobalIlluminationSettingApplied);
-		GlobalIlluminationSettingApplied(GISetting.Get());
 	}
 }
 
@@ -98,23 +94,29 @@ void ULimenHardwareRayTracingSetting::RayTracingSettingApplied(const ULimenSetti
 	// Override to allow internal logic
 	bCanEditOverride = true;
 	
-	if (!RTSetting->IsEnabled())
+	if (GISetting.IsValid())
 	{
-		if (GISetting.IsValid())
+		if (GISetting->GetAppliedGlobalIlluminationMethod() == EDynamicGlobalIlluminationMethod::Lumen)
 		{
-			if (GISetting->GetAppliedGlobalIlluminationMethod() != EDynamicGlobalIlluminationMethod::Lumen)
+			// If lumen is selected, we can remove the None entry and set a relevant value (the default value is used here)
+			if (PossibleSelections.Remove(NoneEntry) > 0)
 			{
-				// If lumen is NOT selected, it means that software and hardware entries no longer make sense
-				PossibleSelections.AddUnique(NoneEntry);
-				SetNewValue(NoneEntry);
-				ApplySetting();
+				SetNewValue(RTSetting->IsEnabled() ? DefaultSelectionId : SoftwareEntryId);
 			}
 		}
-		
-		SetNewValue(SoftwareEntryId);
-		ApplySetting(false);
+		else
+		{
+			// If lumen is NOT selected, it means that software and hardware entries no longer make sense
+			PossibleSelections.AddUnique(NoneEntry);
+			SetNewValue(NoneEntry);			
+		}
 	}
-
+	else
+	{
+		SetNewValue(RTSetting->IsEnabled() ? DefaultSelectionId : SoftwareEntryId);
+	}
+	
+	ApplySetting();
 	ResolveCanEdit();
 }
 
@@ -125,41 +127,24 @@ void ULimenHardwareRayTracingSetting::GlobalIlluminationSettingApplied(const ULi
 	// Override to allow internal logic
 	bCanEditOverride = true;
 	
-	const FName NewValueId = ResolveNewValue();
-	
-	if (NewValueId == NoneEntry)
-	{
-		if (!PossibleSelections.Contains(NoneEntry))
-		{
-			PossibleSelections.Push(NoneEntry);
-			OnSettingPossibleValuesUpdated.Broadcast(this);
-		}
-	}
-	else if (PossibleSelections.Remove(NoneEntry) > 0)
-	{
-		OnSettingPossibleValuesUpdated.Broadcast(this);
-	}
-	
-	SetNewValue(NewValueId);
-	ApplySetting();
-	
-	ResolveCanEdit();
-}
-
-FName ULimenHardwareRayTracingSetting::ResolveNewValue() const
-{
 	if (GISetting->GetAppliedGlobalIlluminationMethod() == EDynamicGlobalIlluminationMethod::Lumen)
 	{
-		/// If lumen was selected, it means that the None entry no longer makes sense so we need to set a new
-		/// significant value.
-		if (GetAppliedValue().Id == NoneEntry.Id)
+		// If lumen is selected, we can remove the None entry and set a relevant value (the default value is used here)
+		if (PossibleSelections.Remove(NoneEntry) > 0)
 		{
-			if (!RTSetting.IsValid() || RTSetting->IsEnabled()) { return DefaultSelectionId; }
-			return SoftwareEntryId;
+			const bool bShouldUseDefaultSelection = !RTSetting.IsValid() || RTSetting->IsEnabled();
+			SetNewValue(bShouldUseDefaultSelection ? DefaultSelectionId : SoftwareEntryId);
 		}
 	}
+	else
+	{
+		// If lumen is NOT selected, it means that software and hardware entries no longer make sense
+		PossibleSelections.AddUnique(NoneEntry);
+		SetNewValue(NoneEntry);
+	}
 	
-	return NoneEntry.Id;
+	ApplySetting();
+	ResolveCanEdit();
 }
 
 bool ULimenHardwareRayTracingSetting::ResolveCanEdit()
@@ -176,11 +161,8 @@ bool ULimenHardwareRayTracingSetting::ResolveCanEdit()
 		bCanEdit |= GISetting->GetAppliedGlobalIlluminationMethod() == EDynamicGlobalIlluminationMethod::Lumen;
 	}
 	
-	if (bCanEditOverride != bCanEdit)
-	{
-		bCanEditOverride = bCanEdit;
-		OnSettingEditableStateChanged.Broadcast(this);
-	}
+	bCanEditOverride = bCanEdit;
+	OnSettingEditableStateChanged.Broadcast(this);
 	
 	return bCanEditOverride;
 }

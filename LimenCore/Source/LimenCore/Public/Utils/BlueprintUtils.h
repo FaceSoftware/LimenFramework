@@ -50,6 +50,17 @@ struct FBPQualityLevels
 {
 	GENERATED_BODY()
 	
+	FBPQualityLevels() : ResolutionQuality(0.f), ViewDistanceQuality(0), AntiAliasingQuality(0), ShadowQuality(0),
+	                     GlobalIlluminationQuality(0),
+	                     ReflectionQuality(0),
+	                     PostProcessQuality(0),
+	                     TextureQuality(0),
+	                     EffectsQuality(0),
+	                     FoliageQuality(0),
+	                     ShadingQuality(0), LandscapeQuality(0)
+	{
+	}
+
 	UPROPERTY(EditAnywhere)
 	float ResolutionQuality;
 	UPROPERTY(EditAnywhere)

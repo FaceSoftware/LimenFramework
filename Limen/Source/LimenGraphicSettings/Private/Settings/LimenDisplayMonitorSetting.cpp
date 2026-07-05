@@ -6,6 +6,8 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Settings/LimenWindowModeSetting.h"
+#include "Subsystems/LimenModularSettingsSubsystem.h"
 
 
 #define LOCTEXT_NAMESPACE "DisplayMonitorSetting"
@@ -18,19 +20,35 @@ ULimenDisplayMonitorSetting::ULimenDisplayMonitorSetting() : Super()
 	DisplayName = LOCTEXT("DisplayName", "Monitor");
 	Description = LOCTEXT("Description", "The monitor which the game is displayed on.");
 
-	MonitorDescriptionTextFormat = LOCTEXT("NonPrimaryMonitorEntryDescription", "Monitor with the name {MonitorName}.");
+	MonitorDescriptionTextFormat = LOCTEXT("NonPrimaryMonitorEntryDescription", "Monitor with the name {0}.");
 	PrimaryMonitorDescriptionTextFormat = LOCTEXT("PrimaryMonitorEntryDescription", "Your primary monitor.");
+	
+#if WITH_EDITORONLY_DATA
+	bApplySettingInEditor = false;
+#endif
+	
+	bCanEditOverride = true;
+	bAllowEditIfWindowed = true;
 }
 
 bool ULimenDisplayMonitorSetting::CanEdit() const
 {
-	return FSlateApplication::Get().GetCachedDisplayMetricsByRef().MonitorInfo.Num() > 1;
+	return FSlateApplication::Get().GetCachedDisplayMetricsByRef().MonitorInfo.Num() > 1 && bCanEditOverride;
 }
 
 void ULimenDisplayMonitorSetting::SetDefaults()
 {
 	Super::SetDefaults();
-
+	
+	if (!bAllowEditIfWindowed)
+	{
+		WindowModeSetting = GetOwnerSubsystem()->GetItem<ULimenWindowModeSetting>();
+		if (WindowModeSetting.IsValid())
+		{
+			WindowModeSetting->OnSettingApplied.AddUObject(this, &ThisClass::WindowModeSettingApplied);
+		}
+	}
+	
 	FDisplayMetrics DisplayMetrics;
 	FSlateApplication::Get().GetDisplayMetrics(DisplayMetrics);
 
@@ -60,27 +78,39 @@ void ULimenDisplayMonitorSetting::SetDefaults()
 void ULimenDisplayMonitorSetting::ApplySettingImplementation(const bool bUserRequest)
 {
 	// Super::ApplySettingImplementation(bUserRequest);
-
-	const TSharedPtr<SWindow> GameWindow = FSlateApplication::Get().GetActiveTopLevelWindow();
-	if (!GameWindow.IsValid()) { return; }
 	
-	FDisplayMetrics DisplayMetrics;
-	FSlateApplication::Get().GetDisplayMetrics(DisplayMetrics);
-	
-	const FName TargetMonitorId = GetCurrentValue().Id;
-
-	const FMonitorInfo* TargetMonitorPtr = DisplayMetrics.MonitorInfo.FindByPredicate([&] (const FMonitorInfo& Test)
+#if WITH_EDITOR
+	if (bApplySettingInEditor)
+#endif
 	{
-		return Test.Name == TargetMonitorId;
-	});
+		const TSharedPtr<SWindow> GameWindow = FSlateApplication::Get().GetActiveTopLevelWindow();
+		if (!GameWindow.IsValid()) { return; }
 	
-	checkf(TargetMonitorPtr, InvalidSelectionApplyAttemptMessage)
+		FDisplayMetrics DisplayMetrics;
+		FSlateApplication::Get().GetDisplayMetrics(DisplayMetrics);
 	
-	FVector2D ScreenCenter;
-	ScreenCenter.X = ((TargetMonitorPtr->WorkArea.Right - TargetMonitorPtr->WorkArea.Left) / 2.f) - (DisplayMetrics.PrimaryDisplayWidth / 2.f);
-	ScreenCenter.Y = ((TargetMonitorPtr->WorkArea.Bottom - TargetMonitorPtr->WorkArea.Top) / 2.f) - (DisplayMetrics.PrimaryDisplayHeight / 2.f);
+		const FName TargetMonitorId = GetCurrentValue().Id;
+
+		const FMonitorInfo* TargetMonitorPtr = DisplayMetrics.MonitorInfo.FindByPredicate([&] (const FMonitorInfo& Test)
+		{
+			return Test.Name == TargetMonitorId;
+		});
 	
-	GameWindow->MoveWindowTo(ScreenCenter);
+		checkf(TargetMonitorPtr, InvalidSelectionApplyAttemptMessage)
+	
+		FVector2D ScreenCenter;
+		ScreenCenter.X = ((TargetMonitorPtr->WorkArea.Right - TargetMonitorPtr->WorkArea.Left) / 2.f);
+		ScreenCenter.Y = ((TargetMonitorPtr->WorkArea.Bottom - TargetMonitorPtr->WorkArea.Top) / 2.f);
+	
+		GameWindow->MoveWindowTo(ScreenCenter);
+	}
+}
+
+void ULimenDisplayMonitorSetting::WindowModeSettingApplied(const ULimenSetting* Setting)
+{
+	check(WindowModeSetting == Setting)
+	
+	bCanEditOverride = WindowModeSetting->GetAppliedWindowMode() != EWindowMode::Windowed;
 }
 
 

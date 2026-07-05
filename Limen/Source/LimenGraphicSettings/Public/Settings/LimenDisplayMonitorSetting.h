@@ -6,6 +6,7 @@
 #include "Settings/LimenSelectionSetting.h"
 #include "LimenDisplayMonitorSetting.generated.h"
 
+class ULimenWindowModeSetting;
 /**
  * 
  */
@@ -24,7 +25,18 @@ protected:
 	FText MonitorDescriptionTextFormat;
 	UPROPERTY(EditAnywhere, Category="Display Monitor Setting")
 	FText PrimaryMonitorDescriptionTextFormat;
+	UPROPERTY(EditAnywhere, Category="Display Monitor Setting")
+	bool bAllowEditIfWindowed;
+#if WITH_EDITORONLY_DATA
+	UPROPERTY(EditAnywhere, Category="Display Monitor Setting")
+	bool bApplySettingInEditor;
+#endif
 	
 	virtual void ApplySettingImplementation(const bool bUserRequest) override;
 	
+private:
+	TWeakObjectPtr<ULimenWindowModeSetting> WindowModeSetting;
+	bool bCanEditOverride;
+	
+	void WindowModeSettingApplied(const ULimenSetting* Setting);
 };

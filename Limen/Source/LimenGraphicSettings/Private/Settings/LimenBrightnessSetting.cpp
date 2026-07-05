@@ -49,7 +49,7 @@ bool ULimenBrightnessSetting::IsValueValid(const FUserBrightnessData& Test)
 	return FMath::IsFinite(Test.HighToneValue) && FMath::IsFinite(Test.LowToneValue);
 }
 
-const TArray<FUserBrightnessData>& ULimenBrightnessSetting::GetSettingValues() const
+const TArray<FUserBrightnessData>& ULimenBrightnessSetting::GetSettingValues() const &
 {
 	static const TArray<FUserBrightnessData> DummyData;
 	return DummyData;
@@ -68,7 +68,15 @@ FUserBrightnessData ULimenBrightnessSetting::GetAppliedValue() const
 void ULimenBrightnessSetting::PostDataLoaded()
 {
 	CurrentValue = AppliedValue;
+	
 	Super::PostDataLoaded();
+}
+
+void ULimenBrightnessSetting::StoreAppliedValueFromCurrentValue()
+{
+	// Super::StoreAppliedValueFromCurrentValue();
+	
+	AppliedValue = CurrentValue;
 }
 
 void ULimenBrightnessSetting::ApplySettingImplementation(const bool bUserRequest)
@@ -88,6 +96,4 @@ void ULimenBrightnessSetting::PostProcessSettingEvaluate(FPostProcessSettings& S
 	Settings.ColorGainHighlights.W = AppliedValue.HighToneValue;
 	Settings.bOverride_ColorGainShadows = true;
 	Settings.ColorGainShadows.W = AppliedValue.LowToneValue;
-
-	OnSettingApplied.Broadcast(this);
 }

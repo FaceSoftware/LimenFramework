@@ -3,10 +3,12 @@
 
 #include "Settings/LimenKeyBind.h"
 
+#include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
 #include "BlueprintLibraries/LimenCoreStatics.h"
 #include "Developer/LimenKeyBindDeveloperSettings.h"
 #include "Engine/GameInstance.h"
+#include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "MappableKeySettings/LimenPlayerMappableKeySettings.h"
 #include "Subsystems/LimenKeyBindSubsystem.h"
@@ -41,22 +43,23 @@ ULimenKeyBind::ULimenKeyBind()
 	DisplayName = FText::FromString(TEXT("KeybindSetting"));
 	Description = FText::FromString(TEXT("This is a keybind setting."));
 	bCanEdit = false;
-	ActionKeyMappingPtr = nullptr;
+	ActiveKeyMappingPtr = nullptr;
 	SavedInputHandlingType = EInputActionHandlingType::NotApplicable;
+	RebuiltMappingContextType = EInputMappingRebuildType::RebuildWithFlush;
 }
 
 void ULimenKeyBind::Serialize(FArchive& Ar)
 {
 	Super::Serialize(Ar);
 
-	AppliedKeyMapping.Serialize(Ar);
+	AppliedKeyMappingCopy.Serialize(Ar);
 }
 
 void ULimenKeyBind::SetDefaults()
 {
 	Super::SetDefaults();
 
-	if (DefaultSelection.Action != nullptr) { return; }
+	if (DefaultKeyMappingCopy.Action != nullptr) { return; }
 	
 	bool bFound = false;
 	for (auto& InputMappingContextSoftPtr : GetDefault<ULimenKeyBindDeveloperSettings>()->GetAllInputMappingContexts())
@@ -68,13 +71,13 @@ void ULimenKeyBind::SetDefaults()
 
 		for (const TStrongObjectPtr MappingContextPtr(InputMappingContextSoftPtr.LoadSynchronous()); auto& Mapping : MappingContextPtr->GetMappings())
 		{
-			if (Mapping.Action != DefaultSelection.Action)
+			if (Mapping.Action != DefaultKeyMappingCopy.Action)
 			{
 				continue;
 			}
 
 			bFound = true;
-			DefaultSelection = Mapping;
+			DefaultKeyMappingCopy = Mapping;
 			break;
 		}
 
@@ -82,6 +85,11 @@ void ULimenKeyBind::SetDefaults()
 	}
 	
 	checkf(bFound, TEXT("Unbound input action!"));
+}
+
+bool ULimenKeyBind::CanEdit() const
+{
+	return Super::CanEdit() && bCanEdit;
 }
 
 void ULimenKeyBind::InitializeSetting(ULimenModularSettingsSubsystem* InOwnerSubsystem, FEnhancedActionKeyMapping* InActionKeyMapping)
@@ -101,23 +109,23 @@ void ULimenKeyBind::InitializeSetting(ULimenModularSettingsSubsystem* InOwnerSub
 		SavedInputHandlingType = MappableKeySettings->InputHandlingType;
 	}
 
-	ActionKeyMappingPtr = InActionKeyMapping;
-	DefaultSelection = *InActionKeyMapping;
+	ActiveKeyMappingPtr = InActionKeyMapping;
+	DefaultKeyMappingCopy = *InActionKeyMapping;
 	
 	Super::InitializeSetting(InOwnerSubsystem);
 }
 
 bool ULimenKeyBind::SetNewValue(const FEnhancedActionKeyMapping& NewValue)
 {
-	if (!CanEdit() || IsValueValid(NewValue))
+	if (!CanEdit() || !IsValueValid(NewValue))
 	{
-		ULimenCoreStatics::LimenLog(this, FString::Printf(TEXT("Error setting '%s' value"), *GetDisplayName().ToString()), ELogType::Error);
+		ULimenCoreStatics::LimenLog(this, FString::Printf(TEXT("Error changing '%s' keybind value"), *GetDisplayName().ToString()), ELogType::Error);
 		return false;
 	}	
 	
-	CurrentKeyMapping = FSaveableEnhancedActionKeyMapping(NewValue);
+	CurrentKeyMappingCopy = FSaveableEnhancedActionKeyMapping(NewValue);
 	
-	const ULimenPlayerMappableKeySettings* Settings = CurrentKeyMapping.GetPlayerMappableKeySettings<ULimenPlayerMappableKeySettings>();
+	const ULimenPlayerMappableKeySettings* Settings = CurrentKeyMappingCopy.GetPlayerMappableKeySettings<ULimenPlayerMappableKeySettings>();
 	if (Settings != nullptr && Settings->bCanOverrideActionHandlingType)
 	{
 		SavedInputHandlingType = Settings->InputHandlingType;
@@ -132,7 +140,7 @@ bool ULimenKeyBind::IsValueValid(const FEnhancedActionKeyMapping& Test)
 	return Test.Key != EKeys::Invalid;
 }
 
-const TArray<FEnhancedActionKeyMapping>& ULimenKeyBind::GetSettingValues() const
+const TArray<FEnhancedActionKeyMapping>& ULimenKeyBind::GetSettingValues() const &
 {
 	static const TArray<FEnhancedActionKeyMapping> DummyData;
 	return DummyData;
@@ -140,19 +148,19 @@ const TArray<FEnhancedActionKeyMapping>& ULimenKeyBind::GetSettingValues() const
 
 FEnhancedActionKeyMapping ULimenKeyBind::GetCurrentValue() const
 {
-	return CurrentKeyMapping;
+	return CurrentKeyMappingCopy;
 }
 
 FEnhancedActionKeyMapping ULimenKeyBind::GetAppliedValue() const
 {
-	return AppliedKeyMapping;
+	return AppliedKeyMappingCopy;
 }
 
 void ULimenKeyBind::PostDataLoaded()
 {
-	CurrentKeyMapping = AppliedKeyMapping;
+	CurrentKeyMappingCopy = AppliedKeyMappingCopy;
 	
-	ULimenPlayerMappableKeySettings* Settings = CurrentKeyMapping.GetPlayerMappableKeySettings<ULimenPlayerMappableKeySettings>();
+	ULimenPlayerMappableKeySettings* Settings = CurrentKeyMappingCopy.GetPlayerMappableKeySettings<ULimenPlayerMappableKeySettings>();
 	if (Settings != nullptr && Settings->bCanOverrideActionHandlingType)
 	{
 		Settings->InputHandlingType = SavedInputHandlingType;
@@ -163,7 +171,7 @@ void ULimenKeyBind::PostDataLoaded()
 
 void ULimenKeyBind::SetInputActionHandlingType(const EInputActionHandlingType NewType)
 {
-	ULimenPlayerMappableKeySettings* Settings = CurrentKeyMapping.GetPlayerMappableKeySettings<ULimenPlayerMappableKeySettings>();
+	ULimenPlayerMappableKeySettings* Settings = CurrentKeyMappingCopy.GetPlayerMappableKeySettings<ULimenPlayerMappableKeySettings>();
 	if (Settings == nullptr || Settings->InputHandlingType == NewType || !Settings->bCanOverrideActionHandlingType)
 	{
 		return;
@@ -176,13 +184,24 @@ void ULimenKeyBind::SetInputActionHandlingType(const EInputActionHandlingType Ne
 void ULimenKeyBind::ApplySettingImplementation(const bool bUserRequest)
 {
 	// Super::ApplySettingImplementation(bUserRequest);
-	*ActionKeyMappingPtr = CurrentKeyMapping;
-	AppliedKeyMapping = FSaveableEnhancedActionKeyMapping(CurrentKeyMapping);
-	OnSettingApplied.Broadcast(this);
+	
+	*ActiveKeyMappingPtr = CurrentKeyMappingCopy;
+	
+	auto* Subsystem = GetOwnerSubsystem()->GetLocalPlayer()->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>();
+	check(Subsystem)
+	
+	Subsystem->RequestRebuildControlMappings(RebuiltMappingContextOptions, RebuiltMappingContextType);
+}
+
+void ULimenKeyBind::StoreAppliedValueFromCurrentValue()
+{
+	// Super::StoreAppliedValueFromCurrentValue();
+	
+	AppliedKeyMappingCopy = FSaveableEnhancedActionKeyMapping(*ActiveKeyMappingPtr);
 }
 
 void ULimenKeyBind::SetDefaultValueImplementation()
 {
 	// Super::SetDefaultValueImplementation();
-	CurrentKeyMapping = FSaveableEnhancedActionKeyMapping(DefaultSelection);
+	CurrentKeyMappingCopy = FSaveableEnhancedActionKeyMapping(DefaultKeyMappingCopy);
 }

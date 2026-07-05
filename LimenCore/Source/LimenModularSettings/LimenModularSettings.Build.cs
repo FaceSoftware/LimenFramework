@@ -27,6 +27,7 @@ public class LimenModularSettings : ModuleRules
                 "Engine",
                 "Slate",
                 "SlateCore",
+                "InputCore",
             }
         );
     }

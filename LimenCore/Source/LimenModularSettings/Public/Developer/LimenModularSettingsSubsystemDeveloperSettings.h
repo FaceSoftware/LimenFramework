@@ -23,6 +23,10 @@ public:
 	bool bUseSubsystem = false;
 	UPROPERTY(EditAnywhere, Config, Category="Settings")
 	TArray<TSoftClassPtr<ULimenSetting>> SettingsList;
+#if WITH_EDITORONLY_DATA
+	UPROPERTY(EditAnywhere, Config, Category="Settings")
+	bool bEnableSavesInEditor = false;
+#endif
 	
 	ULimenModularSettingsSubsystemDeveloperSettings()
 	{

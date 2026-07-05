@@ -57,7 +57,7 @@ public:
 	virtual int32 AddItems(const TArray<FItemScriptInterface>& NewItems) = 0;
 	/**
 	 * @brief Removes an item of a specified class from the inventory.
-	 * @param ItemClass The class of the item to remove
+	 * @param ItemClass The class of the item to remove.
 	 * @return The removed item instance.
 	 */
 	virtual FItemScriptInterface GetItem(const TSubclassOf<ABaseItemClass>& ItemClass) = 0;

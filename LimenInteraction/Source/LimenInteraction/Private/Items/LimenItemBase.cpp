@@ -6,6 +6,8 @@
 #include "TextureResource.h"
 #include "TimerManager.h"
 #include "Components/PrimitiveComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Components/Interactable/LimenInteractableComponent.h"
 #include "Engine/Engine.h"
 #include "GameFramework/Pawn.h"

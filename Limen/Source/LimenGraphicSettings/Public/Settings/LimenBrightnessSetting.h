@@ -43,7 +43,7 @@ public:
 	
 	virtual bool SetNewValue(const FUserBrightnessData& NewValue) override;
 	virtual bool IsValueValid(const FUserBrightnessData& Test) override;
-	virtual const TArray<FUserBrightnessData>& GetSettingValues() const override final;
+	virtual const TArray<FUserBrightnessData>& GetSettingValues() const & override final;
 	virtual FUserBrightnessData GetCurrentValue() const override final;
 	virtual FUserBrightnessData GetAppliedValue() const override final;
 	
@@ -59,6 +59,7 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Brightness Setting")
 	FUserBrightnessData DefaultValue;
 	
+	virtual void StoreAppliedValueFromCurrentValue() override;
 	virtual void ApplySettingImplementation(const bool bUserRequest) override;
 	virtual void SetDefaultValueImplementation() override;
 

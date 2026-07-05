@@ -16,10 +16,6 @@ enum class ELimenInputMode : uint8;
 class ULimenGenericModalWidget;
 class ALimenPlayerControllerBase;
 
-
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnKeyPressed, FEnhancedActionKeyMapping, PressedKey);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE(FTimeoutDelegate);
-
 /**
  * 
  */
@@ -29,8 +25,10 @@ class LIMENKEYBINDSETTINGS_API ULimenAsyncActionKeyRebind : public UBlueprintAsy
 	GENERATED_BODY()
 
 public:
+	DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnKeyPressed, const FEnhancedActionKeyMapping&, PressedKey);
 	UPROPERTY(BlueprintAssignable)
 	FOnKeyPressed OnKeyPressed;
+	DECLARE_DYNAMIC_MULTICAST_DELEGATE(FTimeoutDelegate);
 	UPROPERTY(BlueprintAssignable)
 	FTimeoutDelegate OnTimeout;
 	
@@ -56,9 +54,9 @@ public:
 #pragma endregion
 
 private:
-	static const FString Title;
-	static const FString Content;
-	static const FString TimeRemainingKeyword;
+	static const FText Title;
+	static const FText Content;
+	static const FText TimeRemainingKeyword;
 	
 	TWeakObjectPtr<UObject> WorldContext;
 	TWeakObjectPtr<ALimenPlayerControllerBase> PlayerController;

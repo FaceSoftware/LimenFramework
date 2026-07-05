@@ -64,8 +64,10 @@ void FLimenStorageSubsystem::InitializeStorage(ULimenSaveSubsystem* InSaveSubsys
 void FLimenStorageSubsystem::DeinitializeStorage()
 {
 	Save_Internal();
-	CurrentSaveData.Reset();
+	
 	StorageItems.Empty();
+	CurrentSaveData.Reset();
+	ContextObject.Reset();
 }
 
 TArray<FText> FLimenStorageSubsystem::GetCategories() const

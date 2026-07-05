@@ -252,6 +252,6 @@ void ULimenLineTraceFireMethod::Multicast_SpawnBulletDecal_Implementation(const 
 				DecalLifetime);
 	if (Decal)
 	{
-		Decal->SetFadeScreenSize(0.001);
+		Decal->SetFadeScreenSize(0.001f);
 	}
 }
