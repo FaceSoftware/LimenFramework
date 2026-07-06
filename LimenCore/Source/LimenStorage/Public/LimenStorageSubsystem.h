@@ -17,18 +17,21 @@ class ULimenSettingsSaveData;
 
 
 /**
- * @brief Default storage implementation. This is its own class so it can be used with any kind of subsystem.
- * 
- * Most public methods in the class are const because it is expected to be wrapped around a UObject derived class
- * with its own public interface and wrappers with custom rules.
- * 
- * ULimenArchiveSubsystem is an example of this implementation
+ * @brief Manages storage operations and data persistence within the system.
+ *
+ * This class serves as the core component for handling file I/O, serialization,
+ * and retrieval of persistent data. It abstracts the underlying storage mechanism,
+ * providing a consistent interface for managing data life cycles and ensuring
+ * that information is correctly saved to and loaded from non-volatile memory.
  */
 class LIMENSTORAGE_API FLimenStorageSubsystem
 {
 public:
 	using FLoadFunctor = TFunction<void(const UClass*, const FObjectSaveData&)>;
-	
+
+	/**
+	 * @brief Defines the mechanism used by the storage system to handle object instantiation and data mapping.
+	 */
 	enum class EStorageType : uint8
 	{
 		/**
@@ -40,7 +43,7 @@ public:
 		/**
 		 * @brief Dynamic storage expects the storage to be empty at load time, and it will check the save data for
 		 * which items were added and populate it accordingly.
-		 * A good use case are collectibles that the player must discover in order to unlock them.
+		 * A good use case is collectibles that the player must discover in order to unlock them.
 		 */
 		Dynamic,
 	};
@@ -142,7 +145,9 @@ private:
 };
 
 
-
+/**
+ *
+ */
 UCLASS(Abstract)
 class LIMENSTORAGE_API ULimenGameInstanceStorageSubsystem : public UGameInstanceSubsystem, public FLimenStorageSubsystem
 {
@@ -155,6 +160,9 @@ public:
 
 
 
+/**
+ * 
+ */
 UCLASS(Abstract)
 class LIMENSTORAGE_API ULimenLocalPlayerStorageSubsystem : public ULocalPlayerSubsystem, public FLimenStorageSubsystem
 {

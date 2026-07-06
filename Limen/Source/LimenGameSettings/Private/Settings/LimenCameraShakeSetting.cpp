@@ -6,10 +6,11 @@
 #include "Camera/CameraModifier_CameraShake.h"
 #include "Subsystems/LimenModularSettingsSubsystem.h"
 
+#define LOCTEXT_NAMESPACE "CameraShakeSetting"
+
 
 ULimenCameraShakeSetting::ULimenCameraShakeSetting()
 {
-#define LOCTEXT_NAMESPACE "CameraShakeSetting"
 	
 	DevelopmentName = TEXT("setting_camerashakes");
 	Category = LOCTEXT("Category", "Gameplay");
@@ -18,7 +19,6 @@ ULimenCameraShakeSetting::ULimenCameraShakeSetting()
 	EnabledEntry.SettingEntryDescriptionText = LOCTEXT("EnabledEntryDescription", "Enables camera shakes globally.");
 	DisabledEntry.SettingEntryDescriptionText = LOCTEXT("DisabledEntryDescription", "Disables camera shakes globally.");
 	
-#undef LOCTEXT_NAMESPACE
 	
 	CameraShakeModifierClass = UCameraModifier_CameraShake::StaticClass();
 }
@@ -41,3 +41,6 @@ void ULimenCameraShakeSetting::ApplySettingImplementation(bool bUserRequest)
 	UnFormatSetting(GetCurrentValue()) ? CameraShakeModifier->EnableModifier() :
 		CameraShakeModifier->DisableModifier(true);
 }
+
+
+#undef LOCTEXT_NAMESPACE

@@ -3,12 +3,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Buttons/LimenSelectableMenuButton.h"
+#include "Buttons/LimenButton.h"
 #include "Components/Widget.h"
 #include "LimenTabMenu.generated.h"
 
-class ULimenStandardButton;
-class ULimenSelectableMenuButton;
 
 USTRUCT(BlueprintType)
 struct FTabData
@@ -20,12 +18,11 @@ struct FTabData
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FText TabTitle;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	TSubclassOf<ULimenSelectableMenuButton> TabButtonClass;
+	TSubclassOf<ULimenButton> TabButtonClass;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TSubclassOf<UWidget> TabMenuClass;
 };
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FTabButtonClicked, const FName&, ButtonId);
 
 /**
  * 
@@ -36,12 +33,13 @@ class LIMENWIDGETS_API ULimenTabMenu : public UWidget
 	GENERATED_BODY()
 
 public:
+	DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FTabButtonClicked, const FName&, ButtonId);
 	UPROPERTY(BlueprintAssignable)
 	FTabButtonClicked OnButtonClicked;
 	UPROPERTY(BlueprintAssignable)
-	FButtonSelectedDelegate OnButtonSelected;
+	ULimenButton::FButtonDelegate OnButtonSelected;
 	UPROPERTY(BlueprintAssignable)
-	FButtonSelectedDelegate OnButtonUnselected;
+	ULimenButton::FButtonDelegate OnButtonUnselected;
 	
 	virtual void ReleaseSlateResources(const bool bReleaseChildren) override;
 	virtual void BeginDestroy() override;
@@ -72,19 +70,19 @@ protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 
 	UFUNCTION()
-	virtual void ButtonClicked(ULimenStandardButton* Button);
+	virtual void ButtonClicked(ULimenButton* Button);
 
 private:
 	struct FTabInstanceData
 	{
-		FTabInstanceData(ULimenSelectableMenuButton* Button, UWidget* TabInstance, const FName& Id)
+		FTabInstanceData(ULimenButton* Button, UWidget* TabInstance, const FName& Id)
 			: TabButtonInstance(Button), TabInstance(TabInstance), Id(Id) {}
 
-		TStrongObjectPtr<ULimenSelectableMenuButton> TabButtonInstance;
+		TStrongObjectPtr<ULimenButton> TabButtonInstance;
 		TStrongObjectPtr<UWidget> TabInstance;
 		FName Id;
 
-		bool operator==(const ULimenStandardButton* Button) const
+		bool operator==(const ULimenButton* Button) const
 		{
 			return Button == TabButtonInstance.Get();
 		}
@@ -109,12 +107,12 @@ private:
 	
 	TWeakPtr<SWidget> ActiveTabWidget;
 
-	UFUNCTION()
-	void ButtonSelected(ULimenSelectableMenuButton* Button);
-	UFUNCTION()
-	void ButtonUnselected(ULimenSelectableMenuButton* Button);
+	UFUNCTION() void ButtonSelected(ULimenButton* Button);
+	UFUNCTION() void ButtonUnselected(ULimenButton* Button);
 
 	UWidget* AddTab_Internal(const FTabData& TabData);
 	bool SetActiveTab_Internal(const int32 Index);
 	void SetFirstActiveTab_Internal();
+	
+	void SetupTabNavigation();
 };

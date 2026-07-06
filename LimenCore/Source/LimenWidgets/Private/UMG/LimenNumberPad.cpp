@@ -3,7 +3,11 @@
 
 #include "UMG/LimenNumberPad.h"
 
-#include "UMG/Buttons/LimenStandardButton.h"
+#include "Widgets/SOverlay.h"
+#include "Widgets/Images/SImage.h"
+#include "Widgets/Layout/SGridPanel.h"
+#include "Widgets/Text/STextBlock.h"
+
 
 void ULimenNumberPad::ClearScreen()
 {
@@ -41,8 +45,7 @@ TSharedRef<SWidget> ULimenNumberPad::RebuildWidget()
 			.HAlign(HAlign_Fill)
 			.VAlign(VAlign_Fill)
 			[
-				SNew(SImage)
-				.Image(&ScreenBrush)
+				SNew(SImage).Image(&ScreenBrush)
 			]
 			+SOverlay::Slot()
 			.HAlign(HAlign_Center)
@@ -61,7 +64,7 @@ TSharedRef<SWidget> ULimenNumberPad::RebuildWidget()
 	// Numbers
 	{
 		{
-			auto* ZeroButton = NewObject<ULimenStandardButton>();
+			auto* ZeroButton = NewObject<ULimenButton>();
 			ZeroButton->SetButtonText(FText::FromString(FString::Printf(TEXT("%d"), 0)));
 			ZeroButton->SetButtonStyle(ButtonStyle);
 			ZeroButton->SetButtonFont(ButtonFont);
@@ -74,7 +77,7 @@ TSharedRef<SWidget> ULimenNumberPad::RebuildWidget()
 		}
 
 		{
-			SubmitButton = TStrongObjectPtr(NewObject<ULimenStandardButton>());
+			SubmitButton = TStrongObjectPtr(NewObject<ULimenButton>());
 			SubmitButton->SetButtonText(SubmitButtonText);
 			SubmitButton->SetButtonStyle(ButtonStyle);
 			SubmitButton->SetButtonFont(ButtonFont);
@@ -86,7 +89,7 @@ TSharedRef<SWidget> ULimenNumberPad::RebuildWidget()
 		}
 
 		{
-			ClearButton = TStrongObjectPtr(NewObject<ULimenStandardButton>());
+			ClearButton = TStrongObjectPtr(NewObject<ULimenButton>());
 			ClearButton->SetButtonText(ClearButtonText);
 			ClearButton->SetButtonStyle(ButtonStyle);
 			ClearButton->SetButtonFont(ButtonFont);
@@ -101,7 +104,7 @@ TSharedRef<SWidget> ULimenNumberPad::RebuildWidget()
 		{
 			for (int x = 0; x < 3; ++x)
 			{
-				auto* Button = NewObject<ULimenStandardButton>();
+				auto* Button = NewObject<ULimenButton>();
 				const int32 ButtonNumber = y * 3 + x + 1;
 				Button->SetButtonText(FText::FromString(FString::Printf(TEXT("%d"), ButtonNumber)));
 				Button->SetButtonStyle(ButtonStyle);
@@ -119,7 +122,7 @@ TSharedRef<SWidget> ULimenNumberPad::RebuildWidget()
 	return GridPanel;
 }
 
-void ULimenNumberPad::NumberPressed(ULimenStandardButton* Button)
+void ULimenNumberPad::NumberPressed(ULimenButton* Button)
 {
 	FString CurrentCode = Screen->GetText().ToString();
 
@@ -136,12 +139,12 @@ void ULimenNumberPad::NumberPressed(ULimenStandardButton* Button)
 	Screen->SetText(FText::FromString(CurrentCode));
 }
 
-void ULimenNumberPad::ClearPressed(ULimenStandardButton* Button)
+void ULimenNumberPad::ClearPressed(ULimenButton* Button)
 {
 	ClearScreen();
 }
 
-void ULimenNumberPad::SubmitPressed(ULimenStandardButton* Button)
+void ULimenNumberPad::SubmitPressed(ULimenButton* Button)
 {
 	OnCodeSubmitted.Broadcast(Screen->GetText().ToString() == Solution);
 }

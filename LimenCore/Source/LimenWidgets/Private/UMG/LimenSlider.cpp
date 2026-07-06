@@ -1,7 +1,7 @@
 ﻿// Copyright © 2024 FaceSoftware. All rights reserved.
 
 
-#include "LimenSlider.h"
+#include "UMG/LimenSlider.h"
 
 #include "TimerManager.h"
 #include "Components/HorizontalBox.h"
@@ -19,17 +19,18 @@
 
 
 ULimenSlider::ULimenSlider() : Super(),
-							   SliderInputMethod(ELimenSliderInputMethod::MousePosition),
-							   InitialSliderValue(0.f), DecimalDigits(1), SliderMinValue(0), SliderMaxValue(1),
-							   SliderPadding(FMargin(4.f)), SliderDisplayMethod(ELimenSliderDisplay::Value),
-							   DisplayBoxWidth(100.f),
-							   bUserCanEditValue(false), DisplayHorizontalAlignment(HAlign_Center),
+							   bCanReceiveFocus(false),
+							   SliderInputMethod(ELimenSliderInputMethod::MousePosition), InitialSliderValue(0.f), DecimalDigits(1), SliderMinValue(0),
+							   SliderMaxValue(1), SliderPadding(FMargin(4.f)),
+							   SliderDisplayMethod(ELimenSliderDisplay::Value),
+							   DisplayBoxWidth(100.f), bUserCanEditValue(false),
+							   DisplayHorizontalAlignment(HAlign_Center),
 							   DisplayVerticalAlignment(VAlign_Center),
 							   TextColor(FColor::White),
 							   InvalidTextColor(FColor::Yellow),
-							   NumberTextJustification(ETextJustify::Type::Center),
-							   CurrentSliderValue(InitialSliderValue), bIsDragging(false), bIsHovering(false),
-							   LastMousePosition(), PreviousMouseCursor(),
+							   NumberTextJustification(ETextJustify::Type::Center), CurrentSliderValue(InitialSliderValue), bIsDragging(false),
+							   bIsHovering(false), LastMousePosition(),
+							   PreviousMouseCursor(),
 							   bShouldRevertCursorIcon(false),
 							   bBroadcastValueSetDelegate(false),
 							   LastInputType(ELimenSliderInput::Undefined),
@@ -175,6 +176,11 @@ bool ULimenSlider::UserCanEditValue() const
 	return bUserCanEditValue;
 }
 
+float ULimenSlider::GetStepSize() const
+{
+	return FMath::Pow(10.0f, -static_cast<float>(DecimalDigits));
+}
+
 TSharedRef<SWidget> ULimenSlider::RebuildWidget()
 {
 	// return Super::RebuildWidget();
@@ -187,7 +193,10 @@ TSharedRef<SWidget> ULimenSlider::RebuildWidget()
 			.OnMouseButtonUp(BIND_UOBJECT_DELEGATE(FPointerEventHandler, OnReleased))
 			.OnMouseMove(BIND_UOBJECT_DELEGATE(FPointerEventHandler, OnMoved))
 			.OnMouseHover(BIND_UOBJECT_DELEGATE(FNoReplyPointerEventHandler, OnHover))
-			.OnMouseUnHover(BIND_UOBJECT_DELEGATE(FSimpleNoReplyPointerEventHandler, OnUnHover));
+			.OnMouseUnHover(BIND_UOBJECT_DELEGATE(FSimpleNoReplyPointerEventHandler, OnUnHover))
+			.OnKeyDown(BIND_UOBJECT_DELEGATE(SMouseDetector::FKeyDownEventHandler, OnKeyDown))
+			.bIsFocusable(bCanReceiveFocus);
+		
 		EditorOrSpacer = InputDetector.ToSharedRef();
 	}
 	
@@ -393,6 +402,31 @@ FReply ULimenSlider::OnMoved(const FGeometry& InGeometry, const FPointerEvent& E
 		return FReply::Handled();
 	}
 
+	return FReply::Unhandled();
+}
+
+FReply ULimenSlider::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
+{
+	const FKey Key = InKeyEvent.GetKey();
+    
+    // Check if the key is a horizontal navigation input
+    if (Key == EKeys::Gamepad_DPad_Left || Key == EKeys::Left || 
+        Key == EKeys::Gamepad_DPad_Right || Key == EKeys::Right)
+    {
+        float Step = GetStepSize();
+        
+        // Directional logic
+        if (Key == EKeys::Gamepad_DPad_Left || Key == EKeys::Left)
+        {
+            Step *= -1.0f;
+        }
+
+        const float NewValue = FMath::Clamp(CurrentSliderValue + Step, SliderMinValue, SliderMaxValue);
+        SetValueInternal(ELimenSliderInput::Code, NewValue, true);
+        
+        return FReply::Handled();
+    }
+	
 	return FReply::Unhandled();
 }
 

@@ -4,11 +4,11 @@
 
 #include "CoreMinimal.h"
 #include "Components/Widget.h"
-#include "UMG/Buttons/LimenStandardButton.h"
+#include "UMG/Buttons/LimenButton.h"
 #include "LimenNumberPad.generated.h"
 
 
-class ULimenStandardButton;
+class ULimenButton;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FLimenNumberPadCodeSubmited, bool, bIsCodeCorrect);
 
@@ -50,16 +50,16 @@ protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 
 	UFUNCTION()
-	virtual void NumberPressed(ULimenStandardButton* Button);
+	virtual void NumberPressed(ULimenButton* Button);
 	UFUNCTION()
-	virtual void ClearPressed(ULimenStandardButton* Button);
+	virtual void ClearPressed(ULimenButton* Button);
 	UFUNCTION()
-	virtual void SubmitPressed(ULimenStandardButton* Button);
+	virtual void SubmitPressed(ULimenButton* Button);
 
 private:
 	TSharedPtr<STextBlock> Screen;
 
-	TArray<TStrongObjectPtr<ULimenStandardButton>> NumberButtons;
-	TStrongObjectPtr<ULimenStandardButton> SubmitButton;
-	TStrongObjectPtr<ULimenStandardButton> ClearButton;
+	TArray<TStrongObjectPtr<ULimenButton>> NumberButtons;
+	TStrongObjectPtr<ULimenButton> SubmitButton;
+	TStrongObjectPtr<ULimenButton> ClearButton;
 };

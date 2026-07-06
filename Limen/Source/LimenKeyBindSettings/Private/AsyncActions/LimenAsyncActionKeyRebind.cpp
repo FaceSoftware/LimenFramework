@@ -194,3 +194,6 @@ void ALimenInputListener::KeyPressed(FKey PressedKey)
 		OnKeyPressed.Execute(PressedKey);
 	}
 }
+
+
+#undef LOCTEXT_NAMESPACE

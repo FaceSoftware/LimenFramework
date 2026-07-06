@@ -91,8 +91,12 @@ public:
 	void SetUserCanEditValue(bool bCanEdit);
 	UFUNCTION(BlueprintCallable)
 	bool UserCanEditValue() const;
+	UFUNCTION(BlueprintCallable)
+	virtual float GetStepSize() const;
 
 protected:
+	UPROPERTY(EditAnywhere)
+	bool bCanReceiveFocus;
 	UPROPERTY(EditAnywhere)
 	ELimenSliderInputMethod SliderInputMethod;
 	UPROPERTY(EditAnywhere)
@@ -154,12 +158,13 @@ protected:
 	FMargin NumberTextMargin;
 	
 	virtual TSharedRef<SWidget> RebuildWidget() override;
-
+	
 	virtual void OnHover(const FGeometry& InGeometry, const FPointerEvent& Event);
 	virtual void OnUnHover(const FPointerEvent& Event);
 	virtual FReply OnPressed(const FGeometry& InGeometry, const FPointerEvent& Event);
 	virtual FReply OnReleased(const FGeometry& InGeometry, const FPointerEvent& Event);
 	virtual FReply OnMoved(const FGeometry& InGeometry, const FPointerEvent& Event);
+	virtual FReply OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent);
 
 	virtual void TextValueChanged(const FText& InText);
 	virtual void TextValueCommited(const FText& InText, const ETextCommit::Type CommitType);

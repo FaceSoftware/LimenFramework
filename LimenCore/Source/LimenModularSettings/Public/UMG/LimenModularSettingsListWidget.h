@@ -19,6 +19,11 @@ class ULimenSelectionSetting;
 class ULimenModularSettingsSubsystem;
 
 
+/**
+ * @brief Abstract base class for widgets that represent and interact with ULimenSetting instances.
+ * This class manages the lifecycle of binding to a specific setting and provides hooks
+ * for responding to various setting events such as updates, applications, and state changes.
+ */
 UCLASS(Abstract, Blueprintable)
 class LIMENMODULARSETTINGS_API ULimenSettingWidget : public ULimenWidget
 {
@@ -35,6 +40,19 @@ public:
 	}
 
 protected:
+	/**
+	 * @brief The class type of the setting this widget manages. 
+	 * @warning This is optional! Required only if not using ULimenSettingsListWidget for automatic binding.
+	 */
+	UPROPERTY(EditAnywhere, Category="Setting Widget")
+	TSubclassOf<ULimenSetting> BoundSettingClass;
+	/**
+	 * @brief The subsystem class where the setting resides.
+	 * @warning This is optional! Required only if not using ULimenSettingsListWidget for automatic binding.
+	 */
+	UPROPERTY(EditAnywhere, Category="Setting Widget")
+	TSubclassOf<ULimenModularSettingsSubsystem> BoundSettingSubsystem;
+	
 	virtual void NativeConstruct() override;
 	
 	virtual void SettingBound(const ULimenSetting* Setting) { }
@@ -45,8 +63,19 @@ protected:
 	
 private:
 	TWeakObjectPtr<ULimenSetting> SettingPtr;
+	FDelegateHandle SettingUpdatedDelegateHandle;
+	FDelegateHandle SettingAppliedDelegateHandle;
+	FDelegateHandle SettingEditableStateChangedDelegateHandle;
+	FDelegateHandle SettingPossibleValuesUpdatedDelegateHandle;
 };
 
+
+/**
+ * @brief A specialized widget for managing ULimenValueSetting instances.
+ * This class extends ULimenSettingWidget to specifically handle settings that contain
+ * discrete or continuous values, providing a type-safe interface for accessing
+ * the underlying value setting.
+ */
 UCLASS(Blueprintable)
 class LIMENMODULARSETTINGS_API ULimenValueSettingWidget : public ULimenSettingWidget
 {
@@ -65,6 +94,12 @@ private:
 };
 
 
+/**
+ * @brief A specialized widget for interacting with ULimenSelectionSetting instances.
+ * This class provides functionality specifically tailored for settings that involve
+ * choosing from a set of predefined values, facilitating the binding and access
+ * of selection-based data.
+ */
 UCLASS(Blueprintable)
 class LIMENMODULARSETTINGS_API ULimenSelectionSettingWidget : public ULimenSettingWidget
 {
@@ -82,6 +117,11 @@ private:
 };
 
 
+/**
+ * @brief A widget that dynamically generates a list of setting widgets based on a specified modular settings subsystem.
+ * This widget automates the creation and binding of setting-specific widgets by looking up a mapping of setting types to widget classes,
+ * providing a structured way to display various configuration options in a single UI list.
+ */
 UCLASS(Blueprintable, BlueprintType)
 class LIMENMODULARSETTINGS_API ULimenSettingsListWidget : public UWidget
 {
@@ -113,7 +153,7 @@ protected:
 	FMargin CategoryTextMargin;
 
 	virtual TSharedRef<SWidget> RebuildWidget() override;
-
+	
 	virtual bool AreParamsValid() const;
 	virtual void ResolveSubsystem();
 

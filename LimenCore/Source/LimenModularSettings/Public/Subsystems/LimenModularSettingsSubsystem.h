@@ -14,9 +14,7 @@ class ULimenModularSettingsSubsystemDeveloperSettings;
 class ULimenSettingsSaveData;
 
 /**
- * Base class for settings subsystems. A settings subsystem is essentially a manager for a specific set of settings.
- * It handles things like saving them, their lifetime, and it should act as a wrapper for the settings.
- * It should not contain any specific information regarding a setting. 
+ * @brief Subsystem responsible for managing, retrieving, and resetting modular configuration settings for local players.
  */
 UCLASS(Abstract, BlueprintType)
 class LIMENMODULARSETTINGS_API ULimenModularSettingsSubsystem : public ULimenLocalPlayerStorageSubsystem
@@ -47,6 +45,13 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings", meta=(DeterminesOutputType=Class))
 	ULimenSetting* GetSetting(const TSubclassOf<ULimenSetting> Class) const;
+	
+	template<typename T = ULimenSetting>
+	T* GetSetting()
+	{
+		static_assert(TIsDerivedFrom<T, ULimenSetting>::Value);
+		return Cast<T>(GetSetting(T::StaticClass()));
+	}
 	
 	template<typename T = APlayerController>
 	T* GetCurrentPlayerController() const

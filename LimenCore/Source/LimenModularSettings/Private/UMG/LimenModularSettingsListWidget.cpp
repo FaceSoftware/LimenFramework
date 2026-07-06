@@ -21,15 +21,23 @@ ULimenSettingWidget::ULimenSettingWidget(const FObjectInitializer& ObjectInitial
 
 void ULimenSettingWidget::BindSetting(ULimenSetting* InSetting)
 {
-	if (!InSetting) return;
-
-	check(!SettingPtr.IsValid())
+	if (SettingPtr.IsValid())
+	{
+		SettingPtr->GetOnSettingUpdated().Remove(SettingUpdatedDelegateHandle);
+		SettingPtr->GetOnSettingApplied().Remove(SettingAppliedDelegateHandle);
+		SettingPtr->GetOnSettingEditableStateChanged().Remove(SettingEditableStateChangedDelegateHandle);
+		SettingPtr->GetOnSettingPossibleValuesUpdated().Remove(SettingPossibleValuesUpdatedDelegateHandle);
+	}
 	
 	SettingPtr = InSetting;
-	SettingPtr->GetOnSettingUpdated().AddUObject(this, &ThisClass::SettingUpdated);
-	SettingPtr->GetOnSettingApplied().AddUObject(this, &ThisClass::SettingApplied);
-	SettingPtr->GetOnSettingEditableStateChanged().AddUObject(this, &ThisClass::SettingEditableStateChanged);
-	SettingPtr->GetOnSettingPossibleValuesUpdated().AddUObject(this, &ThisClass::SettingPossibleValuesUpdated);
+	
+	if (SettingPtr.IsValid())
+	{
+		SettingUpdatedDelegateHandle = SettingPtr->GetOnSettingUpdated().AddUObject(this, &ThisClass::SettingUpdated);
+		SettingAppliedDelegateHandle = SettingPtr->GetOnSettingApplied().AddUObject(this, &ThisClass::SettingApplied);
+		SettingEditableStateChangedDelegateHandle = SettingPtr->GetOnSettingEditableStateChanged().AddUObject(this, &ThisClass::SettingEditableStateChanged);
+		SettingPossibleValuesUpdatedDelegateHandle = SettingPtr->GetOnSettingPossibleValuesUpdated().AddUObject(this, &ThisClass::SettingPossibleValuesUpdated);
+	}
 	
 	if (IsConstructed()) { SettingBound(SettingPtr.Get()); }
 }
@@ -37,7 +45,21 @@ void ULimenSettingWidget::BindSetting(ULimenSetting* InSetting)
 void ULimenSettingWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
-	if (SettingPtr.IsValid()) { SettingBound(SettingPtr.Get()); }
+	
+	if (BoundSettingSubsystem && BoundSettingClass && !SettingPtr.IsValid())
+	{
+		if (const ULocalPlayer* LocalPlayer = GetPlayerContext().GetLocalPlayer())
+		if (ULocalPlayerSubsystem* Subsystem = LocalPlayer->GetSubsystemBase(BoundSettingSubsystem))
+		{
+			const auto* ModularSettingsSubsystem = CastChecked<ULimenModularSettingsSubsystem>(Subsystem);
+			SettingPtr = ModularSettingsSubsystem->GetSetting(BoundSettingClass);
+		}
+	}
+	
+	if (LIKELY(SettingPtr.IsValid()))
+	{
+		SettingBound(SettingPtr.Get());
+	}
 }
 
 void ULimenValueSettingWidget::BindSetting(ULimenSetting* InSetting)
@@ -70,7 +92,7 @@ TSharedRef<SWidget> ULimenSettingsListWidget::RebuildWidget()
 		.Orientation(Orient_Vertical);
 
 	if (!AreParamsValid()) return SettingsContainer;
-
+	
 	for (const auto& Category : Subsystem->GetCategoriesInAlphabeticalOrder())
 	{
 		const TSharedRef<SVerticalBox> CategoryContainer = SNew(SVerticalBox)
@@ -89,17 +111,8 @@ TSharedRef<SWidget> ULimenSettingsListWidget::RebuildWidget()
 		{
 			TSubclassOf<ULimenSettingWidget> WidgetClass = GetSettingWidget(Setting);
 			if (!WidgetClass) continue;
-
-			auto* TempWidget = NewObject<ULimenSettingWidget>(this, WidgetClass);
-
-			// Since this does not have a widget tree,
-			// we have to manually initialize the user widget
-			// if (ULocalPlayer* LocalPlayer = GetWorld()->GetFirstLocalPlayerFromController())
-			// {
-			// 	TempWidget->SetPlayerContext(FLocalPlayerContext(LocalPlayer, GetWorld()));
-			// }
-			// TempWidget->Initialize();
-
+			
+			auto* TempWidget = CreateWidget<ULimenSettingWidget>(Subsystem->GetCurrentPlayerController(), WidgetClass);
 			TempWidget->BindSetting(Setting);
 
 			CategoryContainer->AddSlot()
