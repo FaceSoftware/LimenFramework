@@ -37,6 +37,9 @@ void SLimenButton::Construct(const FArguments& InArgs)
 	EffectDurationSeconds = InArgs._EffectDurationSeconds.Get();
 	ToggleParameter = InArgs._ToggleParameter.Get();
 	
+	
+	TSharedRef HorizontalBox = SNew(SHorizontalBox);
+	
 	TextBlock = SNew(STextBlock)
 		.Visibility(EVisibility::HitTestInvisible)
 		.Text(InArgs._Text)
@@ -45,7 +48,7 @@ void SLimenButton::Construct(const FArguments& InArgs)
 		.Justification(InArgs._TextJustification)
 		.Visibility(EVisibility::HitTestInvisible);
 	
-	TSharedPtr<SWidget> TextBlockRoot = TextBlock;
+	TSharedPtr<SWidget> TextBlockRoot = HorizontalBox;
 	if (InArgs._bUseIcon.Get())
 	{
 		Icon = SNew(SImage)
@@ -53,16 +56,16 @@ void SLimenButton::Construct(const FArguments& InArgs)
 			.Image(InArgs._IconBrush)
 			.Visibility(bOnlyShowIconOnHoverOrSelected ? EVisibility::Hidden : EVisibility::Visible);
 		
-		TSharedRef HorizontalBox = SNew(SHorizontalBox)
-			+SHorizontalBox::Slot()
+		HorizontalBox->AddSlot()
 			.HAlign(HAlign_Left)
 			.VAlign(VAlign_Center)
 			.SizeParam(FAuto())
 			.Padding(InArgs._IconMargin)
 			[
 				Icon.ToSharedRef()
-			]
-			+SHorizontalBox::Slot()
+			];
+		
+		HorizontalBox->AddSlot()
 			.HAlign(InArgs._TextHorizontalAlignment.Get())
 			.VAlign(InArgs._TextVerticalAlignment.Get())
 			.SizeParam(FStretch())
@@ -70,6 +73,17 @@ void SLimenButton::Construct(const FArguments& InArgs)
 			[
 				TextBlock.ToSharedRef()
 			];
+	}
+	else
+	{
+		HorizontalBox->AddSlot()
+		.HAlign(InArgs._TextHorizontalAlignment.Get())
+		.VAlign(InArgs._TextVerticalAlignment.Get())
+		.SizeParam(FStretch())
+		.Padding(InArgs._TextMargin)
+		[
+			TextBlock.ToSharedRef()
+		];
 		
 		TextBlockRoot = HorizontalBox;
 	}
@@ -116,12 +130,6 @@ void SLimenButton::Construct(const FArguments& InArgs)
 		.VAlign(InArgs._TextVerticalAlignment.Get())
 		[
 			TextBlockRoot.ToSharedRef()
-		]
-		+SOverlay::Slot()
-		.HAlign(HAlign_Fill)
-		.VAlign(VAlign_Fill)
-		[
-			Retainer.ToSharedRef()
 		];
 	
 	ChildSlot

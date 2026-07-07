@@ -5,6 +5,7 @@
 
 #include "BlueprintLibraries/LimenCoreStatics.h"
 #include "Components/Interactable/LimenInteractableComponent.h"
+#include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "LogMacros/LimenInteractionLogMacros.h"
 #include "LogMacros/LimenLogMacros.h"
@@ -303,7 +304,7 @@ void ULimenInteractionComponent::InteractInternal()
 		
 		if (CurrentInteractable->UsedAsProxyInteractable())
 		{
-			// 1. Save the exact internal name of the current interactable component
+			// Save the exact internal name of the current interactable component
 			const FName TargetComponentName = CurrentInteractable->GetFName();
           
 			FActorSpawnParameters Params;
@@ -313,7 +314,7 @@ void ULimenInteractionComponent::InteractInternal()
 			ComponentOwner->SetActorHiddenInGame(true);
 			ComponentOwner->SetActorEnableCollision(false);
 
-			// 2. Find the component on the new actor that matches that name
+			// Find the component on the new actor that matches that name
 			ULimenInteractableComponent* NewInteractable = nullptr;
 			
 			for (ULimenInteractableComponent* Comp : TInlineComponentArray<ULimenInteractableComponent*>(ActualItem))

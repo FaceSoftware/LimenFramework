@@ -61,6 +61,8 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Button")
 	FButtonStyle ButtonStyle;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Button")
+	FButtonStyle ButtonSelectedStyle;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Button")
 	bool bIsFocusable;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Button")
 	FName ButtonId;
@@ -89,24 +91,17 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Button|Text")
 	TEnumAsByte<ETextJustify::Type> TextJustification;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Button|SFX")
-	TObjectPtr<USoundBase> HoverSound;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Button|SFX")
-	TObjectPtr<USoundBase> UnhoverSound;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Button|SFX")
-	TObjectPtr<USoundBase> ClickSound;
-	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Button|VFX")
 	bool bUseEffectOnHover;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Button|VFX")
 	bool bUseEffectOnClick;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Button|VFX")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Button|VFX", meta=(EditCondition="bUseEffectOnHover || bUseEffectOnClick"))
 	FName TextureParameter;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Button|VFX")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Button|VFX", meta=(EditCondition="bUseEffectOnHover || bUseEffectOnClick"))
 	FName ToggleParameter;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Button|VFX")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Button|VFX", meta=(EditCondition="bUseEffectOnHover || bUseEffectOnClick"))
 	TWeakObjectPtr<UMaterialInterface> EffectMaterial;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Button|VFX")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Button|VFX", meta=(EditCondition="bUseEffectOnHover || bUseEffectOnClick"))
 	float EffectDurationSeconds;
 	
 	virtual TSharedRef<SWidget> RebuildWidget() override;

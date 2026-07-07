@@ -4,47 +4,42 @@
 
 #include "CoreMinimal.h"
 #include "Components/Widget.h"
-#include "Framework/Text/TextLayout.h"
+#include "Slate/SLimenSlider.h"
 #include "LimenSlider.generated.h"
 
 
-class SEditableText;
-class SMouseDetector;
-class SPanel;
-class STextBlock;
-class SImage;
-class SButton;
-
+namespace ETextJustify
+{
+	enum Type : int;
+}
 
 UENUM(BlueprintType)
 enum class ELimenSliderInput : uint8
 {
-	Undefined = 0,
-	Code = 0,
-	Typed,
-	MouseDrag,
+	Undefined = static_cast<uint8>(SLimenSlider::ELimenSliderInput::Undefined),
+	Code = static_cast<uint8>(SLimenSlider::ELimenSliderInput::Code),
+	Typed = static_cast<uint8>(SLimenSlider::ELimenSliderInput::Typed),
+	MouseDrag = static_cast<uint8>(SLimenSlider::ELimenSliderInput::MouseDrag),
 };
 
 UENUM(BlueprintType)
 enum class ELimenSliderInputMethod : uint8
 {
-	Drag,
-	MousePosition,
+	Drag = static_cast<uint8>(SLimenSlider::ELimenSliderInputMethod::Drag),
+	MousePosition = static_cast<uint8>(SLimenSlider::ELimenSliderInputMethod::MousePosition),
 };
 
 UENUM(BlueprintType)
 enum class ELimenSliderDisplay : uint8
 {
-	None,
-	Value,
-	CustomImage,
+	None = static_cast<uint8>(SLimenSlider::ELimenSliderDisplay::None),
+	Value = static_cast<uint8>(SLimenSlider::ELimenSliderDisplay::Value),
+	CustomImage = static_cast<uint8>(SLimenSlider::ELimenSliderDisplay::CustomImage),
 };
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FLimenSliderEvent, ELimenSliderInput, InputType, float, NewValue);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FLimenSliderBlinkEvent, const bool, bBlink);
 
 USTRUCT(BlueprintType)
-struct FValueColor
+struct LIMENWIDGETS_API FValueColor
 {
 	GENERATED_BODY()
 
@@ -52,7 +47,47 @@ struct FValueColor
 	FSlateColor Color;
 	UPROPERTY(EditAnywhere)
 	FFloatRange ValueRange;
+	
+	FValueColor() = default;
+	explicit FValueColor(const SLimenSlider::FValueColor& RawStruct)
+	{
+		Color = RawStruct.Color;
+		ValueRange = RawStruct.ValueRange;
+	}
+	
+	FValueColor& operator=(const SLimenSlider::FValueColor& RawStruct)
+	{
+		Color = RawStruct.Color;
+		ValueRange = RawStruct.ValueRange;
+		return *this;
+	}
+	
+	static TArray<FValueColor> ConvertArray(const TArray<SLimenSlider::FValueColor>& List)
+	{
+		TArray<FValueColor> Out;
+		Out.Reserve(List.Num());
+		for (const auto& RawColor : List)
+		{
+			Out.Push(FValueColor(RawColor));
+		}
+		return Out;
+	}
+	
+	static TArray<SLimenSlider::FValueColor> ConvertArrayToRaw(const TArray<FValueColor>& List)
+	{
+		TArray<SLimenSlider::FValueColor> Out;
+		Out.Reserve(List.Num());
+		for (const auto& RawColor : List)
+		{
+			SLimenSlider::FValueColor Element;
+			Element.Color = RawColor.Color;
+			Element.ValueRange = RawColor.ValueRange;
+			Out.Push(Element);
+		}
+		return Out;
+	}
 };
+
 
 /**
  * 
@@ -63,6 +98,9 @@ class LIMENWIDGETS_API ULimenSlider : public UWidget
 	GENERATED_BODY()
 
 public:
+	DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FLimenSliderEvent, ELimenSliderInput, InputType, float, NewValue);
+	DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FLimenSliderBlinkEvent, const bool, bBlink);
+	
 	UPROPERTY(BlueprintAssignable)
 	FLimenSliderEvent OnNewValueSet;
 	UPROPERTY(BlueprintAssignable)
@@ -95,51 +133,58 @@ public:
 	virtual float GetStepSize() const;
 
 protected:
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, Category="Input")
 	bool bCanReceiveFocus;
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, Category="Input")
 	ELimenSliderInputMethod SliderInputMethod;
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, Category="Input")
 	float InitialSliderValue;
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, Category="Input")
 	int32 DecimalDigits;
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, Category="Input")
 	float SliderMinValue;
-	UPROPERTY(EditAnywhere)
+	UPROPERTY(EditAnywhere, Category="Input")
 	float SliderMaxValue;
+	UPROPERTY(EditAnywhere, Category="Input")
+	bool bUserCanEditValue;
+	UPROPERTY(EditAnywhere, Category="Input", meta=(ClampMin=0))
+	float SliderKeyInputTimerExponent;
+	UPROPERTY(EditAnywhere, Category="Input", meta=(ClampMin=0))
+	float StartingKeyInputInterval;
+	UPROPERTY(EditAnywhere, Category="Input", meta=(ClampMin=0))
+	float MinKeyInputInterval;
 	
-	UPROPERTY(EditAnywhere)
-	FSlateBrush BackgroundBrush;
-	UPROPERTY(EditAnywhere)
-	FSlateBrush SliderBackgroundBrush;
-	UPROPERTY(EditAnywhere)
-	FSlateBrush SliderBackgroundHoveredBrush;
-	UPROPERTY(EditAnywhere)
-	FSlateBrush SliderBackgroundPressedBrush;
-
-	UPROPERTY(EditAnywhere)
-	FSlateBrush BorderBrush;
-	UPROPERTY(EditAnywhere)
-	FMargin BorderPadding;
-	
-	UPROPERTY(EditAnywhere)
-	FSlateBrush SliderBrush;
-	UPROPERTY(EditAnywhere)
-	FMargin SliderPadding;
-
 	UPROPERTY(EditAnywhere, Category="Blinking")
 	FSlateColor BlinkColor;
 	UPROPERTY(EditAnywhere, Category="Blinking", meta=(ClampMin="0"))
 	float BlinkSpeed;
+	
+	UPROPERTY(EditAnywhere, Category="Display")
+	FSlateBrush BackgroundBrush;
+	UPROPERTY(EditAnywhere, Category="Display")
+	FSlateBrush SliderBackgroundBrush;
+	UPROPERTY(EditAnywhere, Category="Display")
+	FSlateBrush SliderBackgroundHoveredBrush;
+	UPROPERTY(EditAnywhere, Category="Display")
+	FSlateBrush SliderBackgroundPressedBrush;
 
+	UPROPERTY(EditAnywhere, Category="Display")
+	FSlateBrush BorderBrush;
+	UPROPERTY(EditAnywhere, Category="Display")
+	FMargin BorderPadding;
+	
+	UPROPERTY(EditAnywhere, Category="Display")
+	FSlateBrush SliderBrush;
+	UPROPERTY(EditAnywhere, Category="Display")
+	FMargin SliderPadding;
+	
 	UPROPERTY(EditAnywhere, Category="Display")
 	ELimenSliderDisplay SliderDisplayMethod;
 	UPROPERTY(EditAnywhere, Category="Display")
 	TArray<FValueColor> ValueColors;
 	UPROPERTY(EditAnywhere, Category="Display")
 	float DisplayBoxWidth;
-	UPROPERTY(EditAnywhere, Category="Display")
-	bool bUserCanEditValue;
+	
 	UPROPERTY(EditAnywhere, Category="Display")
 	TEnumAsByte<EHorizontalAlignment> DisplayHorizontalAlignment;
 	UPROPERTY(EditAnywhere, Category="Display")
@@ -159,51 +204,9 @@ protected:
 	
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 	
-	virtual void OnHover(const FGeometry& InGeometry, const FPointerEvent& Event);
-	virtual void OnUnHover(const FPointerEvent& Event);
-	virtual FReply OnPressed(const FGeometry& InGeometry, const FPointerEvent& Event);
-	virtual FReply OnReleased(const FGeometry& InGeometry, const FPointerEvent& Event);
-	virtual FReply OnMoved(const FGeometry& InGeometry, const FPointerEvent& Event);
-	virtual FReply OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent);
-
-	virtual void TextValueChanged(const FText& InText);
-	virtual void TextValueCommited(const FText& InText, const ETextCommit::Type CommitType);
-
-	virtual void ValueChanged(ELimenSliderInput InputType, float NewValue);
+	virtual void NewValueSet(float Value, SLimenSlider::ELimenSliderInput Input);
+	virtual void BlinkStateChanged(bool bIsBlinking);
 
 private:
-	TSharedPtr<SMouseDetector> InputDetector;
-	TSharedPtr<SImage> SliderImage;
-	TSharedPtr<SImage> SliderBackground;
-	TSharedPtr<SPanel> Root;
-
-	float CurrentSliderValue;
-	bool bIsDragging;
-	bool bIsHovering;
-	FVector2D LastMousePosition;
-
-	EMouseCursor::Type PreviousMouseCursor;
-	bool bShouldRevertCursorIcon;
-
-	FDelegateHandle WorldTickDelegate;
-	bool bBroadcastValueSetDelegate;
-	ELimenSliderInput LastInputType;
-
-	TSharedPtr<SWidget> SliderDisplay;
-	TSharedPtr<SEditableText> SliderTextDisplay;
-	TSharedPtr<SImage> SliderImageDisplay;
-
-	bool bIsBlinking;
-	bool bIsBlinkColorActive;
-	FTimerHandle BlinkTimer;
-
-	bool ValidateTextInput(const FString& InputText) const;
-	FText GetValueAsText() const;
-	void UpdateSliderPositionWithDelta(const FGeometry& MyGeometry, const float DeltaX);
-	void UpdateSliderPositionWithCursorPosition(const FGeometry& MyGeometry, const float LocalMouseX);
-	void SetValueInternal(const ELimenSliderInput InputType, const float Value, const bool bShouldBroadcast);
-	void WorldTick(UWorld* WorldPtr, const ELevelTick LevelTick, const float DeltaTime);
-
-	void SetBlink();
-	void SetColorBasedOnValue(const float Value);
+	TSharedPtr<SLimenSlider> Slider;
 };

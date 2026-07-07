@@ -15,12 +15,16 @@ class LIMENINTERACTION_API ULimenProximityInteractionComponent : public ULimenIn
 	GENERATED_BODY()
 
 public:
-	const TArray<ULimenInteractableComponent*>& GetAllInteractablesInRange() const;
-	const TArray<AActor*>& GetAllInteractableActorsInRange() const;
+	TSet<ULimenInteractableComponent*> GetAllInteractablesInRange() const;
+	TSet<AActor*> GetAllInteractableActorsInRange() const;
 	
+	virtual void BeginDestroy() override;
 	virtual void RestartInteraction() override;
 
 protected:
+	UPROPERTY(EditDefaultsOnly, Category="Interaction Component")
+	bool bScanInteractionFromViewEnd;
+	
 	virtual void SetupInteraction() override;
 	virtual void UpdateInteraction(const float DeltaTime) override;
 
@@ -34,11 +38,8 @@ protected:
 	void CheckActorsInInsideRadius();
 	
 private:
-	UPROPERTY()
-	TObjectPtr<USphereComponent> InteractionSphere;
-	UPROPERTY()
-	TArray<ULimenInteractableComponent*> ComponentsInSphere;
-	UPROPERTY()
-	TArray<AActor*> ActorsInSphere;
+	TStrongObjectPtr<USphereComponent> InteractionSphere;
+	TSet<TWeakObjectPtr<ULimenInteractableComponent>> ComponentsInSphere;
+	TSet<TWeakObjectPtr<AActor>> ActorsInSphere;
 	
 };

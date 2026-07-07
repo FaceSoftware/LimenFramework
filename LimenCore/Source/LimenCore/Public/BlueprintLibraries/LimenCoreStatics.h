@@ -84,7 +84,7 @@ public:
 	static void LimenLog(const UObject* Caller, const FString LogText, const ELogType Verbosity = ELogType::Log, const bool bPrintToScreen = true, FName Key = NAME_None);
 
 	UFUNCTION(BlueprintCallable, Category="Limen|Debug", meta=(WorldContext=Caller))
-	static void StaticLimenLog(const FString FunctionName, const FString LogText, const ELogType Verbosity = ELogType::Log, const bool bPrintToScreen = true);
+	static void StaticLimenLog(const FString FunctionName, const FString LogText, const ELogType Verbosity = ELogType::Log, const bool bPrintToScreen = true, FName Key = NAME_None);
 
 	UFUNCTION(BlueprintCallable, Category="Limen|Debug", meta=(ExpandBoolAsExecs="bIsEditorGame"))
 	static void IsGamePlayingInEditor(bool& bIsEditorGame);
@@ -139,6 +139,11 @@ static void LimenLog(const UObject* Caller, const FString& LogText, const ELogTy
 					 const bool bPrintToScreen = true, const FName& Key = NAME_None)
 {
 	ULimenCoreStatics::LimenLog(Caller, LogText, Verbosity, bPrintToScreen, Key);
+}
+static void LimenLog(const FString& CallerString, const FString& LogText, const ELogType Verbosity = ELogType::Log,
+					 const bool bPrintToScreen = true, const FName& Key = NAME_None)
+{
+	ULimenCoreStatics::StaticLimenLog(CallerString, LogText, Verbosity, bPrintToScreen, Key);
 }
 
 

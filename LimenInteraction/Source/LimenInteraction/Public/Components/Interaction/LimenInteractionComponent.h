@@ -4,6 +4,8 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "GameFramework/Controller.h"
+#include "GameFramework/Pawn.h"
 #include "LimenInteractionComponent.generated.h"
 
 
@@ -182,7 +184,7 @@ protected:
 	 * This can include features such as displaying interaction ranges, visibility checks, and other
 	 * diagnostics specific to the interaction system under the "Limen" category.
 	 */
-	UPROPERTY(EditAnywhere, Category="Limen")
+	UPROPERTY(EditAnywhere, Category="Interaction Component")
 	bool bDebugMode;
 
 #endif
@@ -194,7 +196,7 @@ protected:
 	 * can detect and interact with interactable objects.
 	 * It allows customization for different gameplay interaction scenarios, ensuring appropriate proximity thresholds.
 	 */
-	UPROPERTY(EditAnywhere, Category="Limen", meta=(ClampMin=0))
+	UPROPERTY(EditAnywhere, Category="Interaction Component", meta=(ClampMin=0))
 	float InteractionRange;
 
 	/**

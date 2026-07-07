@@ -4,12 +4,13 @@
 #include "Settings/LimenValueSetting.h"
 
 #include "BlueprintLibraries/LimenCoreStatics.h"
+#include "BlueprintLibraries/LimenMath.h"
 
 
 ULimenValueSetting::ULimenValueSetting() : DefaultSettingValue(0.f),
-										   DecimalsDisplayed(0),
-										   CurrentSettingValue(0.f),
-										   MinValuePerChange(1.f)
+                                           DecimalsDisplayed(0),
+                                           CurrentSettingValue(0.f),
+                                           MinValuePerChange(1.f)
 {
 }
 
@@ -45,13 +46,13 @@ bool ULimenValueSetting::IsValueValid(const float& Test)
 
 bool ULimenValueSetting::SetNewValue(const float& NewValue)
 {
-	const float Multiplier = FMath::Pow(10.0f, DecimalsDisplayed);
-	const float RelevantNumbers = FMath::FloorToFloat(NewValue * Multiplier);
-	const float SanitizedSelection = RelevantNumbers / Multiplier;
+	const float SanitizedSelection = FLimenMath::RoundToNearestDecimal(NewValue, DecimalsDisplayed);
 	
 	if (!CanEdit() || !IsValueValid(SanitizedSelection))
 	{
-		ULimenCoreStatics::LimenLog(this, FString::Printf(TEXT("Error setting '%s' to '%f'"), *GetDisplayName().ToString(), SanitizedSelection), ELogType::Error);
+		ULimenCoreStatics::LimenLog(
+			this, FString::Printf(TEXT("Error setting '%s' to '%f'"), *GetDisplayName().ToString(), SanitizedSelection),
+			ELogType::Error);
 		return false;
 	}
  	

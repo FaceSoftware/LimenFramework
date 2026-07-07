@@ -15,20 +15,7 @@ void ULimenTabMenu::ReleaseSlateResources(const bool bReleaseChildren)
 	
 	TabSwitcher.Reset();
 	ButtonsContainer.Reset();
-
-	for (auto& InstanceData : TabInstanceData)
-	{
-		if (InstanceData.TabButtonInstance.IsValid())
-		{
-			InstanceData.TabButtonInstance->ReleaseSlateResources(bReleaseChildren);
-			InstanceData.TabButtonInstance.Reset();
-		}
-		if (InstanceData.TabInstance.IsValid())
-		{
-			InstanceData.TabInstance->ReleaseSlateResources(bReleaseChildren);
-			InstanceData.TabInstance.Reset();
-		}
-	}
+	TabInstanceData.Reset();
 }
 
 void ULimenTabMenu::BeginDestroy()
@@ -130,7 +117,7 @@ void ULimenTabMenu::ButtonUnselected(ULimenButton* Button)
 UWidget* ULimenTabMenu::AddTab_Internal(const FTabData& TabData)
 {
 	if (!TabData.TabButtonClass) { return nullptr; }
-
+	
 	auto* TempButton = NewObject<ULimenButton>(this, TabData.TabButtonClass.Get());
 	TempButton->SetClipping(EWidgetClipping::ClipToBounds);
 	TempButton->SetButtonText(TabData.TabTitle);
@@ -173,9 +160,11 @@ bool ULimenTabMenu::SetActiveTab_Internal(const int32 Index)
 	ActiveTabWidget = TabInstanceData[Index].TabInstance->TakeWidget();	
 	TabSwitcher->SetActiveWidget(ActiveTabWidget.Pin().ToSharedRef()); 
 
-	for (int i = 0; i < TabInstanceData.Num(); ++i)
+	for (TArray<FTabInstanceData>::SizeType i = 0; i < TabInstanceData.Num(); ++i)
 	{
 		TabInstanceData[i].TabButtonInstance->SetButtonSelectedState(i == Index);
+		TabInstanceData[i].TabButtonInstance->SetNavigationRuleExplicit(
+			EUINavigation::Down, TabInstanceData[Index].TabInstance.Get());
 	}
 
 	return true;
@@ -191,6 +180,28 @@ void ULimenTabMenu::SetFirstActiveTab_Internal()
 
 void ULimenTabMenu::SetupTabNavigation()
 {
+	if (TabInstanceData.IsEmpty()) { return; }
+	
+	auto* FirstTabButton = TabInstanceData[0].TabButtonInstance.Get();
+	auto* LastTabButton = TabInstanceData.Last().TabButtonInstance.Get();
+	
+	FirstTabButton->SetNavigationRuleExplicit(EUINavigation::Left, LastTabButton);
+	LastTabButton->SetNavigationRuleExplicit(EUINavigation::Right, FirstTabButton);
+	
+	ULimenButton* Previous = nullptr;
+	for (auto& [TabButton, Tab, Id] : TabInstanceData)
+	{
+		TabButton->SetNavigationRuleBase(EUINavigation::Up, EUINavigationRule::Stop);
+		
+		if (Previous)
+		{
+			TabButton->SetNavigationRuleExplicit(EUINavigation::Left, Previous);
+			Previous->SetNavigationRuleExplicit(EUINavigation::Right, TabButton.Get());
+		}
+		
+		Previous = TabButton.Get();
+	}
+	
 	ULimenButton* PreviousButton = nullptr;
 	for (const FTabInstanceData& TabData : TabInstanceData)
 	{
@@ -204,10 +215,10 @@ void ULimenTabMenu::SetupTabNavigation()
 		}
 		
 		ButtonPtr->SetNavigationRuleExplicit(EUINavigation::Left, PreviousButton);
-		ButtonPtr->SetNavigationRuleExplicit(EUINavigation::Right, nullptr);
-		ButtonPtr->SetNavigationRuleExplicit(EUINavigation::Up, nullptr);
+		ButtonPtr->SetNavigationRuleBase(EUINavigation::Right, EUINavigationRule::Stop);
+		ButtonPtr->SetNavigationRuleBase(EUINavigation::Up, EUINavigationRule::Stop);
 		ButtonPtr->SetNavigationRuleExplicit(EUINavigation::Down, TabPtr);
-		ButtonPtr->SetNavigationRuleExplicit(EUINavigation::Next, nullptr);
+		ButtonPtr->SetNavigationRuleBase(EUINavigation::Next, EUINavigationRule::Stop);
 		ButtonPtr->SetNavigationRuleExplicit(EUINavigation::Previous, PreviousButton);
 		
 		PreviousButton = ButtonPtr;

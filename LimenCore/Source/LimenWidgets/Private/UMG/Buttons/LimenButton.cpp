@@ -89,6 +89,7 @@ TSharedRef<SWidget> ULimenButton::RebuildWidget()
 		.OnHovered(BIND_UOBJECT_DELEGATE(FSimpleDelegate, OnHovered))
 		.OnUnhovered(BIND_UOBJECT_DELEGATE(FSimpleDelegate, OnUnhovered))
 		.ButtonStyle(&ButtonStyle)
+		.ButtonSelectedStyle(&ButtonSelectedStyle)
 		.bIsFocusable(bIsFocusable)
 		.Text(Text)
 		.TextHorizontalAlignment(TextHorizontalAlignment)
@@ -114,20 +115,16 @@ TSharedRef<SWidget> ULimenButton::RebuildWidget()
 
 FReply ULimenButton::OnClicked()
 {
-	UGameplayStatics::PlaySound2D(this, ClickSound.Get());
 	OnButtonClickedEvent.Broadcast(this);
-	
 	return FReply::Handled();
 }
 
 void ULimenButton::OnHovered()
 {
-	UGameplayStatics::PlaySound2D(this, HoverSound.Get());
 	OnButtonHoveredEvent.Broadcast(this);
 }
 
 void ULimenButton::OnUnhovered()
 {	
-	UGameplayStatics::PlaySound2D(this, UnhoverSound.Get());
 	OnButtonUnhoveredEvent.Broadcast(this);
 }

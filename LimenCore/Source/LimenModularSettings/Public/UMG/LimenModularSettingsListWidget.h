@@ -156,8 +156,10 @@ protected:
 	
 	virtual bool AreParamsValid() const;
 	virtual void ResolveSubsystem();
+	virtual void ResolveNavigation();
 
 private:
+	TArray<TWeakObjectPtr<ULimenSettingWidget>> SettingEntries;
 	TWeakObjectPtr<ULimenModularSettingsSubsystem> Subsystem;
 
 	TSubclassOf<ULimenSettingWidget> GetSettingWidget(const ULimenSetting* Setting);

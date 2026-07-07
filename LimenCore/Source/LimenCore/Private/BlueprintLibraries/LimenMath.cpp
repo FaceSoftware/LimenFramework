@@ -15,7 +15,6 @@ int64 ULimenMath::RoundToNearestInteger(const double Value)
 	const double AboveDifference = FMath::Abs(Value - Above);
 	const int64 Below = static_cast<int64>(Value);
 	const double BelowDifference = FMath::Abs(Value - Below);
-
 	return BelowDifference > AboveDifference ? Above : Below;
 }
 
@@ -37,8 +36,13 @@ double ULimenMath::RoundToNearestDouble(const double Value, const uint8 NumDecim
 	return Output;
 }
 
+float ULimenMath::RoundToNearestFloat(const float Value, const uint8 NumDecimals)
+{
+	return FLimenMath::RoundToNearestDecimal(Value, NumDecimals);
+}
+
 void ULimenMath::RotateActorAroundPoint(AActor* Actor, const FVector Point, const double DegreeRotation,
-										const FVector Axis)
+                                        const FVector Axis)
 {
 	const FVector ActorLocation = Actor->GetActorLocation();
 	const FVector Radius = ActorLocation - Point;
@@ -164,22 +168,18 @@ AActor* ULimenMath::GetClosestActorTo(const FVector& Location, const TArray<AAct
 AActor* ULimenMath::GetClosestActorOfClassTo(const FVector& Location, const TArray<AActor*>& ActorsList,
 											 const TSubclassOf<AActor>& InClass)
 {
-	float ClosestDistance = TNumericLimits<double>::Max();
+	float ClosestDistance = TNumericLimits<float>::Max();
 	AActor* ClosestActor = nullptr;
 
 	for (AActor* Test : ActorsList)
 	{
-		if (!Test->GetClass()->IsChildOf(InClass))
-		{
-			continue;
-		}
-
-		// const float CurrentDistance = FVector::DistSquared(Location, Test->GetActorLocation());
-		float CurrentDistance = TNumericLimits<double>::Max();
+		if (!Test->GetClass()->IsChildOf(InClass)) { continue; }
+		
+		float CurrentDistance = TNumericLimits<float>::Max();
 
 		TArray<UPrimitiveComponent*> PrimitiveComponents;
 		Test->GetComponents<UPrimitiveComponent>(PrimitiveComponents);
-		GetClosestComponentsTo(Location, PrimitiveComponents, CurrentDistance);
+		GetClosestComponentTo(Location, PrimitiveComponents, CurrentDistance);
 
 		if (CurrentDistance < ClosestDistance)
 		{
@@ -191,11 +191,11 @@ AActor* ULimenMath::GetClosestActorOfClassTo(const FVector& Location, const TArr
 	return ClosestActor;
 }
 
-UPrimitiveComponent* ULimenMath::GetClosestComponentsTo(const FVector& Location,
+UPrimitiveComponent* ULimenMath::GetClosestComponentTo(const FVector& Location,
 														const TArray<UPrimitiveComponent*>& ComponentsList,
 														float& OutClosestDistanceSquared)
 {
-	double ClosestDistance = TNumericLimits<double>::Max();
+	float ClosestDistance = TNumericLimits<float>::Max();
 	UPrimitiveComponent* ClosestComponent = nullptr;
 
 	for (UPrimitiveComponent* Test : ComponentsList)

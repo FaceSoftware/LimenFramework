@@ -10,6 +10,7 @@
 #include "Components/Interaction/LimenProximityInteractionComponent.h"
 #include "Doors/LimenDoorBase.h"
 
+
 EBTNodeResult::Type UFindClosestDoor::ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
 {
 	if (const EBTNodeResult::Type ParentResult = Super::ExecuteTask(OwnerComp, NodeMemory);
@@ -36,7 +37,7 @@ EBTNodeResult::Type UFindClosestDoor::ExecuteTask(UBehaviorTreeComponent& OwnerC
 		return EBTNodeResult::Failed;
 	}
 	
-	AActor* TempClosestDoor = ULimenMath::GetClosestActorOfClassTo(OwnerComp.GetAIOwner()->GetPawn()->GetActorLocation(), InteractionComponent->GetAllInteractableActorsInRange(), ALimenDoorBase::StaticClass());
+	AActor* TempClosestDoor = ULimenMath::GetClosestActorOfClassTo(OwnerComp.GetAIOwner()->GetPawn()->GetActorLocation(), InteractionComponent->GetAllInteractableActorsInRange().Array(), ALimenDoorBase::StaticClass());
 	ALimenDoorBase* ClosestDoor = Cast<ALimenDoorBase>(TempClosestDoor);
 	
 	BlackboardComponent->SetValueAsObject(DoorActor.SelectedKeyName, ClosestDoor);

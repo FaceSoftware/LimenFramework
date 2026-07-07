@@ -77,6 +77,20 @@ private:
 	{
 		FTabInstanceData(ULimenButton* Button, UWidget* TabInstance, const FName& Id)
 			: TabButtonInstance(Button), TabInstance(TabInstance), Id(Id) {}
+		
+		~FTabInstanceData()
+		{
+			if (TabButtonInstance.IsValid())
+			{
+				TabButtonInstance->ReleaseSlateResources(true);
+				TabButtonInstance.Reset();
+			}
+			if (TabInstance.IsValid())
+			{
+				TabInstance->ReleaseSlateResources(true);
+				TabInstance.Reset();
+			}
+		}
 
 		TStrongObjectPtr<ULimenButton> TabButtonInstance;
 		TStrongObjectPtr<UWidget> TabInstance;

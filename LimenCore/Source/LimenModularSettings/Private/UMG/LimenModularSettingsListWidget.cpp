@@ -106,7 +106,7 @@ TSharedRef<SWidget> ULimenSettingsListWidget::RebuildWidget()
 					.Justification(CategoryTextJustification)
 					.Margin(CategoryTextMargin)
 			];
-
+		
 		for (auto* Setting : Subsystem->GetAllItemsOfCategory<ULimenSetting>(Category))
 		{
 			TSubclassOf<ULimenSettingWidget> WidgetClass = GetSettingWidget(Setting);
@@ -120,6 +120,8 @@ TSharedRef<SWidget> ULimenSettingsListWidget::RebuildWidget()
 				.HAlign(SettingHorizontalAlignment)
 				.SizeParam(FAuto())
 				.AttachWidget(TempWidget->TakeWidget());
+			
+			SettingEntries.Push(TWeakObjectPtr(TempWidget));
 		}
 
 		SettingsContainer->AddSlot()
@@ -128,6 +130,8 @@ TSharedRef<SWidget> ULimenSettingsListWidget::RebuildWidget()
 			.SizeParam(FAuto())
 			.AttachWidget(CategoryContainer);
 	}
+	
+	ResolveNavigation();
 
 	return SettingsContainer;
 }
@@ -162,6 +166,39 @@ void ULimenSettingsListWidget::ResolveSubsystem()
 	{
 		Subsystem = *SubsystemPtr;
 	}
+}
+
+void ULimenSettingsListWidget::ResolveNavigation()
+{
+	if (SettingEntries.IsEmpty()) { return; }
+	
+	{
+		const TWeakObjectPtr<ULimenSettingWidget>& First = SettingEntries[0];
+		const TWeakObjectPtr<ULimenSettingWidget>& Last = SettingEntries.Last();
+		
+		First->SetNavigationRuleExplicit(EUINavigation::Up, Last.Get());
+		First->SetNavigationRuleExplicit(EUINavigation::Previous, Last.Get());
+		
+		Last->SetNavigationRuleExplicit(EUINavigation::Down, First.Get());
+		Last->SetNavigationRuleExplicit(EUINavigation::Next, First.Get());
+	}
+	
+	TWeakObjectPtr<ULimenSettingWidget> PreviousWidget = nullptr;
+	for (const auto& Widget : SettingEntries)
+	{
+		Widget->SetNavigationRuleBase(EUINavigation::Left, EUINavigationRule::Stop);
+		Widget->SetNavigationRuleBase(EUINavigation::Right, EUINavigationRule::Stop);
+		
+		if (PreviousWidget.IsValid())
+		{
+			Widget->SetNavigationRuleExplicit(EUINavigation::Up, PreviousWidget.Get());
+			PreviousWidget->SetNavigationRuleExplicit(EUINavigation::Down, Widget.Get());
+		}
+		
+		PreviousWidget = Widget;
+	}
+	
+	SettingEntries[0]->BuildNavigation();
 }
 
 TSubclassOf<ULimenSettingWidget> ULimenSettingsListWidget::GetSettingWidget(const ULimenSetting* Setting)

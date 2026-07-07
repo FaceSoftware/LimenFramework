@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
+#include "PhysicsEngine/BodyInstance.h"
 #include "LimenMath.generated.h"
 
 
@@ -136,6 +137,9 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Limen|Math Library", BlueprintPure)
 	static double RoundToNearestDouble(const double Value, const uint8 NumDecimals = 2);
+	
+	UFUNCTION(BlueprintCallable, Category="Limen|Math Library", BlueprintPure)
+	static float RoundToNearestFloat(const float Value, const uint8 NumDecimals = 2);
 
 	UFUNCTION(BlueprintCallable, Category="Limen|Math Library")
 	static void RotateActorAroundPoint(AActor* Actor, const FVector Point, const double DegreeRotation, const FVector Axis = FVector(0.f, 0.f, 1.f));
@@ -156,7 +160,36 @@ public:
 	static AActor* GetClosestActorOfClassTo(const FVector& Location, const TArray<AActor*>& ActorsList, const TSubclassOf<AActor>& InClass);
 
 	UFUNCTION(BlueprintCallable, Category="Limen|Math Library")
-	static UPrimitiveComponent* GetClosestComponentsTo(const FVector& Location, const TArray<UPrimitiveComponent*>& ComponentsList, float& OutClosestDistanceSquared);
+	static UPrimitiveComponent* GetClosestComponentTo(const FVector& Location, const TArray<UPrimitiveComponent*>& ComponentsList, float& OutClosestDistanceSquared);
+	
+	template<typename ReturnType, typename ArrayClass>
+	static ReturnType* GetClosestComponentTo(const FVector& Location, const TArray<ArrayClass*>& ComponentsList, float* OutClosestDistanceSquared = nullptr)
+	{
+		static_assert(TIsDerivedFrom<ArrayClass, UPrimitiveComponent>::Value);
+		
+		float ClosestDistance = TNumericLimits<float>::Max();
+		ArrayClass* ClosestComponent = nullptr;
+		
+		for (ArrayClass* Test : ComponentsList)
+		{
+			float CurrentDistance = -1.f;
+			FVector ClosestPoint;
+			const FBodyInstance* BodyInst = Test->GetBodyInstance();
+			if (BodyInst == nullptr || !BodyInst->GetSquaredDistanceToBody(Location, CurrentDistance, ClosestPoint))
+			{
+				CurrentDistance = FVector::DistSquared(Location, Test->GetComponentLocation());
+			}
+
+			if (CurrentDistance < ClosestDistance)
+			{
+				ClosestDistance = CurrentDistance;
+				ClosestComponent = Test;
+			}
+		}
+		
+		if (OutClosestDistanceSquared) { *OutClosestDistanceSquared = ClosestDistance; }
+		return Cast<ReturnType>(ClosestComponent);
+	}
 	
 	static bool ConeTraceMultiByProfile(const UWorld* World, const FConeData& InConeData,
 											const FName& ProfileName,
@@ -235,5 +268,17 @@ namespace FLimenMath
 		Out.X = InVector.Y;
 		Out.Y = InVector.X;
 		return Out;
+	}
+	
+	template<typename T>
+	FORCEINLINE T RoundToNearestDecimal(const T Value, const uint8 NumDecimals = 2)
+	{
+		static_assert(TIsArithmetic<T>::Value);
+		
+		const double FloatingPointValue = static_cast<double>(Value);
+		const double Multiplier = FMath::Pow(10.0f, static_cast<double>(NumDecimals));
+		const double RoundedNumber = FMath::RoundToDouble(FloatingPointValue * Multiplier);
+		return static_cast<T>(RoundedNumber / Multiplier);
+		
 	}
 }
