@@ -7,7 +7,6 @@
 #include "Interfaces/LimenSaveObjectInterface.h"
 #include "Serialization/MemoryReader.h"
 #include "Serialization/MemoryWriter.h"
-#include "Serialization/ObjectAndNameAsStringProxyArchive.h"
 #include "LimenSaveData.generated.h"
 
 
@@ -16,56 +15,16 @@ struct LIMENSAVESYSTEM_API FObjectSaveData
 {
 	GENERATED_BODY()
 	
-public:
+public:	
 	FObjectSaveData() = default;
 	~FObjectSaveData() = default;
 
-	explicit FObjectSaveData(UObject* InObject)
-	{
-		SaveObjectData(InObject);
-	}
+	explicit FObjectSaveData(UObject* InObject);
 	
-	void SaveObjectData(UObject* InObject)
-	{
-		ByteData.Empty();
-
-		ILimenSaveObjectInterface* SaveObjectInterface = Cast<ILimenSaveObjectInterface>(InObject);
-		check(SaveObjectInterface != nullptr);
-
-		SaveObjectInterface->PreDataSaved();
-		
-		FMemoryWriter Writer(ByteData);
-		FObjectAndNameAsStringProxyArchive Archive(Writer, true);
-		Archive.ArIsSaveGame = true;
-		InObject->Serialize(Archive);
-		ObjectClass = FSoftClassPath(InObject->GetClass());
-		DeterministicId = SaveObjectInterface->GetUniqueDeterministicId();
-
-		SaveObjectInterface->PostDataSaved();
-	}
+	void SaveObjectData(UObject* InObject);	
+	bool LoadData(UObject* OutObject);
+	const FSoftClassPath& GetObjectClass() const;
 	
-	void LoadData(UObject* OutObject) const
-	{
-		ILimenSaveObjectInterface* ObjectSaveInterface = Cast<ILimenSaveObjectInterface>(OutObject);
-		check(ObjectSaveInterface != nullptr);
-		// Do not empty byte data! Big mistake...
-
-		ObjectSaveInterface->PreDataLoaded();
-		
-		FMemoryReader Reader(ByteData);
-		FObjectAndNameAsStringProxyArchive Archive(Reader, true);
-		Archive.ArIsSaveGame = true;
-		OutObject->Serialize(Archive);
-		
-		ObjectSaveInterface->PostDataLoaded();
-	}
-
-	const FSoftClassPath& GetObjectClass() const
-	{
-		return ObjectClass;
-	}
-
-
 private:
 	UPROPERTY(SaveGame)
 	TArray<uint8> ByteData;
@@ -93,7 +52,7 @@ public:
 	 * 
 	 * @param Actor Actor to load the data to
 	 */
-	void LoadData(AActor* Actor) const;
+	void LoadData(AActor* Actor);
 
 	bool operator==(const FActorSaveData& Other) const;
 	bool operator==(AActor* Other) const;
@@ -110,7 +69,7 @@ protected:
 	void SetActorName(const FName& InActorName);
 
 	void SaveActorData(AActor* InActor);
-	void LoadActorData(AActor* InActor) const;
+	bool LoadActorData(AActor* InActor);
 
 private:
 	UPROPERTY(SaveGame)
@@ -138,20 +97,18 @@ public:
 	
 	bool GetObjectSaveData(const int32 Index, FObjectSaveData& OutSaveData) const;
 	uint32 GetObjectSaveDataCount() const;
-
-	int AddActorSaveData(const FActorSaveData& ActorSaveData);
-	int AddActorSaveData(AActor* ActorSaveData);
-
-	int AddObjectSaveData(const FObjectSaveData& ObjectSaveData);
-	int AddObjectSaveData(UObject* ObjectSaveData);
 	
+	int32 AddActorSaveData(const FActorSaveData& ActorSaveData);
+	int32 AddActorSaveData(AActor* ActorSaveData);
+	
+	int32 AddObjectSaveData(const FObjectSaveData& ObjectSaveData);
+	int32 AddObjectSaveData(UObject* ObjectSaveData);
 	
 protected:
-	
-private:
 	UPROPERTY()
 	TArray<FActorSaveData> ActorSaveDataList;
 	UPROPERTY()
 	TArray<FObjectSaveData> ObjectSaveDataList;
 	
+private:
 };

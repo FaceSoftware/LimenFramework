@@ -13,7 +13,7 @@
 FLimenStorageSubsystem::FLimenStorageSubsystem()
 	: StorageType(EStorageType::Static), bHasSavedData(false)
 {
-	LoadFunctorMap.Add(EStorageType::Static, [&] (const UClass* Class, const FObjectSaveData& Data)
+	LoadFunctorMap.Add(EStorageType::Static, [&] (const UClass* Class, FObjectSaveData& Data)
 		{
 			const TStrongObjectPtr<ULimenStorageItem>* ItemPtr = StorageItems.FindByPredicate(
 				[this, &Class] (const TStrongObjectPtr<ULimenStorageItem>& Test)
@@ -27,7 +27,7 @@ FLimenStorageSubsystem::FLimenStorageSubsystem()
 			}
 		});
 	
-	LoadFunctorMap.Add(EStorageType::Dynamic, [&] (const UClass* Class, const FObjectSaveData& Data)
+	LoadFunctorMap.Add(EStorageType::Dynamic, [&] (const UClass* Class, FObjectSaveData& Data)
 		{
 			ULimenStorageItem* Item = NewObject<ULimenStorageItem>(ContextObject.Get(), Class);
 			check(Item != nullptr)
@@ -38,6 +38,9 @@ FLimenStorageSubsystem::FLimenStorageSubsystem()
 
 FLimenStorageSubsystem::~FLimenStorageSubsystem()
 {
+	StorageItems.Empty();
+	CurrentSaveData.Reset();
+	ContextObject.Reset();
 }
 
 void FLimenStorageSubsystem::InitializeStorage(ULimenSaveSubsystem* InSaveSubsystem, UObject* InContextObject)

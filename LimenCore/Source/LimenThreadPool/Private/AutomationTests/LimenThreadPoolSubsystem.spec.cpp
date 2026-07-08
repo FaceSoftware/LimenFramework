@@ -3,7 +3,7 @@
 #include "Subsystems/LimenThreadPoolSubsystem.h"
 
 
-BEGIN_DEFINE_SPEC(FThreadPoolSpec, "LimenFramework.LimenCore.Source.LimenThreadPool.ThreadPoolTest",
+BEGIN_DEFINE_SPEC(FThreadPoolSpec, "LimenFramework.LimenThreadPool.ThreadPoolSpec",
 				  EAutomationTestFlags::EditorContext | EAutomationTestFlags::CommandletContext |
 				  EAutomationTestFlags::HighPriority | EAutomationTestFlags::ProductFilter)
 

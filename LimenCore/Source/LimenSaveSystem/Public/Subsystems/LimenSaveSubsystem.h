@@ -46,7 +46,6 @@ public:
 		static_assert(TIsDerivedFrom<T, ULimenSaveData>::IsDerived);
 		return SaveData(NewObject<T>(), DataName);
 	}
-	
 	bool SaveDataAsync(ULimenSaveData* SaveData, const FString& DataName, const TFunction<void(const FString&, const int32, const bool)>& SaveFinishCallback);
 	template<typename T>
 	bool SaveDataAsync(const FString& DataName, const TFunction<void(const FString&, const int32, const bool)>& SaveFinishCallback)
@@ -57,14 +56,12 @@ public:
 	
 	UFUNCTION(BlueprintCallable, Category="Limen|Save System")
 	ULimenSaveData* LoadData(const FString& DataName);
-
 	template<typename SaveDataClass>
 	SaveDataClass* LoadData(const FString& DataName)
 	{
 		static_assert(std::is_base_of_v<ULimenSaveData, SaveDataClass>);
 		return Cast<SaveDataClass>(LoadData(DataName));
 	}
-
 	bool LoadDataAsync(const FName& DataName, const TFunction<void(const FString&, const int32, ULimenSaveData*)>& LoadFinishCallback);
 
 	bool IsAsyncOperationInProgress() const;

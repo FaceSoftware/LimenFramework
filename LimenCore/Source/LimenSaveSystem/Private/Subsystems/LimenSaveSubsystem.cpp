@@ -5,6 +5,7 @@
 
 #include "Blueprint/UserWidget.h"
 #include "DeveloperSettings/LimenSaveSystemDeveloperSettings.h"
+#include "Engine/GameInstance.h"
 #include "Kismet/GameplayStatics.h"
 #include "SaveGames/LimenSaveData.h"
 #include "Widgets/LimenSaveWidget.h"
@@ -92,8 +93,8 @@ ULimenSaveData* ULimenSaveSubsystem::LoadData(const FString& DataName)
 		return nullptr;
 	}
 
-	USaveGame* LoadedData = UGameplayStatics::LoadGameFromSlot(DataName, 0);
-	return LoadedData == nullptr ? nullptr : Cast<ULimenSaveData>(LoadedData);
+	USaveGame* LoadedData = UGameplayStatics::LoadGameFromSlot(DataName, 0);	
+	return Cast<ULimenSaveData>(LoadedData);
 }
 
 bool ULimenSaveSubsystem::LoadDataAsync(const FName& DataName, const TFunction<void(const FString&, const int32, ULimenSaveData*)>& LoadFinishCallback)

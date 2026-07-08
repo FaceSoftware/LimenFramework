@@ -21,8 +21,7 @@ public:
 		CategoryName = TEXT("Game");
 		SectionName = TEXT("Limen - Save System");
 	}
-
+	
 	UPROPERTY(EditAnywhere, Config)
 	TSubclassOf<ULimenSaveWidget> SaveWidgetClass;
-
 };

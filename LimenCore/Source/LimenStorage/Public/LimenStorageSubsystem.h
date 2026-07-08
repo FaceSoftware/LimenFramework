@@ -27,7 +27,7 @@ class ULimenSettingsSaveData;
 class LIMENSTORAGE_API FLimenStorageSubsystem
 {
 public:
-	using FLoadFunctor = TFunction<void(const UClass*, const FObjectSaveData&)>;
+	using FLoadFunctor = TFunction<void(const UClass*, FObjectSaveData&)>;
 
 	/**
 	 * @brief Defines the mechanism used by the storage system to handle object instantiation and data mapping.
