@@ -11,11 +11,6 @@
 
 class ULimenMenuWidget;
 class ULimenBaseHudWidget;
-class UWidget;
-class ULimenLoadingScreenWidget;
-class ULimenNotificationComponent;
-struct FNotificationParams;
-class ULimenWidget;
 
 
 #define DECLARE_WIDGET_ACCESSORS(Type, WidgetVarName) \
@@ -29,32 +24,6 @@ class ULimenWidget;
 		return Cast<T>(WidgetVarName.Get()); \
 	} \
 
-#define CREATE_MENU_WIDGET_STRONG(Typename, WidgetPtr, WidgetClass) \
-	if (!WidgetClass.IsNull()) \
-	{ \
-		auto* Widget = CreateWidget<Typename>(GetOwningPlayerController(), WidgetClass.LoadSynchronous()); \
-		WidgetPtr = TStrongObjectPtr(Widget); \
-		WidgetPtr->BindPlayerController(GetOwningPlayerController()); \
-		AddWidgetToList(Widget); \
-	} \
-
-#define CREATE_HUD_WIDGET_STRONG(Typename, WidgetPtr, WidgetClass) \
-	CREATE_MENU_WIDGET_STRONG(Typename, WidgetPtr, WidgetClass) \
-
-#define CREATE_WIDGET(Typename, WidgetPtr, WidgetClass) \
-	if (!WidgetClass.IsNull()) \
-	{ \
-		WidgetPtr = CreateWidget<Typename>(GetOwningPlayerController(), WidgetClass.LoadSynchronous()); \
-		AddWidgetToList(Widget); \
-	} \
-
-#define CLEANUP_WIDGET_STRONG(WidgetPtr) \
-	if (WidgetPtr) \
-	{ \
-		RemoveWidgetFromList(WidgetPtr.Get()); \
-		WidgetPtr->DestroyWidget(false); \
-		WidgetPtr.Reset(); \
-	} \
 
 /**
  * 
@@ -70,12 +39,21 @@ public:
 	
 	virtual void HideHUD();
 	void ForceHUDState(const bool bForce);
-	bool GetForcedHudState() const;
 	void ShowActiveWidget();
 	void HideActiveWidget();
 	void UpdateWidgets(APlayerController* PlayerController, APawn* Pawn);
+	void ShowGameplayWidget(ULimenWidget* GameplayWidget);
+	void HideCurrentGameplayWidget();
+	
+	bool GetForcedHudState() const;
 	virtual ULimenWidget* GetActiveWidget() const;
-	virtual TArray<TWeakObjectPtr<ULimenWidget>> GetWidgetList() const;
+	virtual TArray<ULimenWidget*> GetWidgetList() const;
+	template<typename T = ULimenWidget>
+	T* GetCurrentGameplayWidget() const
+	{
+		static_assert(TIsDerivedFrom<ULimenWidget, T>::Value);
+		return Cast<T>(CurrentGameplayWidget.Get());
+	}
 	
 protected:
 	TWeakObjectPtr<ULimenWidget> ActiveWidget;
@@ -164,5 +142,6 @@ private:
 	uint8 bAreWidgetsInitialized : 1;
 	uint8 bForceHideHud : 1;
 	
-	TArray<TWeakObjectPtr<ULimenWidget>> WidgetList;
+	TSet<TWeakObjectPtr<ULimenWidget>> WidgetList;
+	TWeakObjectPtr<ULimenWidget> CurrentGameplayWidget;
 };

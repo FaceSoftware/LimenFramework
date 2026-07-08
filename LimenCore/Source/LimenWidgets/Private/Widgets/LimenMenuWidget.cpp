@@ -14,6 +14,8 @@ ULimenMenuWidget::ULimenMenuWidget(const FObjectInitializer& ObjectInitializer) 
 
 void ULimenMenuWidget::BindPlayerController(APlayerController* InPlayerController)
 {	
+	SetOwningPlayer(InPlayerController);
+	
 	TArray<UWidget*> Widgets;
 	WidgetTree->GetChildWidgets(this, Widgets);
 	for (auto* Widget : Widgets)

@@ -631,8 +631,6 @@ EActiveTimerReturnType SLimenSlider::TickChangeSliderValue(double InCurrentTime,
 	
 	InputTimerTickCount++;
 	
-	LimenLog(TEXT("SLimenSlider"), FString::Printf(TEXT("Tick")));
-	
 	const float NextTime = GetSliderKeyInputTickTime();
 	
 	using FDelegate = FWidgetActiveTimerDelegate;
