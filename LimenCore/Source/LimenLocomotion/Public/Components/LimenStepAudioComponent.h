@@ -3,11 +3,13 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "CollisionQueryParams.h"
 #include "Components/AudioComponent.h"
 #include "DataAssets/LimenCharacterMovementAudioData.h"
-#include "LimenStepsSoundComponent.generated.h"
+#include "LimenStepAudioComponent.generated.h"
 
 
+class UPawnMovementComponent;
 struct FCollisionQueryParams;
 class UAIPerceptionSystem;
 enum class EHumanMovementSound : uint8;
@@ -15,13 +17,14 @@ class ULimenCharacterMovementAudioData;
 class UPhysicalMaterial;
 
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
-class LIMENLOCOMOTION_API ULimenStepsSoundComponent : public UAudioComponent
+class LIMENLOCOMOTION_API ULimenStepAudioComponent : public UAudioComponent
 {
 	GENERATED_BODY()
 
 public:
-	ULimenStepsSoundComponent();
+	ULimenStepAudioComponent();
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 	UFUNCTION(BlueprintCallable, Category="Limen")
@@ -39,7 +42,7 @@ private:
 	 * @brief Whether to play audio in the 3D world's space or ignore spacial audio.
 	 */
 	UPROPERTY(EditDefaultsOnly, Category="Limen")
-	uint8 bPlayIn3dSpace : 1;
+	bool bPlayIn3DSpace;
 	UPROPERTY(EditDefaultsOnly, Category="Limen")
 	TEnumAsByte<ECollisionChannel> LineTraceCollisionChannel;
 	UPROPERTY(EditDefaultsOnly, Category="Limen", meta=(ClampMin="0"))
@@ -59,17 +62,14 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category="Limen")
 	double MinimumSilentSpeed;
 	
-	UPROPERTY()
-	TObjectPtr<const ULimenCharacterMovementAudioData> CurrentAudioData;
-	UPROPERTY()
-	TObjectPtr<const UPhysicalMaterial> CurrentPhysicalMaterial;
-	UPROPERTY()
-	TObjectPtr<USoundBase> CurrentAudio;
+	TStrongObjectPtr<const ULimenCharacterMovementAudioData> CurrentAudioData;
+	TStrongObjectPtr<const UPhysicalMaterial> CurrentPhysicalMaterial;
+	TStrongObjectPtr<USoundBase> CurrentAudio;
 	
 	FTimerHandle StepsTimer;
 	FCollisionQueryParams QueryParams;
 	double PreviousVelocity;
-	TObjectPtr<UPawnMovementComponent> OwnerMovement;
+	TWeakObjectPtr<UPawnMovementComponent> OwnerMovement;
 	TWeakObjectPtr<UAIPerceptionSystem> AIPerceptionSystem;
 
 	// Cache

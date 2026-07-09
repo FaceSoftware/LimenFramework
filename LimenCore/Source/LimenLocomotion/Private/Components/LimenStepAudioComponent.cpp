@@ -1,7 +1,7 @@
 ﻿// Copyright Face Software. All Rights Reserved.
 
 
-#include "Components/LimenStepsSoundComponent.h"
+#include "Components/LimenStepAudioComponent.h"
 
 #include "TimerManager.h"
 #include "DataAssets/LimenCharacterMovementAudioData.h"
@@ -12,14 +12,14 @@
 #include "PhysicalMaterials/PhysicalMaterial.h"
 
 
-ULimenStepsSoundComponent::ULimenStepsSoundComponent() : Super()
+ULimenStepAudioComponent::ULimenStepAudioComponent() : Super()
 {
 	PrimaryComponentTick.bCanEverTick = true;
 	PrimaryComponentTick.bRunOnAnyThread = false;
 	PrimaryComponentTick.TickInterval = 1 / 32;
 	bDisableParameterUpdatesWhilePlaying = true;
 
-	bPlayIn3dSpace = true;
+	bPlayIn3DSpace = true;
 	LineTraceTolerance = 10.0;
 	Sound = nullptr;
 	LineTraceCollisionChannel = ECC_Visibility;
@@ -29,7 +29,7 @@ ULimenStepsSoundComponent::ULimenStepsSoundComponent() : Super()
 	CachedAudioDelayAndVolumeLevel = FVector2D();
 }
 
-void ULimenStepsSoundComponent::BeginPlay()
+void ULimenStepAudioComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
@@ -45,7 +45,16 @@ void ULimenStepsSoundComponent::BeginPlay()
 	}
 }
 
-void ULimenStepsSoundComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+void ULimenStepAudioComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	Super::EndPlay(EndPlayReason);
+	
+	CurrentAudioData.Reset();
+	CurrentPhysicalMaterial.Reset();
+	CurrentAudio.Reset();
+}
+
+void ULimenStepAudioComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
@@ -64,16 +73,16 @@ void ULimenStepsSoundComponent::TickComponent(float DeltaTime, ELevelTick TickTy
 		
 		CachedAudioDelayAndVolumeLevel.X = SoundDelayAndVolume.X;
 		CachedAudioDelayAndVolumeLevel.Y = SoundDelayAndVolume.Y;
-		CurrentPhysicalMaterial = PhysicalMaterial;
-		CurrentAudio = SoundToPlay;
+		CurrentPhysicalMaterial = TStrongObjectPtr(PhysicalMaterial);
+		CurrentAudio = TStrongObjectPtr(SoundToPlay);
 		
 		PreviousVelocity = CurrentVelocity;
 	}
 }
 
-void ULimenStepsSoundComponent::PlayStepAudio()
+void ULimenStepAudioComponent::PlayStepAudio()
 {
-	Sound = CurrentAudio;
+	Sound = CurrentAudio.Get();
 	Play(0);
 	if (OwnerMovement->Velocity.Length() >= MinimumSilentSpeed)
 	{
@@ -81,7 +90,7 @@ void ULimenStepsSoundComponent::PlayStepAudio()
 	}
 }
 
-UPhysicalMaterial* ULimenStepsSoundComponent::GetStepPhysicalMaterial() const
+UPhysicalMaterial* ULimenStepAudioComponent::GetStepPhysicalMaterial() const
 {
 	FVector Origin, BoxExtent;
 	GetOwner()->GetActorBounds(true, Origin, BoxExtent);
@@ -93,7 +102,7 @@ UPhysicalMaterial* ULimenStepsSoundComponent::GetStepPhysicalMaterial() const
 	return OutHit.PhysMaterial.Get();
 }
 
-FVector2D ULimenStepsSoundComponent::GetStepAudioDelayAndVolumeLevelForVelocity(const double Velocity) const
+FVector2D ULimenStepAudioComponent::GetStepAudioDelayAndVolumeLevelForVelocity(const double Velocity) const
 {
 	if (StepsSoundDelayBySpeed.IsEmpty())
 	{
@@ -141,7 +150,7 @@ FVector2D ULimenStepsSoundComponent::GetStepAudioDelayAndVolumeLevelForVelocity(
 	return FMath::Lerp(LowerValue, UpperValue, Alpha);
 }
 
-USoundBase* ULimenStepsSoundComponent::GetStepSoundToPlay(const UPhysicalMaterial* PhysicalMaterial)
+USoundBase* ULimenStepAudioComponent::GetStepSoundToPlay(const UPhysicalMaterial* PhysicalMaterial)
 {
 	check(PhysicalMaterial != nullptr);
 
@@ -163,7 +172,7 @@ USoundBase* ULimenStepsSoundComponent::GetStepSoundToPlay(const UPhysicalMateria
 
 		if (Data.LoadSynchronous()->PhysicalMaterial == PhysicalMaterial)
 		{
-			CurrentAudioData = Data.LoadSynchronous();
+			CurrentAudioData = TStrongObjectPtr(Data.LoadSynchronous());
 			return Data->StepsAudio.LoadSynchronous();
 		}
 	}
@@ -171,7 +180,7 @@ USoundBase* ULimenStepsSoundComponent::GetStepSoundToPlay(const UPhysicalMateria
 	return nullptr;
 }
 
-void ULimenStepsSoundComponent::RegisterAudioEventForAI() const
+void ULimenStepAudioComponent::RegisterAudioEventForAI() const
 {
 	if (AIPerceptionSystem != nullptr)
 	{
