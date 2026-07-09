@@ -3,6 +3,7 @@
 
 #include "UMG/LimenLoadingScreenWidget.h"
 
+#include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Subsystems/LimenLevelTransitionSubsystem.h"
 
@@ -11,16 +12,6 @@ ULimenLoadingScreenWidget::ULimenLoadingScreenWidget(const FObjectInitializer& O
 {
 	SetWidgetLevel(40);
 	bIsShowing = false;
-}
-
-void ULimenLoadingScreenWidget::NativeConstruct()
-{
-	Super::NativeConstruct();
-
-	if (auto* LevelTransition = GetGameInstance()->GetSubsystem<ULimenLevelTransitionSubsystem>())
-	{
-		LevelTransition->OnPSOBatchingUpdated.AddUniqueDynamic(this, &ThisClass::PSOBatchingUpdated);
-	}
 }
 
 bool ULimenLoadingScreenWidget::IsShowing() const
@@ -33,14 +24,32 @@ bool ULimenLoadingScreenWidget::IsHiding() const
 	return GetVisibility() == GetDefaultHiddenState() || !bIsShowing;
 }
 
+void ULimenLoadingScreenWidget::NativeConstruct()
+{
+	Super::NativeConstruct();
+
+	if (auto* LevelTransition = GetGameInstance()->GetSubsystem<ULimenLevelTransitionSubsystem>())
+	{
+		LevelTransition->OnPSOBatchingUpdated.AddUObject(this, &ThisClass::PSOBatchingUpdated);
+		
+		const int32 Total = LevelTransition->GetTotalPSOs();
+		const int32 Left = LevelTransition->GetPSOsLeft();
+		PSOBatchingUpdated(Total, Left);
+	}
+}
+
 void ULimenLoadingScreenWidget::NativeDestruct()
 {
 	Super::NativeDestruct();
 
 	if (auto* LevelTransition = GetGameInstance()->GetSubsystem<ULimenLevelTransitionSubsystem>())
 	{
-		LevelTransition->OnPSOBatchingUpdated.RemoveDynamic(this, &ThisClass::PSOBatchingUpdated);
+		LevelTransition->OnPSOBatchingUpdated.AddUObject(this, &ThisClass::PSOBatchingUpdated);
 	}
+}
+
+void ULimenLoadingScreenWidget::PSOBatchingUpdated(const int32 Total, const int32 Left)
+{
 }
 
 void ULimenLoadingScreenWidget::ShowWidgetMethod()

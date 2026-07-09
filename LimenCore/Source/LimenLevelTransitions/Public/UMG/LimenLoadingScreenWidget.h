@@ -18,21 +18,19 @@ class LIMENLEVELTRANSITIONS_API ULimenLoadingScreenWidget : public ULimenWidget
 
 public:
 	explicit ULimenLoadingScreenWidget(const FObjectInitializer& ObjectInitializer);
-	virtual void NativeConstruct() override;
 	
 	virtual bool IsShowing() const override;
 	virtual bool IsHiding() const override;
 	
 protected:
+	virtual void NativeConstruct() override;
 	virtual void NativeDestruct() override;
 	
-	UFUNCTION(BlueprintNativeEvent)
-	void PSOBatchingUpdated(const int32 Total, const int32 Left);
-	virtual void PSOBatchingUpdated_Implementation(const int32 Total, const int32 Left) {}
-
+	virtual void PSOBatchingUpdated(const int32 Total, const int32 Left);
+	
 private:
 	/**
-	 * @brief Overrides default method to keep widget persistent between level changes.
+	 * @brief Overrides the default method to keep the widget persistent between level changes.
 	 */
 	virtual void ShowWidgetMethod() override;
 	virtual void HideWidgetMethod() override;

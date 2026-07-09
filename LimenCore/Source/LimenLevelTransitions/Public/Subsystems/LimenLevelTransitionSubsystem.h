@@ -24,11 +24,10 @@ class LIMENLEVELTRANSITIONS_API ULimenLevelTransitionSubsystem : public UGameIns
 {
 	GENERATED_BODY()
 
-	DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FProgress, const int32, Total, const int32, Left);
+	DECLARE_MULTICAST_DELEGATE_TwoParams(FProgress, int32 /* Total */, int32 /* Left */);
 
 public:
-	FLimenWidgetVisibilityChanged OnLoadingScreenVisibilityChanged; 
-	UPROPERTY(BlueprintAssignable)
+	FLimenWidgetVisibilityChanged OnLoadingScreenVisibilityChanged;
 	FProgress OnPSOBatchingUpdated;
 
 	ULimenLevelTransitionSubsystem();

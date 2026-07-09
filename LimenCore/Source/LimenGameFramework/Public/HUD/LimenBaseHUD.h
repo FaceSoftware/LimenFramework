@@ -48,6 +48,7 @@ public:
 	bool GetForcedHudState() const;
 	virtual ULimenWidget* GetActiveWidget() const;
 	virtual TArray<ULimenWidget*> GetWidgetList() const;
+	virtual const TSet<TWeakObjectPtr<ULimenWidget>>& GetWidgetListRef() const;
 	template<typename T = ULimenWidget>
 	T* GetCurrentGameplayWidget() const
 	{

@@ -94,6 +94,11 @@ TArray<ULimenWidget*> ALimenBaseHUD::GetWidgetList() const
 	return Out;
 }
 
+const TSet<TWeakObjectPtr<ULimenWidget>>& ALimenBaseHUD::GetWidgetListRef() const
+{
+	return WidgetList;
+}
+
 void ALimenBaseHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	DestroyWidgets();
@@ -115,7 +120,7 @@ void ALimenBaseHUD::HudInitialized(APlayerController* PlayerController)
 
 bool ALimenBaseHUD::CanSwitchWidgetVisibility(UWidget* InWidget) const
 {
-	return InWidget != nullptr && !GetWorld()->bIsTearingDown && !bForceHideHud;
+	return IsValid(InWidget) && !GetWorld()->bIsTearingDown && !bForceHideHud;
 }
 
 void ALimenBaseHUD::ShowWidget_Internal(ULimenWidget* Widget)

@@ -67,14 +67,14 @@ public:
 	void DestroyWidget(const bool bWaitForHideAnimation = true);
 
 protected:
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Limen|Animations", Transient, meta=(BindWidgetAnimOptional))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Animation", Transient, meta=(BindWidgetAnimOptional))
 	TObjectPtr<UWidgetAnimation> ShowAnimation;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Limen|Animations", Transient, meta=(BindWidgetAnimOptional))
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Animation", Transient, meta=(BindWidgetAnimOptional))
 	TObjectPtr<UWidgetAnimation> HideAnimation;
 
-	UPROPERTY(EditAnywhere, Category="Limen|Animations")
+	UPROPERTY(EditAnywhere, Category="Animation")
 	ESlateVisibility DefaultVisibleState;
-	UPROPERTY(EditAnywhere, Category="Limen|Animations")
+	UPROPERTY(EditAnywhere, Category="Animation")
 	ESlateVisibility DefaultHiddenState;
 	
 	virtual void NativeConstruct() override;
