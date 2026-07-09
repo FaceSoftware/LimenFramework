@@ -133,8 +133,7 @@ void ALimenBaseHUD::HideWidget_Internal(ULimenWidget* Widget)
 void ALimenBaseHUD::AddWidgetToList(ULimenWidget* InWidget)
 {
 	const TWeakObjectPtr WeakWidget(InWidget);
-	if (WeakWidget.IsValid()) { return; }
-	
+	if (!WeakWidget.IsValid()) { return; }
 	WidgetList.Add(WeakWidget.Get());
 }
 
