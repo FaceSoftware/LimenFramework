@@ -7,6 +7,8 @@
 #include "LimenInventoryItem.generated.h"
 
 
+class UMeshComponent;
+class UTexture;
 class FNativeGameplayTag;
 struct FGameplayTagContainer;
 struct FGameplayTag;
@@ -34,16 +36,17 @@ public:
 	virtual TArray<ULimenItemAction*> GetItemActions() const = 0;
 	virtual ULimenItemAction* GetPrimaryItemAction() const = 0;
 	virtual int32 GetItemQuantity() const = 0;
-	virtual AActor* GetActor() = 0;
 	virtual bool HasGameplayTag(const FGameplayTag& Test) const = 0;
 	virtual bool HasGameplayTag(const FNativeGameplayTag& Test) const = 0;
 	virtual UStaticMeshComponent* GetStaticMesh() const = 0;
 	virtual USkeletalMeshComponent* GetSkeletalMesh() const = 0;
 	virtual UMeshComponent* GetMesh() const = 0;
 	virtual const FGameplayTagContainer& GetTags() const = 0;
+	virtual bool IsDropped() const = 0;
+	
+	virtual AActor* GetActor() = 0;
 	virtual void PickUp(AController* InController, APawn* InPawn) = 0;
 	virtual void Drop(AController* InController, APawn* InPawn) = 0;
-	virtual bool IsDropped() const = 0;
 	
 	template<typename T>
 	T* GetActor()
