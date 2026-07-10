@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 
+class ULimenReplicatedUObject;
 /**
  * 
  */
@@ -20,9 +21,13 @@ public:
 		{
 			Owner = InObject;
 		}
-		else if constexpr (TIsDerivedFrom<T, UActorComponent>::Value || TIsDerivedFrom<T, ULimenReplicatedUObject>::Value)
+		else if constexpr (TIsDerivedFrom<T, UActorComponent>::Value)
 		{
 			Owner = InObject->GetOwner();
+		}
+		else if constexpr (TIsDerivedFrom<T, ULimenReplicatedUObject>::Value)
+		{
+			Owner = InObject->GetNetworkProxyActor();
 		}
 		else
 		{
@@ -41,9 +46,13 @@ public:
 		{
 			Owner = InObject;
 		}
-		else if constexpr (TIsDerivedFrom<T, UActorComponent>::Value || TIsDerivedFrom<T, ULimenReplicatedUObject>::Value)
+		else if constexpr (TIsDerivedFrom<T, UActorComponent>::Value)
 		{
 			Owner = InObject->GetOwner();
+		}
+		else if constexpr (TIsDerivedFrom<T, ULimenReplicatedUObject>::Value)
+		{
+			Owner = InObject->GetNetworkProxyActor();
 		}
 		else
 		{

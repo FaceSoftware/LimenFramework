@@ -6,6 +6,8 @@
 #include "UObject/Object.h"
 #include "LimenReplicatedUObject.generated.h"
 
+class AActor;
+
 
 /**
  * 
@@ -20,11 +22,11 @@ public:
 	virtual int32 GetFunctionCallspace(UFunction* Function, FFrame* Stack) override;
 	virtual bool CallRemoteFunction(UFunction* Function, void* Parameters, FOutParmRec* OutParms, FFrame* Stack) override;
 	
-	FORCEINLINE AActor* GetOwner() const { return Owner.Get(); }
-	FORCEINLINE void SetOwner(AActor* InOwner) { Owner = InOwner; }
+	FORCEINLINE AActor* GetNetworkProxyActor() const { return NetworkProxyActor.Get(); }
+	FORCEINLINE void SetNetworkProxyActor(AActor* InOwner) { NetworkProxyActor = InOwner; }
 	
 protected:
 	
 private:
-	TWeakObjectPtr<AActor> Owner;
+	TWeakObjectPtr<AActor> NetworkProxyActor;
 };

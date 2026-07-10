@@ -20,9 +20,9 @@ int32 ULimenReplicatedUObject::GetFunctionCallspace(UFunction* Function, FFrame*
 	}
 
 	bool bIsOnServer = false;
-	if (Owner.IsValid())
+	if (NetworkProxyActor.IsValid())
 	{
-		if (const UNetDriver* NetDriver = Owner->GetNetDriver())
+		if (const UNetDriver* NetDriver = NetworkProxyActor->GetNetDriver())
 		{
 			bIsOnServer = NetDriver->IsServer();
 		}
@@ -80,22 +80,22 @@ bool ULimenReplicatedUObject::CallRemoteFunction(UFunction* Function, void* Para
 {
 	// return Super::CallRemoteFunction(Function, Parameters, OutParms, Stack);
 
-	if (!Function || !GetOwner())
+	if (!Function || !GetNetworkProxyActor())
 	{
 		return false;
 	}
 
-	if (!Owner.IsValid())
+	if (!NetworkProxyActor.IsValid())
 	{
 		return false;
 	}
 
-	UNetDriver* NetDriver = Owner->GetNetDriver();
+	UNetDriver* NetDriver = NetworkProxyActor->GetNetDriver();
 	if (!NetDriver)
 	{
 		return false;
 	}
 
-	NetDriver->ProcessRemoteFunction(Owner.Get(), Function, Parameters, OutParms, Stack, this);
+	NetDriver->ProcessRemoteFunction(NetworkProxyActor.Get(), Function, Parameters, OutParms, Stack, this);
 	return true;
 }
