@@ -14,6 +14,7 @@
 #include "ItemActions/LimenItemAction.h"
 #include "Net/UnrealNetwork.h"
 #include "Net/Core/PushModel/PushModel.h"
+#include "Widgets/LimenItemWidget.h"
 
 
 namespace Limen::Interaction::ItemTags
@@ -227,6 +228,24 @@ int32 ALimenItemBase::GetItemQuantity() const
 void ALimenItemBase::SetItemQuantity(const int32 InItemQuantity)
 {
 	ItemQuantity = InItemQuantity;
+}
+
+void ALimenItemBase::SetItemWidgetClass(const TSubclassOf<ULimenItemWidget>& InClass)
+{
+	ItemWidgetClass = InClass;
+}
+
+ULimenItemWidget* ALimenItemBase::GetItemWidget() const
+{	
+	if (ItemWidgetClass && !ItemWidget.IsValid())
+	{
+		ItemWidget = CreateWidget<ULimenItemWidget>(GetWorld(), ItemWidgetClass, FName(GetName() + TEXT("_Widget")));
+		if (ItemWidget.IsValid())
+		{
+			ItemWidget->BindItem(this);
+		}
+	}
+	return ItemWidget.Get();
 }
 
 void ALimenItemBase::Interact(AController* InController, APawn* InPawn)

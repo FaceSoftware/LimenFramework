@@ -13,6 +13,7 @@
 #include "LimenItemBase.generated.h"
 
 
+class ULimenItemWidget;
 class UMeshComponent;
 class UTexture;
 class ULimenItemAction;
@@ -123,8 +124,13 @@ public:
 #pragma endregion
 	
 	void SetItemQuantity(const int32 InItemQuantity);
+	void SetItemWidgetClass(const TSubclassOf<ULimenItemWidget>& InClass);
+	
+	ULimenItemWidget* GetItemWidget() const;
 
 protected:
+	UPROPERTY(EditAnywhere, Category="Item")
+	TSubclassOf<ULimenItemWidget> ItemWidgetClass;
 	UPROPERTY(EditDefaultsOnly, Category="Item")
 	FGameplayTagContainer ItemTags;
 	UPROPERTY(EditDefaultsOnly, Category="Item")
@@ -161,6 +167,8 @@ private:
 	TObjectPtr<ULimenItemAction> PrimaryItemAction;
 	
 	FTimerHandle InteractAnimationTimerHandle;
+	
+	mutable TWeakObjectPtr<ULimenItemWidget> ItemWidget;
 
 	UFUNCTION()
 	void OnRep_PickUpState();
