@@ -4,7 +4,8 @@
 
 #include "CoreMinimal.h"
 #include "Tickable.h"
-#include "LimenStorage/Public/LimenStorageItem.h"
+#include "Engine/TimerHandle.h"
+#include "LimenStorageItem.h"
 #include "LimenAttributeBase.generated.h"
 
 
@@ -89,6 +90,35 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Limen|Attributes")
 	float GetRechargeRate() const;
+	
+	UFUNCTION(BlueprintCallable, Category="Limen|Attributes")
+	void SetShouldFreezeWhenValueIsReached(const bool bShouldFreeze);
+	UFUNCTION(BlueprintCallable, Category="Limen|Attributes")
+	bool ShouldFreezeWhenValueIsReached() const;
+	
+	UFUNCTION(BlueprintCallable, Category="Limen|Attributes")
+	void SetFreezeRange(const FFloatRange& NewRange);
+	UFUNCTION(BlueprintCallable, Category="Limen|Attributes")
+	const FFloatRange& GetFreezeRange() const;
+	
+	UFUNCTION(BlueprintCallable, Category="Limen|Attributes")
+	void SetInitialValue(const float InInitialValue);
+	UFUNCTION(BlueprintCallable, Category="Limen|Attributes")
+	float GetInitialValue() const;
+	
+#if WITH_EDITORONLY_DATA
+	
+	UFUNCTION(BlueprintCallable, Category="Limen|Attributes")
+	void SetLogValue(bool bInLogValue);
+	UFUNCTION(BlueprintCallable, Category="Limen|Attributes")
+	bool IsLoggingValue() const;
+	
+#endif
+	
+	UFUNCTION(BlueprintCallable, Category="Limen|Attributes")
+	void SetRechargeDelay(const FFloatRange& InRechargeDelay);
+	UFUNCTION(BlueprintCallable, Category="Limen|Attributes")
+	FFloatRange GetRechargeDelay() const;
 	
 	/**
 	 * @brief Sets the attribute to a new value.

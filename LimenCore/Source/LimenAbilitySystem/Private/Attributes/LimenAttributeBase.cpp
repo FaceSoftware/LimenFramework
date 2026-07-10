@@ -3,6 +3,7 @@
 
 #include "Attributes/LimenAttributeBase.h"
 
+#include "TimerManager.h"
 #include "BlueprintLibraries/LimenCoreStatics.h"
 #include "Components/LimenAbilityComponent.h"
 #include "Engine/NetDriver.h"
@@ -11,7 +12,7 @@
 #include "Net/UnrealNetwork.h"
 
 
-ULimenAttributeBase::ULimenAttributeBase() : Super(), FTickableGameObject(ETickableTickType::Never)
+ULimenAttributeBase::ULimenAttributeBase() : FTickableGameObject(ETickableTickType::Never)
 {
 	MaxValue = 100.f;
 	InitialValue = 100.f;
@@ -171,7 +172,7 @@ void ULimenAttributeBase::Deinitialize(AActor* InOwner)
 
 void ULimenAttributeBase::Initialize()
 {
-	CurrentValue = InitialValue;
+	SetCurrentValueAs(InitialValue);
 	bIsInitialized = true;
 }
 
@@ -239,6 +240,60 @@ void ULimenAttributeBase::SetRechargeRate(const float Value)
 float ULimenAttributeBase::GetRechargeRate() const
 {
 	return RechargeRate;
+}
+
+void ULimenAttributeBase::SetShouldFreezeWhenValueIsReached(const bool bShouldFreeze)
+{
+	bShouldFreezeWhenValueIsReached = bShouldFreeze;
+}
+
+bool ULimenAttributeBase::ShouldFreezeWhenValueIsReached() const
+{
+	return bShouldFreezeWhenValueIsReached;
+}
+
+void ULimenAttributeBase::SetFreezeRange(const FFloatRange& NewRange)
+{
+	FreezeRange = NewRange;
+}
+
+const FFloatRange& ULimenAttributeBase::GetFreezeRange() const
+{
+	return FreezeRange;
+}
+
+void ULimenAttributeBase::SetInitialValue(const float InInitialValue)
+{
+	InitialValue = InInitialValue;
+}
+
+float ULimenAttributeBase::GetInitialValue() const
+{
+	return InitialValue;
+}
+	
+#if WITH_EDITORONLY_DATA
+
+void ULimenAttributeBase::SetLogValue(bool bInLogValue)
+{
+	bLogValue = bInLogValue;
+}
+
+bool ULimenAttributeBase::IsLoggingValue() const
+{
+	return bLogValue;
+}
+
+#endif
+
+void ULimenAttributeBase::SetRechargeDelay(const FFloatRange& InRechargeDelay)
+{
+	RechargeDelay = InRechargeDelay;
+}
+
+FFloatRange ULimenAttributeBase::GetRechargeDelay() const
+{
+	return RechargeDelay;
 }
 
 void ULimenAttributeBase::SetValue(const float Value)
