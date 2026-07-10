@@ -14,6 +14,13 @@ namespace ETextJustify
 }
 
 UENUM(BlueprintType)
+enum class ELimenSliderOrientation : uint8
+{
+	Horizontal = static_cast<uint8>(SLimenSlider::EOrientation::Horizontal),
+	Vertical = static_cast<uint8>(SLimenSlider::EOrientation::Vertical),
+};
+
+UENUM(BlueprintType)
 enum class ELimenSliderInput : uint8
 {
 	Undefined = static_cast<uint8>(SLimenSlider::ELimenSliderInput::Undefined),
@@ -158,6 +165,20 @@ protected:
 	FSlateColor BlinkColor;
 	UPROPERTY(EditAnywhere, Category="Blinking", meta=(ClampMin="0"))
 	float BlinkSpeed;
+	
+	UPROPERTY(EditAnywhere, Category="Display")
+	ELimenSliderOrientation SliderOrientation;
+	UPROPERTY(EditAnywhere, Category="Display")
+	bool bInvertFillDirection;
+	
+	/**
+	 * @brief Whether the slider should smoothly interpolate the fill between value changes.
+	 * @warning Disabling usage when bUserCanEditValue is set, due to the fact that it does not play well with user input.
+	 */
+	UPROPERTY(EditAnywhere, Category="Display", meta=(EditCondition="!bUserCanEditValue"))
+	bool bSmoothInterpSliderToValue;
+	UPROPERTY(EditAnywhere, Category="Display", meta=(EditCondition="bSmoothInterpSliderToValue"))
+	float InterpSpeed;
 	
 	UPROPERTY(EditAnywhere, Category="Display")
 	FSlateBrush BackgroundBrush;

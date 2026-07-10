@@ -13,14 +13,17 @@ ULimenSlider::ULimenSlider() : Super(),
                                SliderMaxValue(1), bUserCanEditValue(false),
                                SliderKeyInputTimerExponent(1.f),
                                StartingKeyInputInterval(1.f), MinKeyInputInterval(.2f),
+                               SliderOrientation(ELimenSliderOrientation::Horizontal),
+                               bSmoothInterpSliderToValue(false),
+                               InterpSpeed(1.f),
                                SliderPadding(FMargin(4.f)),
                                SliderDisplayMethod(ELimenSliderDisplay::Value),
                                DisplayBoxWidth(100.f),
                                DisplayHorizontalAlignment(HAlign_Center),
                                DisplayVerticalAlignment(VAlign_Center),
-                               TextColor(FColor::White),
-                               InvalidTextColor(FColor::Yellow),
-                               NumberTextJustification(ETextJustify::Type::Center)
+							   TextColor(FColor::White),
+							   InvalidTextColor(FColor::Yellow),
+							   NumberTextJustification(ETextJustify::Type::Center)
 {
 	InitialSliderValue = SliderMinValue;
 	
@@ -90,6 +93,10 @@ void ULimenSlider::SetValue(const float NewValue)
 	if (Slider.IsValid())
 	{
 		Slider->SetValue(NewValue);
+	}
+	else
+	{
+		InitialSliderValue = NewValue;
 	}
 }
 
@@ -172,11 +179,16 @@ TSharedRef<SWidget> ULimenSlider::RebuildWidget()
 	const SLimenSlider::ELimenSliderInputMethod RawInputMethod = static_cast<SLimenSlider::ELimenSliderInputMethod>(SliderInputMethod);
 	const SLimenSlider::ELimenSliderDisplay RawSliderDisplayMethod = static_cast<SLimenSlider::ELimenSliderDisplay>(SliderDisplayMethod);
 	const TArray<SLimenSlider::FValueColor> RawValueColors = FValueColor::ConvertArrayToRaw(ValueColors);
+	const SLimenSlider::EOrientation RawSliderOrientation = static_cast<SLimenSlider::EOrientation>(SliderOrientation);
 	
 	Slider = SNew(SLimenSlider)
 		.OnNewValueSet(BIND_UOBJECT_DELEGATE(SLimenSlider::FNewValueSet, NewValueSet))
 		.OnBlinkStateChanged(BIND_UOBJECT_DELEGATE(SLimenSlider::FBlinkEvent, BlinkStateChanged))
 		.bCanReceiveFocus(bCanReceiveFocus)
+		.SliderOrientation(RawSliderOrientation)
+		.bInvertFillDirection(bInvertFillDirection)
+		.bSmoothInterpSliderToValue(bSmoothInterpSliderToValue)
+		.InterpSpeed(InterpSpeed)
 		.SliderInputMethod(RawInputMethod)
 		.InitialSliderValue(InitialSliderValue)
 		.DecimalDigits(DecimalDigits)

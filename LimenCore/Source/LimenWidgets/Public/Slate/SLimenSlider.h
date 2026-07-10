@@ -7,6 +7,8 @@
 #include "Widgets/SCompoundWidget.h"
 
 
+class SHorizontalBox;
+class SVerticalBox;
 class SMouseDetector;
 class SPanel;
 class SImage;
@@ -19,6 +21,12 @@ class SEditableText;
 class LIMENWIDGETS_API SLimenSlider : public SCompoundWidget
 {
 public:
+	enum class EOrientation : uint8
+	{
+		Horizontal,
+		Vertical,
+	};
+	
 	enum class ELimenSliderInput : uint8
 	{
 		Undefined = 0,
@@ -61,9 +69,14 @@ public:
 		
 		SLATE_ARGUMENT(bool, bCanReceiveFocus)
 		SLATE_ARGUMENT(ELimenSliderDisplay, SliderDisplayMethod)
+		SLATE_ARGUMENT(EOrientation, SliderOrientation)
+		SLATE_ARGUMENT(bool, bInvertFillDirection)
+		SLATE_ARGUMENT(bool, bSmoothInterpSliderToValue)
+		SLATE_ARGUMENT(float, InterpSpeed)
+		SLATE_ARGUMENT(bool, bUserCanEditValue)
+		SLATE_ARGUMENT(float, InitialSliderValue)
 
 		SLATE_ATTRIBUTE(ELimenSliderInputMethod, SliderInputMethod)
-		SLATE_ATTRIBUTE(float, InitialSliderValue)
 		SLATE_ATTRIBUTE(int32, DecimalDigits)
 		SLATE_ATTRIBUTE(float, SliderMinValue)
 		SLATE_ATTRIBUTE(float, SliderMaxValue)
@@ -79,7 +92,6 @@ public:
 		SLATE_ATTRIBUTE(float, BlinkSpeed)
 		SLATE_ATTRIBUTE(TArray<FValueColor>, ValueColors)
 		SLATE_ATTRIBUTE(float, DisplayBoxWidth)
-		SLATE_ATTRIBUTE(bool, bUserCanEditValue)
 		SLATE_ATTRIBUTE(TEnumAsByte<EHorizontalAlignment>, DisplayHorizontalAlignment)
 		SLATE_ATTRIBUTE(TEnumAsByte<EVerticalAlignment>, DisplayVerticalAlignment)
 		SLATE_ATTRIBUTE(const FSlateBrush*, CustomImageBrush)
@@ -179,6 +191,12 @@ private:
 	TAttribute<float> StartingKeyInputInterval;
 	TAttribute<float> MinKeyInputInterval;
 	
+	EOrientation SliderOrientation;
+	bool bInvertFillDirection;
+	
+	bool bSmoothInterpSliderToValue;
+	float InterpSpeed;
+	
 #pragma endregion
 	
 	TSharedPtr<FActiveTimerHandle> BlinkTimerHandle;
@@ -188,10 +206,15 @@ private:
 	
 	int32 ValueChangeMultiplier;
 
+	struct FSmoothInterpSliderValueData
+	{
+		float CurrentFillPercent;
+	} InterpSliderData;
+
 	bool ValidateTextInput(const FString& InputText) const;
 	FText GetValueAsText() const;
-	void UpdateSliderPositionWithDelta(const FGeometry& MyGeometry, const float DeltaX);
-	void UpdateSliderPositionWithCursorPosition(const FGeometry& MyGeometry, const float LocalMouseX);
+	void UpdateSliderPositionWithDelta(const FGeometry& MyGeometry, const FVector2D& Delta);
+	void UpdateSliderPositionWithCursorPosition(const FGeometry& MyGeometry, const FVector2D& LocalMouseCoords);
 	void SetValueInternal(const ELimenSliderInput InputType, const float Value, const bool bShouldBroadcast);
 
 	EActiveTimerReturnType SetBlink(double InCurrentTime, float InDeltaTime);
@@ -201,4 +224,6 @@ private:
 	EActiveTimerReturnType TickChangeSliderValue(double InCurrentTime, float InDeltaTime);
 	
 	EActiveTimerReturnType SafeBroadcastValueSet(double InCurrentTime, float InDeltaTime);
+	
+	EActiveTimerReturnType TickSmoothInterpSliderValue(double InCurrentTime, float InDeltaTime);
 };
