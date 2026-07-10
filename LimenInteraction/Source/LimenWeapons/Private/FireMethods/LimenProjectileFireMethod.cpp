@@ -16,7 +16,7 @@ void ULimenProjectileFireMethod::ProcessFire(AController* Controller, APawn* Paw
 	Super::ProcessFire(Controller, Pawn, Weapon, ShotsToSimulate);
 	
 	if ((bAllowNonAuthorityPrediction && FLimenReplicationUtils::ShouldPerformNetworkPrediction(this)) ||
-		GetOwner()->HasAuthority())
+		GetNetworkProxyActor()->HasAuthority())
 	{
 		ProcessFireInternal(Controller, Pawn, Weapon);
 	}

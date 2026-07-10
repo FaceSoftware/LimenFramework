@@ -35,9 +35,9 @@ void ULimenWeaponFireMethod::Deinitialize()
 
 void ULimenWeaponFireMethod::ProcessFire(AController* Controller, APawn* Pawn, ALimenWeapon* Weapon, const uint64 ShotsToSimulate)
 {
-	SetOwner(Weapon);
+	SetNetworkProxyActor(Weapon);
 	
-	check(!GetOwner()->HasAuthority() || Controller)
+	check(!GetNetworkProxyActor()->HasAuthority() || Controller)
 	check(Pawn)
 	check(Weapon)
 	check(ShotsToSimulate > 0)
