@@ -21,7 +21,7 @@ void ULimenWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
 
-	TakeWidget()->SetCanTick(true);
+	// TakeWidget()->SetCanTick(true);
 	OnLimenAnimationFinished.AddUObject(this, &ThisClass::WidgetAnimationEnd_Internal);
 	OnLimenVisibilityChanged.AddUObject(this, &ThisClass::WidgetVisibilityChanged_Internal);
 }
