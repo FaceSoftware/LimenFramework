@@ -22,15 +22,15 @@ struct FSelectionSettingEntry
 	
 	FSelectionSettingEntry() = default;
 	explicit FSelectionSettingEntry(const FName& InId) : Id(InId) { }
-	explicit FSelectionSettingEntry(const FString& EntryText, const FString& EntryDescription = TEXT("")) :
+	explicit FSelectionSettingEntry(const FString& EntryText, const FString& DescriptionText = TEXT("")) :
 		Id(GetDeterministicId(EntryText)),
 		SettingEntryDisplayText(FText::FromString(EntryText)),
-		SettingEntryDescriptionText(FText::FromString(EntryDescription))
+		SettingEntryDescriptionText(FText::FromString(DescriptionText))
 	{ }
-	explicit FSelectionSettingEntry(const FText& EntryText, const FText& EntryDescription = FText()) :
+	explicit FSelectionSettingEntry(const FText& EntryText, const FText& DescriptionText = FText()) :
 		Id(GetDeterministicId(EntryText.ToString())),
 		SettingEntryDisplayText(EntryText),
-		SettingEntryDescriptionText(EntryDescription)
+		SettingEntryDescriptionText(DescriptionText)
 	{ }
 
 	/**

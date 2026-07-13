@@ -123,6 +123,9 @@ protected:
 	virtual void MapBeginUnload(const FGuid& MapId);
 	virtual void MapFinishUnload(const FGuid& MapId);
 	
+	virtual void MapEntered(const FGuid& MapId);
+	virtual void MapComplete(const FGuid& MapId);
+	
 private:
 	struct FMapInstance
 	{

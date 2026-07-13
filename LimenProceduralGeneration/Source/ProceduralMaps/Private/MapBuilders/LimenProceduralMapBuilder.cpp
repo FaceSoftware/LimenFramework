@@ -4,6 +4,7 @@
 #include "MapBuilders/LimenProceduralMapBuilder.h"
 
 #include "DataAssets/ProceduralMapParameters.h"
+#include "Engine/World.h"
 #include "MapBuildAlgorithms/LimenMapAlgorithm.h"
 #include "Maps/LimenProceduralMap.h"
 
@@ -223,17 +224,36 @@ void ALimenProceduralMapBuilder::MapFinishBuild(const FGuid& MapId, ULimenProced
 {
 	check(!IsMapBuilt(MapId))
 	
-	GetMapManager(MapId)->MapBuilt(Map);
-
+	ALimenProceduralMapManager* MapManager = GetMapManager(MapId);
+	check(MapManager)
+	
+	if (LIKELY(MapManager))
+	{
+		TWeakObjectPtr WeakThis(this);
+		MapManager->GetMapEnteredDelegate().AddLambda([WeakThis, MapId]
+		{
+			if (!WeakThis.IsValid()) { WeakThis->MapEntered(MapId); }
+		});
+		MapManager->GetMapCompleteDelegate().AddLambda([WeakThis, MapId]
+		{
+			if (!WeakThis.IsValid()) { WeakThis->MapComplete(MapId); }
+		});
+		
+		MapManager->MapBuilt(Map);
+	}
+	
 	MapsBuilt++;
 
-	FMapInstance& Instance = MapInstances.FindChecked(MapId);
-	Instance.bIsBuilt = true;
+	FMapInstance& InstanceRef = MapInstances.FindChecked(MapId);
+	InstanceRef.bIsBuilt = true;
 }
 
 void ALimenProceduralMapBuilder::MapBeginDestroy(const FGuid& MapId, ULimenProceduralMap* Map)
 {
 	check(IsMapBuilt(MapId))
+	
+	
+	
 	GetOnMapBeginDestroy().Broadcast(MapId);
 }
 
@@ -244,7 +264,7 @@ void ALimenProceduralMapBuilder::MapFinishDestroy(const FGuid& MapId, ULimenProc
 	FMapInstance& Instance = MapInstances.FindChecked(MapId);
 	Instance.bIsBuilt = false;
 
-	// For some reason this check is hit so the map manager was promoted to a strong object ptr
+	// For some reason this check is hit, so the map manager was promoted to a strong object ptr
 	check(Instance.MapManager.IsValid())
 	Instance.MapManager->Destroy();
 	Instance.MapManager.Reset();
@@ -262,6 +282,14 @@ void ALimenProceduralMapBuilder::MapFinishUnload(const FGuid& MapId)
 	check(IsMapLoaded(MapId));
 
 	MapInstances.Remove(MapId);
+}
+
+void ALimenProceduralMapBuilder::MapEntered(const FGuid& MapId)
+{
+}
+
+void ALimenProceduralMapBuilder::MapComplete(const FGuid& MapId)
+{
 }
 
 void ALimenProceduralMapBuilder::LoadMap_Internal(const FGuid& MapId)
@@ -335,14 +363,12 @@ void ALimenProceduralMapBuilder::AlgorithmFinish(const bool bSuccess, const FGui
 	GetOnMapFinishLoad().Broadcast(MapId);
 }
 
-void ALimenProceduralMapBuilder::StartBuildingMap(const FGuid& MapId,
-                                                  const FMapBuildCallback& FinishCallback)
+void ALimenProceduralMapBuilder::StartBuildingMap(const FGuid& MapId, const FMapBuildCallback& FinishCallback)
 {
 	PURE_VIRTUAL(ALimenProceduralMapBuilder::StartBuildingMap);
 }
 
-void ALimenProceduralMapBuilder::StartDestroyingMap(const FGuid& MapId,
-	const FMapBuildCallback& FinishCallback)
+void ALimenProceduralMapBuilder::StartDestroyingMap(const FGuid& MapId, const FMapBuildCallback& FinishCallback)
 {
 	PURE_VIRTUAL(ALimenProceduralMapBuilder::StartDestroyingMap);
 }
