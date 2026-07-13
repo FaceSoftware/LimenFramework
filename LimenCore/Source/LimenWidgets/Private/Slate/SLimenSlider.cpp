@@ -24,10 +24,10 @@ SLimenSlider::SLimenSlider() : bIsFocusable(false), CurrentSliderValue(0), bIsDr
                                bShouldRevertCursorIcon(false),
                                LastInputType(),
                                bIsBlinking(false),
-                               bIsBlinkColorActive(false), SliderDisplayMethod(), InputTimerTickCount(0),
-                               ValueChangeMultiplier(0), InterpSliderData(),
-                               SliderOrientation(EOrientation::Horizontal),
-                               bInvertFillDirection(false), bSmoothInterpSliderToValue(false), InterpSpeed(0)
+                               bIsBlinkColorActive(false), SliderDisplayMethod(), SliderOrientation(EOrientation::Horizontal),
+                               bInvertFillDirection(false), bSmoothInterpSliderToValue(false),
+                               InterpSpeed(0),
+                               InputTimerTickCount(0), ValueChangeMultiplier(0), InterpSliderData()
 {
 }
 
@@ -600,7 +600,7 @@ void SLimenSlider::UpdateSliderPositionWithCursorPosition(const FGeometry& MyGeo
 			
 			if (FMath::IsNearlyZero(RelevantSize)) { return; } // Prevent division by zero
 			
-			const float NormalizedValue = [&] -> float
+			const float NormalizedValue = [&]
 			{
 				const float TempValue = FMath::Clamp(RelevantMouseCoord / RelevantSize, 0.0f, 1.0f);
 				return bInvertFillDirection ? 1.f - TempValue : TempValue;
@@ -619,7 +619,7 @@ void SLimenSlider::UpdateSliderPositionWithCursorPosition(const FGeometry& MyGeo
 			
 			if (FMath::IsNearlyZero(RelevantSize)) { return; } // Prevent division by zero
 			
-			const float NormalizedValue = [&] -> float
+			const float NormalizedValue = [&]
 			{
 				const float TempValue = FMath::Clamp(RelevantMouseCoord / RelevantSize, 0.0f, 1.0f);
 				return bInvertFillDirection ? TempValue : 1.f - TempValue;
