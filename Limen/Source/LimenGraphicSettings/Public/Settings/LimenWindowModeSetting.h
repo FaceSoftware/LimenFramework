@@ -3,7 +3,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "../../../../../../FMOD/FMODStudio/Source/FMODStudioEditor/Private/AssetTypeActions_FMODEvent.h"
 #include "Settings/LimenSelectionSetting.h"
 #include "LimenWindowModeSetting.generated.h"
 
