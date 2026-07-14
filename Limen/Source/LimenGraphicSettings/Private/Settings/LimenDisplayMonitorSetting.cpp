@@ -98,11 +98,11 @@ void ULimenDisplayMonitorSetting::ApplySettingImplementation(const bool bUserReq
 	
 		checkf(TargetMonitorPtr, InvalidSelectionApplyAttemptMessage)
 	
-		FVector2D ScreenCenter;
-		ScreenCenter.X = ((TargetMonitorPtr->WorkArea.Right - TargetMonitorPtr->WorkArea.Left) / 2.f);
-		ScreenCenter.Y = ((TargetMonitorPtr->WorkArea.Bottom - TargetMonitorPtr->WorkArea.Top) / 2.f);
+		FVector2D TargetLocation;
+		TargetLocation.X = TargetMonitorPtr->WorkArea.Left;
+		TargetLocation.Y = TargetMonitorPtr->WorkArea.Top;
 	
-		GameWindow->MoveWindowTo(ScreenCenter);
+		GameWindow->MoveWindowTo(TargetLocation);
 	}
 }
 
