@@ -207,8 +207,7 @@ void ULimenResolutionSetting::OnWindowModeUpdated(const ULimenSetting* Setting)
 	const auto* WindowModeSetting = Cast<ULimenWindowModeSetting>(Setting);
 	CurrentWindowMode = WindowModeSetting->GetAppliedWindowMode();
 	
-	if (CurrentWindowMode == EWindowMode::Type::WindowedFullscreen ||
-		LastWindowMode == EWindowMode::Type::WindowedFullscreen)
+	if (CurrentWindowMode == EWindowMode::Type::WindowedFullscreen || LastWindowMode == EWindowMode::Type::WindowedFullscreen)
 	{
 		SetDefaultValue();
 		ApplySetting();
@@ -236,8 +235,10 @@ void ULimenResolutionSetting::OnMonitorDisplayUpdated(const ULimenSetting* Setti
 	{
 		PossibleSelections.Push(FSelectionSettingEntry(FText::AsCultureInvariant(FormatResolution(SupportedResolution))));
 	}
-	
 	OnSettingPossibleValuesUpdated.Broadcast(this);
+	
+	SetNewValue(FSelectionSettingEntry::GetDeterministicId(FormatResolution(GSystemResolution.ResX, GSystemResolution.ResY)));
+	ApplySetting();
 }
 
 void ULimenResolutionSetting::ResolutionConfirmationReceived(ULimenGenericModalWidget* ULimenGenericModalWidget, const bool bConfirmed)
