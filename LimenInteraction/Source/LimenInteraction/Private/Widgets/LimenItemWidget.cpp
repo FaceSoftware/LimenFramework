@@ -6,7 +6,8 @@
 
 ULimenItemWidget::ULimenItemWidget(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer), bHasRunBoundLogic(false)
 {
-	Visibility = DefaultVisibleState = ESlateVisibility::HitTestInvisible;
+	DefaultVisibleState = ESlateVisibility::HitTestInvisible;
+	SetVisibilityInternal(DefaultVisibleState);
 	DefaultHiddenState = ESlateVisibility::Collapsed;
 }
 
