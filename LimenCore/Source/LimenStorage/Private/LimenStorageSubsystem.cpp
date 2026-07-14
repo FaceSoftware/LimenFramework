@@ -46,10 +46,10 @@ FLimenStorageSubsystem::~FLimenStorageSubsystem()
 void FLimenStorageSubsystem::InitializeStorage(ULimenSaveSubsystem* InSaveSubsystem, UObject* InContextObject)
 {
 	ContextObject = TStrongObjectPtr(InContextObject);
-	SaveSubsystem = InSaveSubsystem;
-	if (ensureAlways(SaveSubsystem.IsValid()))
+	SaveSubsystemWeakPtr = InSaveSubsystem;
+	if (ensureAlways(SaveSubsystemWeakPtr.IsValid()))
 	{
-		auto* TempSaveData = Cast<ULimenStorageSaveData>(SaveSubsystem->LoadData(SaveDataName));
+		auto* TempSaveData = Cast<ULimenStorageSaveData>(SaveSubsystemWeakPtr->LoadData(SaveDataName));
 		CurrentSaveData = TStrongObjectPtr(TempSaveData);
 		bHasSavedData = CurrentSaveData.IsValid();
 		if (!bHasSavedData)
@@ -239,9 +239,9 @@ void FLimenStorageSubsystem::Save_Internal()
 		}
 	}
 
-	if (SaveSubsystem.IsValid())
+	if (SaveSubsystemWeakPtr.IsValid())
 	{
-		verify(SaveSubsystem->SaveData(CurrentSaveData.Get(), SaveDataName));
+		verify(SaveSubsystemWeakPtr->SaveData(CurrentSaveData.Get(), SaveDataName));
 	}
 }
 
@@ -292,7 +292,14 @@ void ULimenGameInstanceStorageSubsystem::Deinitialize()
 void ULimenLocalPlayerStorageSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
-	InitializeStorage(Collection.InitializeDependency<ULimenSaveSubsystem>(), this);
+	
+	const ULocalPlayer* LocalPlayer = GetLocalPlayerChecked();
+	const UGameInstance* GameInst = LocalPlayer->GetGameInstance();
+	check(GameInst)
+	ULimenSaveSubsystem* SaveSubsystem = GameInst->GetSubsystem<ULimenSaveSubsystem>();
+	check(SaveSubsystem)
+	
+	InitializeStorage(SaveSubsystem, this);
 }
 
 void ULimenLocalPlayerStorageSubsystem::Deinitialize()

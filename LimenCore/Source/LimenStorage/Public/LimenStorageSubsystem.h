@@ -133,7 +133,7 @@ protected:
 	virtual const FLoadFunctor& GetLoadFunctor();
 	
 private:
-	TWeakObjectPtr<ULimenSaveSubsystem> SaveSubsystem;
+	TWeakObjectPtr<ULimenSaveSubsystem> SaveSubsystemWeakPtr;
 	TArray<TStrongObjectPtr<ULimenStorageItem>> StorageItems;
 	TStrongObjectPtr<ULimenStorageSaveData> CurrentSaveData;
 	TStrongObjectPtr<UObject> ContextObject;
