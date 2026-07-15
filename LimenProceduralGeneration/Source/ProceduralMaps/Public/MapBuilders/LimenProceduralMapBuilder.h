@@ -39,6 +39,10 @@ public:
 	
 	explicit ALimenProceduralMapBuilder(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
 	virtual void NotifyActorRegistry(const FGameplayTag& Id, AActor* Actor) override;
+	
+	void AddMapCollection(const FProceduralMapGroup& Collection);
+	void AddMapCollection(FProceduralMapGroup&& Collection);
+	void ClearMapCollection();
 
 	FGuid LoadMap(const FName GroupName, const int32 Index);
 	void BuildMap(const FGuid& MapId);

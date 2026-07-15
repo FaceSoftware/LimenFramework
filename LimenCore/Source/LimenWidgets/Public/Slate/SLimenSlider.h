@@ -75,6 +75,7 @@ public:
 		SLATE_ARGUMENT(float, InterpSpeed)
 		SLATE_ARGUMENT(bool, bUserCanEditValue)
 		SLATE_ARGUMENT(float, InitialSliderValue)
+		SLATE_ARGUMENT(bool, bClampValueToDecimals)
 
 		SLATE_ATTRIBUTE(ELimenSliderInputMethod, SliderInputMethod)
 		SLATE_ATTRIBUTE(int32, DecimalDigits)
@@ -196,6 +197,7 @@ private:
 	
 	bool bSmoothInterpSliderToValue;
 	float InterpSpeed;
+	bool bClampValueToDecimals;
 	
 #pragma endregion
 	

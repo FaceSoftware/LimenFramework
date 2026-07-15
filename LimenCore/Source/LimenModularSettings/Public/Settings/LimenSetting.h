@@ -61,12 +61,19 @@ public:
 	virtual FSettingUpdated& GetOnSettingApplied() & override final;
 	virtual FSettingUpdated& GetOnSettingEditableStateChanged() & override final;
 	
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings")
 	virtual bool CanEdit() const override;
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings")
 	virtual bool ShouldReApplyOnPlayerControllerChange() const override;
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings")
 	virtual bool ShouldReApplyOnPawnChange() const override;
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings")
 	virtual void ApplySetting(bool bUserRequest = false) override final;
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings")
 	virtual bool IsApplied() const override final;
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings")
 	virtual void SetDefaults() override;
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings")
 	virtual void SetDefaultValue() override final;
 	
 #pragma endregion

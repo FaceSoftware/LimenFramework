@@ -19,6 +19,7 @@ ULimenGenericModalWidget::ULimenGenericModalWidget(const FObjectInitializer& InO
 	SetWidgetLevel(20);
 	SetDefaultVisibleState(ESlateVisibility::Visible);
 	SetDefaultHiddenState(ESlateVisibility::Collapsed);
+	SetVisibilityInternal(GetDefaultVisibleState());
 }
 
 void ULimenGenericModalWidget::SetParams(const FModalParams& InParams)
@@ -29,7 +30,5 @@ void ULimenGenericModalWidget::SetParams(const FModalParams& InParams)
 
 void ULimenGenericModalWidget::ModalDismissed(const bool bAccepted)
 {
-	DestroyWidget();
 	OnModalResponseReceived.Broadcast(this, bAccepted);
-	BP_OnModalResponseReceived.Broadcast(this, bAccepted);
 }

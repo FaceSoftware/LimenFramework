@@ -8,11 +8,12 @@
 
 
 ULimenSlider::ULimenSlider() : Super(),
-                               bCanReceiveFocus(false),
-                               SliderInputMethod(ELimenSliderInputMethod::MousePosition), InitialSliderValue(0.f), DecimalDigits(1), SliderMinValue(0),
-                               SliderMaxValue(1), bUserCanEditValue(false),
-                               SliderKeyInputTimerExponent(1.f),
-                               StartingKeyInputInterval(1.f), MinKeyInputInterval(.2f),
+                               bClampValueToDecimals(true),
+                               bCanReceiveFocus(false), SliderInputMethod(ELimenSliderInputMethod::MousePosition), InitialSliderValue(0.f), DecimalDigits(1),
+                               SliderMinValue(0), SliderMaxValue(1),
+                               bUserCanEditValue(false),
+                               SliderKeyInputTimerExponent(1.f), StartingKeyInputInterval(1.f),
+                               MinKeyInputInterval(.2f),
                                SliderOrientation(ELimenSliderOrientation::Horizontal),
                                bSmoothInterpSliderToValue(false),
                                InterpSpeed(1.f),
@@ -20,7 +21,7 @@ ULimenSlider::ULimenSlider() : Super(),
                                SliderDisplayMethod(ELimenSliderDisplay::Value),
                                DisplayBoxWidth(100.f),
                                DisplayHorizontalAlignment(HAlign_Center),
-                               DisplayVerticalAlignment(VAlign_Center),
+							   DisplayVerticalAlignment(VAlign_Center),
 							   TextColor(FColor::White),
 							   InvalidTextColor(FColor::Yellow),
 							   NumberTextJustification(ETextJustify::Type::Center)
@@ -218,7 +219,8 @@ TSharedRef<SWidget> ULimenSlider::RebuildWidget()
 		.NumberTextMargin(NumberTextMargin)
 		.SliderKeyInputTimerExponent(SliderKeyInputTimerExponent)
 		.StartingKeyInputInterval(StartingKeyInputInterval)
-		.MinKeyInputInterval(MinKeyInputInterval);
+		.MinKeyInputInterval(MinKeyInputInterval)
+		.bClampValueToDecimals(bClampValueToDecimals);
 	
 	return Slider.ToSharedRef();
 }

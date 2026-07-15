@@ -26,6 +26,21 @@ void ALimenProceduralMapBuilder::NotifyActorRegistry(const FGameplayTag& Id, AAc
 	// Todo: Feed data to map managers
 }
 
+void ALimenProceduralMapBuilder::AddMapCollection(const FProceduralMapGroup& Collection)
+{
+	MapCollections.Add(Collection);
+}
+
+void ALimenProceduralMapBuilder::AddMapCollection(FProceduralMapGroup&& Collection)
+{
+	MapCollections.Add(MoveTempIfPossible(Collection));
+}
+
+void ALimenProceduralMapBuilder::ClearMapCollection()
+{
+	MapCollections.Empty(0);
+}
+
 FGuid ALimenProceduralMapBuilder::LoadMap(const FName GroupName, const int32 Index)
 {
 	check(DoesMapExist(GroupName, Index));

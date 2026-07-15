@@ -73,7 +73,7 @@ void ULimenRayTracedShadowsSetting::RayTracingSettingApplied(const ULimenSetting
 
 	const auto* RTSetting = CastChecked<ULimenRayTracingSetting>(Setting);
 	
-	SetNewValue(RTSetting->IsEnabled() ? DefaultSelectionId : DisabledEntry.Id);
+	SetNewToggleValue(RTSetting->IsEnabled());
 	ApplySetting(false);
 	
 	bCanEditOverride = RTSetting->IsEnabled();

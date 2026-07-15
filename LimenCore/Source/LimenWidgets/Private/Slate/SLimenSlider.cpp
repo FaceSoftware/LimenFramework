@@ -24,9 +24,10 @@ SLimenSlider::SLimenSlider() : bIsFocusable(false), CurrentSliderValue(0), bIsDr
                                bShouldRevertCursorIcon(false),
                                LastInputType(),
                                bIsBlinking(false),
-                               bIsBlinkColorActive(false), SliderDisplayMethod(), SliderOrientation(EOrientation::Horizontal),
+                               bIsBlinkColorActive(false), SliderDisplayMethod(),
+                               SliderOrientation(EOrientation::Horizontal),
                                bInvertFillDirection(false), bSmoothInterpSliderToValue(false),
-                               InterpSpeed(0),
+                               InterpSpeed(0), bClampValueToDecimals(false),
                                InputTimerTickCount(0), ValueChangeMultiplier(0), InterpSliderData()
 {
 }
@@ -59,6 +60,7 @@ void SLimenSlider::Construct(const FArguments& InArgs)
 	bInvertFillDirection = InArgs._bInvertFillDirection;
 	bSmoothInterpSliderToValue = InArgs._bSmoothInterpSliderToValue && !InArgs._bUserCanEditValue;
 	InterpSpeed = InArgs._InterpSpeed;
+	bClampValueToDecimals = InArgs._bClampValueToDecimals;
 	
 	
 	TSharedRef<SWidget> EditorOrSpacer = SNew(SSpacer);
@@ -639,34 +641,42 @@ void SLimenSlider::SetValueInternal(const ELimenSliderInput InputType, const flo
 	const float Max = SliderMaxValue.Get();
 	
 	const float PreviousValue = CurrentSliderValue;
-	const float NewClampedValue = FMath::Clamp(Value, Min, Max);
-	if (NewClampedValue == PreviousValue) { return; }
-	
-	CurrentSliderValue = NewClampedValue;
-
-	if (SliderImage.IsValid())
+	const float SanitizedValue = [&]
 	{
-		InterpSliderData.CurrentFillPercent = PreviousValue;
-		RegisterActiveTimer(0.f, FWidgetActiveTimerDelegate::CreateSP(this, &SLimenSlider::TickSmoothInterpSliderValue));
+		const float NewClampedValue = FMath::Clamp(Value, Min, Max);
+		return bClampValueToDecimals
+			       ? FLimenMath::RoundToNearestDecimal(NewClampedValue, DecimalDigits.Get())
+			       : NewClampedValue;
+	}();
+	
+	if (SanitizedValue != PreviousValue)
+	{
+		CurrentSliderValue = SanitizedValue;
+		
+		if (SliderImage.IsValid())
+		{
+			InterpSliderData.CurrentFillPercent = PreviousValue;
+			RegisterActiveTimer(0.f, FWidgetActiveTimerDelegate::CreateSP(this, &SLimenSlider::TickSmoothInterpSliderValue));
+		}
+		
+		ValueChanged(LastInputType, GetValue());
+		if (bShouldBroadcast)
+		{
+			check(InputType != ELimenSliderInput::Undefined)
+			LastInputType = InputType;
+		
+			if (!BroadcastValueSetTimerHandle.IsValid())
+			{
+				using FDelegate = FWidgetActiveTimerDelegate;
+				BroadcastValueSetTimerHandle = RegisterActiveTimer(
+					0.f, FDelegate::CreateSP(this, &SLimenSlider::SafeBroadcastValueSet));
+			}
+		}
 	}
-
+	
 	if (SliderTextDisplay.IsValid())
 	{
 		SliderTextDisplay->SetText(GetValueAsText());
-	}
-
-	ValueChanged(LastInputType, GetValue());
-	if (bShouldBroadcast)
-	{
-		check(InputType != ELimenSliderInput::Undefined)
-		LastInputType = InputType;
-		
-		if (!BroadcastValueSetTimerHandle.IsValid())
-		{
-			using FDelegate = FWidgetActiveTimerDelegate;
-			BroadcastValueSetTimerHandle = RegisterActiveTimer(
-				0.f, FDelegate::CreateSP(this, &SLimenSlider::SafeBroadcastValueSet));
-		}
 	}
 }
 

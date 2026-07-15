@@ -112,6 +112,11 @@ bool ULimenToggleSetting::IsEnabled() const
 	return GetAppliedValue() == EnabledEntry;
 }
 
+bool ULimenToggleSetting::SetNewToggleValue(const bool bNewValue)
+{
+	return SetNewValue(bNewValue ? EnabledEntry.Id : DisabledEntry.Id);
+}
+
 void ULimenToggleSetting::SetEnabledEntryDescription(const FText& InText)
 {
 	EnabledEntry.SettingEntryDescriptionText = InText;

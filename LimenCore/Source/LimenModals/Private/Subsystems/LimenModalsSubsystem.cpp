@@ -79,10 +79,7 @@ void UConfirmationModalAsyncAction::Activate()
 
 void UConfirmationModalAsyncAction::ModalDismissed(ULimenGenericModalWidget* ModalWidget, const bool bAccepted)
 {
-	if (OnModalDismissed.IsBound())
-	{
-		OnModalDismissed.Broadcast(ModalWidget, true);
-	}
+	OnModalDismissed.Broadcast(ModalWidget);
 }
 
 UConsentModalAsyncAction* UConsentModalAsyncAction::DisplayConsentModal(const UObject* WorldContextObject,
@@ -107,8 +104,5 @@ void UConsentModalAsyncAction::Activate()
 
 void UConsentModalAsyncAction::ModalDismissed(ULimenGenericModalWidget* ModalWidget, const bool bAccepted)
 {
-	if (OnModalDismissed.IsBound())
-	{
-		OnModalDismissed.Broadcast(ModalWidget, bAccepted);
-	}
+	OnModalDismissed.Broadcast(ModalWidget, bAccepted);
 }

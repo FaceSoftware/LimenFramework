@@ -156,6 +156,9 @@ class LIMENSTORAGE_API ULimenGameInstanceStorageSubsystem : public UGameInstance
 public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
+	
+	UFUNCTION(BlueprintCallable, Category="Storage Subsystem")
+	virtual bool HasSavedData() const override;
 };
 
 
@@ -171,4 +174,7 @@ class LIMENSTORAGE_API ULimenLocalPlayerStorageSubsystem : public ULocalPlayerSu
 public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
+	
+	UFUNCTION(BlueprintCallable, Category="Storage Subsystem")
+	virtual bool HasSavedData() const override;
 };

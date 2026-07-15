@@ -441,7 +441,8 @@ TSharedRef<SWidget> ULimenComboBoxSettingEntry::HandleGenerateWidget(TSharedPtr<
 PRAGMA_DISABLE_DEPRECATION_WARNINGS
 	return SNew(STextBlock)
 		.Text(Entry.DisplayText())
-		.Font(Font);
+		.Font(Font)
+		.ToolTipText(Entry.SettingEntryDescriptionText);
 PRAGMA_ENABLE_DEPRECATION_WARNINGS
 }
 

@@ -40,8 +40,9 @@ class LIMENMODALS_API UConfirmationModalAsyncAction : public UBlueprintAsyncActi
 	GENERATED_BODY()
 
 public:
+	DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FConfirmationModalDelegate, ULimenGenericModalWidget*, ModalWidget);
 	UPROPERTY(BlueprintAssignable)
-	ULimenGenericModalWidget::FBPModalDelegate OnModalDismissed;
+	FConfirmationModalDelegate OnModalDismissed;
 	
 	UFUNCTION(BlueprintCallable, Category="Limen|Modals", meta=(WorldContext="WorldContextObject"))
 	static UConfirmationModalAsyncAction* DisplayConfirmationModal(const UObject* WorldContextObject, const FModalParams& InParams);
@@ -52,8 +53,7 @@ private:
 	UPROPERTY()
 	TObjectPtr<UWorld> World;
 	FModalParams Params;
-
-	UFUNCTION()
+	
 	void ModalDismissed(ULimenGenericModalWidget* ModalWidget, const bool bAccepted);
 };
 
@@ -63,8 +63,9 @@ class LIMENMODALS_API UConsentModalAsyncAction : public UBlueprintAsyncActionBas
 	GENERATED_BODY()
 
 public:
+	DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FConsentModalDelegate, ULimenGenericModalWidget*, ModalWidget, bool, bAccepted);
 	UPROPERTY(BlueprintAssignable)
-	ULimenGenericModalWidget::FBPModalDelegate OnModalDismissed;
+	FConsentModalDelegate OnModalDismissed;
 	
 	UFUNCTION(BlueprintCallable, Category="Limen|Modals", meta=(WorldContext="WorldContextObject"))
 	static UConsentModalAsyncAction* DisplayConsentModal(const UObject* WorldContextObject, const FModalParams& InParams);
@@ -75,7 +76,6 @@ private:
 	UPROPERTY()
 	TObjectPtr<UWorld> World;
 	FModalParams Params;
-
-	UFUNCTION()
+	
 	void ModalDismissed(ULimenGenericModalWidget* ModalWidget, const bool bAccepted);
 };

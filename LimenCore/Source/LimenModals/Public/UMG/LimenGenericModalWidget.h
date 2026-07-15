@@ -18,16 +18,16 @@ struct LIMENMODALS_API FModalParams
 	FModalParams(const FString& InTitle, const FString& InContent);
 	FModalParams(const FText& InTitle, const FText& InContent);
 
-	UPROPERTY(EditAnywhere, BlueprintReadOnly)
-	FText Title = FText::FromString(TEXT("ModalTile"));
-	UPROPERTY(EditAnywhere, BlueprintReadOnly)
-	FText Content = FText::FromString(TEXT("ModalContent"));
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FText Title = FText::AsCultureInvariant(TEXT("ModalTile"));
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FText Content = FText::AsCultureInvariant(TEXT("ModalContent"));
 };
 
 /**
  * 
  */
-UCLASS()
+UCLASS(Abstract)
 class LIMENMODALS_API ULimenGenericModalWidget : public ULimenWidget
 {
 	GENERATED_BODY()
@@ -35,9 +35,6 @@ class LIMENMODALS_API ULimenGenericModalWidget : public ULimenWidget
 public:
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FModalDelegate, ULimenGenericModalWidget* /* ModalWidget */, bool /* bAccepted */);
 	FModalDelegate OnModalResponseReceived;
-	DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FBPModalDelegate, ULimenGenericModalWidget*, ModalWidget, bool, bAccepted);
-	UPROPERTY(BlueprintAssignable, DisplayName="OnModalResponseReceived")
-	FBPModalDelegate BP_OnModalResponseReceived;
 
 	explicit ULimenGenericModalWidget(const FObjectInitializer& InObjectInitializer = FObjectInitializer::Get());
 	void SetParams(const FModalParams& InParams);
@@ -45,10 +42,8 @@ public:
 protected:
 	UPROPERTY(BlueprintReadOnly)
 	FModalParams ModalParams;
-
-	UFUNCTION(BlueprintImplementableEvent)
-	void ModalParamsUpdated(const FModalParams& InModalParams);
-
-	UFUNCTION(BlueprintCallable, Category="Limen|Modals")
+	
 	void ModalDismissed(const bool bAccepted);
+	
+	virtual void ModalParamsUpdated(const FModalParams& InModalParams) PURE_VIRTUAL(ULimenGenericModalWidget::ModalParamsUpdated)
 };

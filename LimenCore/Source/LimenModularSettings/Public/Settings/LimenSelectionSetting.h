@@ -85,10 +85,15 @@ public:
 	
 #pragma region TLimenSettingInterface
 	
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings|Selection Setting")
 	virtual bool SetNewValue(const FSelectionSettingEntry& NewValue) override final;
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings|Selection Setting")
 	virtual bool IsValueValid(const FSelectionSettingEntry& Test) override final;
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings|Selection Setting")
 	virtual const TArray<FSelectionSettingEntry>& GetSettingValues() const & override final;
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings|Selection Setting")
 	virtual FSelectionSettingEntry GetCurrentValue() const override final;
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings|Selection Setting")
 	virtual FSelectionSettingEntry GetAppliedValue() const override final;
 
 #pragma endregion
@@ -129,7 +134,11 @@ class LIMENMODULARSETTINGS_API ULimenToggleSetting : public ULimenSelectionSetti
 public:
 	ULimenToggleSetting();
 	
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings|Toggle Setting")
 	bool IsEnabled() const;
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings|Toggle Setting")
+	bool SetNewToggleValue(const bool bNewValue);
+	
 	
 protected:
 	/**

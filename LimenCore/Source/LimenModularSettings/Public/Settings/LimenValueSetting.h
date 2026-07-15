@@ -24,10 +24,15 @@ public:
 	
 #pragma region TLimenSettingInterface
 	
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings|Value Setting")
 	virtual bool SetNewValue(const float& NewValue) override;
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings|Value Setting")
 	virtual bool IsValueValid(const float& Test) override;
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings|Value Setting")
 	virtual const TArray<float>& GetSettingValues() const & override final;
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings|Value Setting")
 	virtual float GetCurrentValue() const override final;
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings|Value Setting")
 	virtual float GetAppliedValue() const override final;
 	
 #pragma endregion

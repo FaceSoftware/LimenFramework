@@ -45,18 +45,16 @@ bool ULimenValueSetting::IsValueValid(const float& Test)
 }
 
 bool ULimenValueSetting::SetNewValue(const float& NewValue)
-{
-	const float SanitizedSelection = FLimenMath::RoundToNearestDecimal(NewValue, DecimalsDisplayed);
-	
-	if (!CanEdit() || !IsValueValid(SanitizedSelection))
+{	
+	if (!CanEdit() || !IsValueValid(NewValue))
 	{
 		ULimenCoreStatics::LimenLog(
-			this, FString::Printf(TEXT("Error setting '%s' to '%f'"), *GetDisplayName().ToString(), SanitizedSelection),
+			this, FString::Printf(TEXT("Error setting '%s' to '%f'"), *GetDisplayName().ToString(), NewValue),
 			ELogType::Error);
 		return false;
 	}
  	
-	CurrentSettingValue = SanitizedSelection;
+	CurrentSettingValue = NewValue;
 	OnSettingUpdated.Broadcast(this);
 	return true;
 }

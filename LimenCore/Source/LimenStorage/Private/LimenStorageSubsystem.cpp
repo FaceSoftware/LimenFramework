@@ -283,6 +283,11 @@ void ULimenGameInstanceStorageSubsystem::Deinitialize()
 	DeinitializeStorage();
 }
 
+bool ULimenGameInstanceStorageSubsystem::HasSavedData() const
+{
+	return FLimenStorageSubsystem::HasSavedData();
+}
+
 
 ///
 ///
@@ -306,4 +311,9 @@ void ULimenLocalPlayerStorageSubsystem::Deinitialize()
 {
 	Super::Deinitialize();
 	DeinitializeStorage();
+}
+
+bool ULimenLocalPlayerStorageSubsystem::HasSavedData() const
+{
+	return FLimenStorageSubsystem::HasSavedData();
 }

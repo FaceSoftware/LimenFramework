@@ -140,6 +140,11 @@ public:
 	virtual float GetStepSize() const;
 
 protected:
+	/**
+	 * @brief Whether the input value should be clamped to the number of displayed decimals.
+	 */
+	UPROPERTY(EditAnywhere, Category="Input")
+	bool bClampValueToDecimals;
 	UPROPERTY(EditAnywhere, Category="Input")
 	bool bCanReceiveFocus;
 	UPROPERTY(EditAnywhere, Category="Input")
