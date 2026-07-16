@@ -5,7 +5,6 @@
 
 #include "BlueprintLibraries/LimenCoreStatics.h"
 
-
 #define LOCTEXT_NAMESPACE "Settings"
 
 
@@ -28,12 +27,12 @@ const TArray<FSelectionSettingEntry>& ULimenSelectionSetting::GetSettingValues()
 
 FSelectionSettingEntry ULimenSelectionSetting::GetCurrentValue() const
 {
-	return CurrentSelection;
+	return FSelectionSettingEntry(CurrentSelection);
 }
 
 FSelectionSettingEntry ULimenSelectionSetting::GetAppliedValue() const
 {
-	return AppliedSelection;
+	return FSelectionSettingEntry(AppliedSelection);
 }
 
 bool ULimenSelectionSetting::IsValueValid(const FSelectionSettingEntry& Test)
@@ -50,7 +49,7 @@ bool ULimenSelectionSetting::SetNewValue(const FSelectionSettingEntry& NewValue)
 		return false;
 	}
 	
-	CurrentSelection = *PossibleSelections.FindByKey(NewValue.Id);
+	CurrentSelection = NewValue.Id;
 	GetOnSettingUpdated().Broadcast(this);
 	return true;
 }
@@ -59,7 +58,7 @@ void ULimenSelectionSetting::PostDataLoaded()
 {
 	Super::PostDataLoaded();
 	
-	const FSelectionSettingEntry* ValuePtr = PossibleSelections.FindByKey(AppliedSelection.Id);
+	const FSelectionSettingEntry* ValuePtr = PossibleSelections.FindByKey(AppliedSelection);
 	if (UNLIKELY(!ValuePtr))
 	{
 		LimenLog(this, FString::Printf(TEXT("Unable to find value with id '%s'"),

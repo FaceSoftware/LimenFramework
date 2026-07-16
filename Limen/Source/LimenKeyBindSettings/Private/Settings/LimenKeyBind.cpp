@@ -19,7 +19,7 @@ FSaveableEnhancedActionKeyMapping::FSaveableEnhancedActionKeyMapping(const FEnha
 {
 }
 
-bool FSaveableEnhancedActionKeyMapping::Serialize(FArchive& Ar)
+void FSaveableEnhancedActionKeyMapping::Serialize(FArchive& Ar)
 {
 	if (Ar.IsSaving())
 	{
@@ -32,8 +32,6 @@ bool FSaveableEnhancedActionKeyMapping::Serialize(FArchive& Ar)
 		Ar << TempName;
 		Key = FKey(TempName);
 	}
-	
-	return true;
 }
 
 ULimenKeyBind::ULimenKeyBind()

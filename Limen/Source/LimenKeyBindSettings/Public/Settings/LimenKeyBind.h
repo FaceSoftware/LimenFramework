@@ -20,7 +20,7 @@ struct FSaveableEnhancedActionKeyMapping : public FEnhancedActionKeyMapping
 
 	FSaveableEnhancedActionKeyMapping() = default;
 	explicit FSaveableEnhancedActionKeyMapping(const FEnhancedActionKeyMapping& InKeyMapping);
-    bool Serialize(FArchive& Ar);
+    void Serialize(FArchive& Ar);
 };
 
 /**

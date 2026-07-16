@@ -104,7 +104,6 @@ void ULimenSetting::SetDefaultValue()
 	OnSettingUpdated.Broadcast(this);
 }
 
-
 void ULimenSetting::PostDataLoaded()
 {
 	bShouldLoadData = false;

@@ -137,7 +137,14 @@ void ULimenAsyncActionKeyRebind::ResetStates(const bool bIsBeingDestroyed) const
 	if (PlayerController.IsValid())
 	{
 		PlayerController->EnableInput(PlayerController.Get());
-		PlayerController->SetInputMode(PreviousInputMode);
+		if (PreviousInputMode != ELimenInputMode::Undefined)
+		{
+			PlayerController->SetInputMode(PreviousInputMode);
+		}
+		else
+		{
+			PlayerController->SetUIInput();
+		}
 	}
 	if (DisplayModal != nullptr)
 	{

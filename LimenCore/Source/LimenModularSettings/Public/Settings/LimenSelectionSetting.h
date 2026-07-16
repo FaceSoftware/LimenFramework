@@ -36,7 +36,7 @@ struct FSelectionSettingEntry
 	/**
 	 * @brief Unique identifier for the selection setting entry.
 	 */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, SaveGame)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FName Id;
 	/**
 	 * The localized text used to display this selection entry in the user interface.
@@ -79,7 +79,7 @@ class LIMENMODULARSETTINGS_API ULimenSelectionSetting : public ULimenSetting, pu
 	GENERATED_BODY()
 
 public:	
-	ULimenSelectionSetting();
+	ULimenSelectionSetting();;
 	
 	bool SetNewValue(const FName& ValueId); 
 	
@@ -121,8 +121,8 @@ protected:
 	
 private:
 	UPROPERTY(SaveGame)
-	FSelectionSettingEntry AppliedSelection;
-	FSelectionSettingEntry CurrentSelection;
+	FName AppliedSelection;
+	FName CurrentSelection;
 };
 
 
@@ -138,7 +138,6 @@ public:
 	bool IsEnabled() const;
 	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings|Toggle Setting")
 	bool SetNewToggleValue(const bool bNewValue);
-	
 	
 protected:
 	/**

@@ -10,13 +10,6 @@ void ULimenModularSettingsSubsystem::Initialize(FSubsystemCollectionBase& Collec
 {
 	// Load default values
 	LoadDefaultSettingsList();
-
-	for (auto* Setting : GetItems<ULimenSetting>())
-	{
-		check(Setting != nullptr);
-		Setting->OnSettingUpdated.AddUObject(this, &ThisClass::SettingUpdated);
-		Setting->NotifySubsystemInitialized(this);
-	}
 	
 #if WITH_EDITOR
 	if (UseStorageInEditor())
@@ -24,6 +17,18 @@ void ULimenModularSettingsSubsystem::Initialize(FSubsystemCollectionBase& Collec
 	{
 		// Parent class will initialize the actual storage.
 		Super::Initialize(Collection);
+	}
+	
+	TArray SettingsArray = GetItems<ULimenSetting>();
+	for (auto* Setting : SettingsArray)
+	{
+		check(Setting != nullptr);
+		Setting->OnSettingApplied.AddUObject(this, &ThisClass::SettingApplied);
+	}
+	for (auto* Setting : SettingsArray)
+	{
+		check(Setting != nullptr);
+		Setting->NotifySubsystemInitialized(this);
 	}
 }
 
@@ -110,7 +115,7 @@ void ULimenModularSettingsSubsystem::PawnChanged(APawn* OldPawn, APawn* NewPawn)
 	OnPawnChanged.Broadcast(CurrentPawn.Get());
 }
 
-void ULimenModularSettingsSubsystem::SettingUpdated(const ULimenSetting* UpdatedSetting)
+void ULimenModularSettingsSubsystem::SettingApplied(const ULimenSetting* UpdatedSetting)
 {
 	Save();
 	OnSettingUpdated.Broadcast(UpdatedSetting);

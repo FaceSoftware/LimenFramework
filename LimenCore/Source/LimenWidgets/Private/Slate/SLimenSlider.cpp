@@ -19,7 +19,8 @@
 
 BEGIN_SLATE_FUNCTION_BUILD_OPTIMIZATION
 
-SLimenSlider::SLimenSlider() : bIsFocusable(false), CurrentSliderValue(0), bIsDragging(false), bIsHovering(false),
+SLimenSlider::SLimenSlider() : bIsFocusable(false), CurrentSanitizedSliderValue(0.f), CurrentActualSliderValue(0.f),
+                               bIsDragging(false), bIsHovering(false),
                                PreviousMouseCursor(),
                                bShouldRevertCursorIcon(false),
                                LastInputType(),
@@ -236,8 +237,8 @@ void SLimenSlider::Construct(const FArguments& InArgs)
 		Root.ToSharedRef()
 	];
 	
-	CurrentSliderValue = InArgs._InitialSliderValue;
-	SetValueInternal(ELimenSliderInput::Code, CurrentSliderValue, false);
+	CurrentSanitizedSliderValue = InArgs._InitialSliderValue;
+	SetValueInternal(ELimenSliderInput::Code, CurrentSanitizedSliderValue, false, true);
 }
 
 FReply SLimenSlider::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
@@ -308,7 +309,7 @@ bool SLimenSlider::SupportsKeyboardFocus() const
 
 float SLimenSlider::GetValue() const
 {
-	return CurrentSliderValue;
+	return CurrentSanitizedSliderValue;
 }
 
 void SLimenSlider::SetValue(const float NewValue)
@@ -322,14 +323,14 @@ void SLimenSlider::SetValueRange(const FFloatRange& NewRange)
 	{
 		SliderMaxValue = NewRange.GetUpperBoundValue();
 		SliderMinValue = NewRange.GetLowerBoundValue();
-		SetValueInternal(ELimenSliderInput::Code, CurrentSliderValue, false);
+		SetValueInternal(ELimenSliderInput::Code, CurrentActualSliderValue, false);
 	}
 }
 
 void SLimenSlider::SetDecimalDigitsCount(const int32 NewDecimalDigits)
 {
 	DecimalDigits = NewDecimalDigits;
-	SetValueInternal(ELimenSliderInput::Code, CurrentSliderValue, false);
+	SetValueInternal(ELimenSliderInput::Code, CurrentActualSliderValue, false);
 }
 
 int32 SLimenSlider::GetDecimalDigitsCount() const
@@ -504,14 +505,14 @@ void SLimenSlider::TextValueCommited(const FText& InText, const ETextCommit::Typ
 {
 	if (!InText.IsNumeric())
 	{
-		SetValueInternal(ELimenSliderInput::Typed, CurrentSliderValue, false);
+		SetValueInternal(ELimenSliderInput::Typed, CurrentActualSliderValue, false);
 		return;
 	}
 
 	const FString NewValueString = InText.ToString();
 	if (!ValidateTextInput(NewValueString))
 	{
-		SetValueInternal(ELimenSliderInput::Typed, CurrentSliderValue, false);
+		SetValueInternal(ELimenSliderInput::Typed, CurrentActualSliderValue, false);
 		return;
 	}
 	
@@ -555,7 +556,7 @@ FText SLimenSlider::GetValueAsText() const
 	Options.MinimumFractionalDigits = DecimalDigits.Get();
 	Options.MaximumFractionalDigits = DecimalDigits.Get();
 
-	return FText::AsNumber(CurrentSliderValue, &Options);
+	return FText::AsNumber(CurrentSanitizedSliderValue, &Options);
 }
 
 void SLimenSlider::UpdateSliderPositionWithDelta(const FGeometry& MyGeometry, const FVector2D& Delta)
@@ -584,14 +585,14 @@ void SLimenSlider::UpdateSliderPositionWithDelta(const FGeometry& MyGeometry, co
 	
 	const float Min = SliderMinValue.Get();
 	const float Max = SliderMaxValue.Get();
-	const float NewValue = FMath::Clamp(CurrentSliderValue + SliderDelta * (Max - Min), Min, Max);
+	const float NewValue = FMath::Clamp(CurrentSanitizedSliderValue + SliderDelta * (Max - Min), Min, Max);
 
 	SetValueInternal(ELimenSliderInput::MouseDrag, NewValue, true);
 }
 
 void SLimenSlider::UpdateSliderPositionWithCursorPosition(const FGeometry& MyGeometry, const FVector2D& LocalMouseCoords)
 {
-	float NewValue = CurrentSliderValue;
+	float NewValue = CurrentSanitizedSliderValue;
 
 	switch (SliderOrientation)
 	{
@@ -635,12 +636,12 @@ void SLimenSlider::UpdateSliderPositionWithCursorPosition(const FGeometry& MyGeo
 	SetValueInternal(ELimenSliderInput::MouseDrag, NewValue, true);
 }
 
-void SLimenSlider::SetValueInternal(const ELimenSliderInput InputType, const float Value, const bool bShouldBroadcast)
+void SLimenSlider::SetValueInternal(const ELimenSliderInput InputType, const float Value, const bool bShouldBroadcast, const bool bForceUpdate)
 {
 	const float Min = SliderMinValue.Get();
 	const float Max = SliderMaxValue.Get();
 	
-	const float PreviousValue = CurrentSliderValue;
+	const float PreviousValue = CurrentSanitizedSliderValue;
 	const float SanitizedValue = [&]
 	{
 		const float NewClampedValue = FMath::Clamp(Value, Min, Max);
@@ -649,9 +650,10 @@ void SLimenSlider::SetValueInternal(const ELimenSliderInput InputType, const flo
 			       : NewClampedValue;
 	}();
 	
-	if (SanitizedValue != PreviousValue)
+	if (bForceUpdate || SanitizedValue != PreviousValue)
 	{
-		CurrentSliderValue = SanitizedValue;
+		CurrentSanitizedSliderValue = SanitizedValue;
+		CurrentActualSliderValue = Value;
 		
 		if (SliderImage.IsValid())
 		{
@@ -744,7 +746,7 @@ EActiveTimerReturnType SLimenSlider::TickChangeSliderValue(double InCurrentTime,
 		return EActiveTimerReturnType::Stop;
 	}
 	
-	const float NewValue = CurrentSliderValue + (GetStepSize() * static_cast<float>(ValueChangeMultiplier));
+	const float NewValue = CurrentSanitizedSliderValue + (GetStepSize() * static_cast<float>(ValueChangeMultiplier));
 	SetValueInternal(ELimenSliderInput::MouseDrag, NewValue, true);
 	
 	InputTimerTickCount++;
@@ -761,7 +763,7 @@ EActiveTimerReturnType SLimenSlider::TickChangeSliderValue(double InCurrentTime,
 EActiveTimerReturnType SLimenSlider::SafeBroadcastValueSet(double InCurrentTime, float InDeltaTime)
 {
 	BroadcastValueSetTimerHandle.Reset();
-	OnNewValueSet.ExecuteIfBound(CurrentSliderValue, LastInputType);
+	OnNewValueSet.ExecuteIfBound(CurrentSanitizedSliderValue, LastInputType);
 	return EActiveTimerReturnType::Stop;
 }
 
@@ -769,7 +771,7 @@ EActiveTimerReturnType SLimenSlider::TickSmoothInterpSliderValue(double InCurren
 {
 	const float Min = SliderMinValue.Get();
 	const float Max = SliderMaxValue.Get();
-	const float Target = (CurrentSliderValue - Min) / (Max - Min);
+	const float Target = (CurrentSanitizedSliderValue - Min) / (Max - Min);
 	const float FillPercent = bSmoothInterpSliderToValue ? FMath::FInterpTo(InterpSliderData.CurrentFillPercent, Target, InDeltaTime, InterpSpeed) : Target;
 		
 	switch (SliderOrientation)

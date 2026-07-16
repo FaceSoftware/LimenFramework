@@ -39,7 +39,7 @@ public:
 	
 #pragma region ILimenSaveObjectInterface
 	
-	virtual void PostDataLoaded() override final;
+	virtual void PostDataLoaded() override;
 	
 #pragma endregion
 

@@ -38,7 +38,6 @@ bool FObjectSaveData::LoadData(UObject* OutObject)
 {
 	ILimenSaveObjectInterface* ObjectSaveInterface = Cast<ILimenSaveObjectInterface>(OutObject);
 	check(ObjectSaveInterface != nullptr);
-	
 		
 	FMemoryReader Reader(ByteData);
 	FObjectAndNameAsStringProxyArchive Archive(Reader, true);

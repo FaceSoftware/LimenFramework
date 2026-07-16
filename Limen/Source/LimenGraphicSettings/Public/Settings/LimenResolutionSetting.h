@@ -72,10 +72,12 @@ private:
 	static FString FormatResolution(const uint32 Width, const uint32 Height);
 	static FIntPoint DeFormatResolution(const FString& InResolutionString);
 	
-	void OnWindowModeUpdated(const ULimenSetting* Setting);
-	void OnMonitorDisplayUpdated(const ULimenSetting* Setting);
+	void OnWindowModeApplied(const ULimenSetting* Setting);
+	void OnMonitorDisplayApplied(const ULimenSetting* Setting);
 	
 	void ResolutionConfirmationReceived(ULimenGenericModalWidget* ULimenGenericModalWidget, const bool bConfirmed);
+	void RepopulateResolutions();
 
 	virtual FText FormatModalText(const float SecondsRemaining) const;
+	
 };

@@ -85,7 +85,7 @@ protected:
 	 * Called before loading the settings so we know which settings still exist.
 	 */
 	virtual void LoadDefaultSettingsList() PURE_VIRTUAL(ULimenModularSettingsSubsystem::LoadDefaultSettingsList);
-	virtual void SettingUpdated(const ULimenSetting* UpdatedSetting);
+	virtual void SettingApplied(const ULimenSetting* UpdatedSetting);
 	
 private:
 	TWeakObjectPtr<APlayerController> CurrentPlayerController;

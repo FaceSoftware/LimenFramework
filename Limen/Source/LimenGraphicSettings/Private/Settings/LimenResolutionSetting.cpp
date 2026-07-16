@@ -42,12 +42,12 @@ void ULimenResolutionSetting::NotifySubsystemInitialized(ULimenModularSettingsSu
 
 	if (ULimenSetting* WindowModeSetting = ModularSettingsSubsystem->GetItem<ULimenSetting>(ULimenWindowModeSetting::StaticClass()))
 	{
-		WindowModeSetting->OnSettingUpdated.AddUObject(this, &ThisClass::OnWindowModeUpdated);
+		WindowModeSetting->OnSettingApplied.AddUObject(this, &ThisClass::OnWindowModeApplied);
 	}
 	
 	if (ULimenSetting* MonitorDisplaySetting = ModularSettingsSubsystem->GetItem<ULimenSetting>(ULimenWindowModeSetting::StaticClass()))
 	{
-		MonitorDisplaySetting->OnSettingUpdated.AddUObject(this, &ThisClass::OnMonitorDisplayUpdated);
+		MonitorDisplaySetting->OnSettingApplied.AddUObject(this, &ThisClass::OnMonitorDisplayApplied);
 	}
 }
 
@@ -58,33 +58,7 @@ bool ULimenResolutionSetting::CanEdit() const
 
 void ULimenResolutionSetting::SetDefaults()
 {
-	PossibleSelections.Empty();
-	
-	const FString FormattedSystemResolution = FormatResolution(GSystemResolution.ResX, GSystemResolution.ResY);
-	
-	FSelectionSettingEntry DefaultEntry;
-	DefaultEntry.Id = FName(FormattedSystemResolution);
-	DefaultEntry.SettingEntryDisplayText = FText::AsCultureInvariant(FormattedSystemResolution);
-	
-	if (FScreenResolutionArray SupportedResolutions; GDynamicRHI->RHIGetAvailableResolutions(SupportedResolutions, true))
-	{
-		for (FScreenResolutionRHI& SupportedResolution : SupportedResolutions)
-		{
-			const FString FormattedResolution = FormatResolution(SupportedResolution);
-			
-			FSelectionSettingEntry Entry;
-			Entry.Id = FName(FormattedResolution);
-			Entry.SettingEntryDisplayText = FText::AsCultureInvariant(FormattedResolution);
-			PossibleSelections.Push(Entry);
-		}
-	}
-	else
-	{
-		PossibleSelections.Push(DefaultEntry);
-	}
-	
-	DefaultSelectionId = DefaultEntry.Id;
-	
+	RepopulateResolutions();	
 	OnSettingPossibleValuesUpdated.Broadcast(this);
 }
 
@@ -202,10 +176,11 @@ FIntPoint ULimenResolutionSetting::DeFormatResolution(const FString& InResolutio
 	return Res;
 }
 
-void ULimenResolutionSetting::OnWindowModeUpdated(const ULimenSetting* Setting)
+void ULimenResolutionSetting::OnWindowModeApplied(const ULimenSetting* Setting)
 {
 	const auto* WindowModeSetting = Cast<ULimenWindowModeSetting>(Setting);
 	CurrentWindowMode = WindowModeSetting->GetAppliedWindowMode();
+	if (CurrentWindowMode == LastWindowMode) { return; }
 	
 	if (CurrentWindowMode == EWindowMode::Type::WindowedFullscreen || LastWindowMode == EWindowMode::Type::WindowedFullscreen)
 	{
@@ -217,33 +192,49 @@ void ULimenResolutionSetting::OnWindowModeUpdated(const ULimenSetting* Setting)
 	LastWindowMode = WindowModeSetting->GetAppliedWindowMode();
 }
 
-void ULimenResolutionSetting::OnMonitorDisplayUpdated(const ULimenSetting* Setting)
+void ULimenResolutionSetting::OnMonitorDisplayApplied(const ULimenSetting* Setting)
 {
-	FScreenResolutionArray SupportedResolutions;
-	PossibleSelections.Empty();
-
-	if (!GDynamicRHI->RHIGetAvailableResolutions(SupportedResolutions, true))
-	{
-		PossibleSelections.Reserve(1);
-		PossibleSelections.Push(FSelectionSettingEntry(
-			FText::AsCultureInvariant(FormatResolution(GSystemResolution.ResX, GSystemResolution.ResY))));
-		return;
-	}
+	RepopulateResolutions();
 	
-	PossibleSelections.Reserve(SupportedResolutions.Num());
-	for (FScreenResolutionRHI& SupportedResolution : SupportedResolutions)
-	{
-		PossibleSelections.Push(FSelectionSettingEntry(FText::AsCultureInvariant(FormatResolution(SupportedResolution))));
-	}
 	OnSettingPossibleValuesUpdated.Broadcast(this);
 	
-	SetNewValue(FSelectionSettingEntry::GetDeterministicId(FormatResolution(GSystemResolution.ResX, GSystemResolution.ResY)));
 	ApplySetting();
 }
 
 void ULimenResolutionSetting::ResolutionConfirmationReceived(ULimenGenericModalWidget* ULimenGenericModalWidget, const bool bConfirmed)
 {
 	bIsResolutionChangeConfirmed = true;
+}
+
+void ULimenResolutionSetting::RepopulateResolutions()
+{
+	PossibleSelections.Empty();
+	
+	const FIntPoint DesktopResolution = GEngine->GetGameUserSettings()->GetDesktopResolution();
+	const FString FormattedSystemResolution = FormatResolution(DesktopResolution.X, DesktopResolution.Y);
+	
+	FSelectionSettingEntry DefaultEntry;
+	DefaultEntry.Id = FName(FormattedSystemResolution);
+	DefaultEntry.SettingEntryDisplayText = FText::AsCultureInvariant(FormattedSystemResolution);
+	
+	if (FScreenResolutionArray SupportedResolutions; GDynamicRHI->RHIGetAvailableResolutions(SupportedResolutions, true))
+	{
+		for (FScreenResolutionRHI& SupportedResolution : SupportedResolutions)
+		{
+			const FString FormattedResolution = FormatResolution(SupportedResolution);
+			
+			FSelectionSettingEntry Entry;
+			Entry.Id = FName(FormattedResolution);
+			Entry.SettingEntryDisplayText = FText::AsCultureInvariant(FormattedResolution);
+			PossibleSelections.Push(Entry);
+		}
+	}
+	else
+	{
+		PossibleSelections.Push(DefaultEntry);
+	}
+	
+	DefaultSelectionId = DefaultEntry.Id;
 }
 
 FText ULimenResolutionSetting::FormatModalText(const float SecondsRemaining) const
@@ -255,8 +246,8 @@ FText ULimenResolutionSetting::FormatModalText(const float SecondsRemaining) con
 	FormatOptions.RoundingMode = ERoundingMode::HalfFromZero;
 	FormatOptions.MinimumIntegralDigits = 1;
 	FormatOptions.MaximumIntegralDigits = 2;
-	FormatOptions.MinimumFractionalDigits = 1;
-	FormatOptions.MaximumFractionalDigits = 1;
+	FormatOptions.MinimumFractionalDigits = 0;
+	FormatOptions.MaximumFractionalDigits = 0;
 	return FText::Format(ConfirmationModalText, FText::AsNumber(SecondsRemaining, &FormatOptions));
 }
 

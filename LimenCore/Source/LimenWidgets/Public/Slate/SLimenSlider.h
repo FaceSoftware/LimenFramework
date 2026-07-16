@@ -148,7 +148,8 @@ private:
 	TSharedPtr<SImage> SliderBackground;
 	TSharedPtr<SPanel> Root;
 
-	float CurrentSliderValue;
+	float CurrentSanitizedSliderValue;
+	float CurrentActualSliderValue;
 	bool bIsDragging;
 	bool bIsHovering;
 	FVector2D LastMousePosition;
@@ -217,7 +218,7 @@ private:
 	FText GetValueAsText() const;
 	void UpdateSliderPositionWithDelta(const FGeometry& MyGeometry, const FVector2D& Delta);
 	void UpdateSliderPositionWithCursorPosition(const FGeometry& MyGeometry, const FVector2D& LocalMouseCoords);
-	void SetValueInternal(const ELimenSliderInput InputType, const float Value, const bool bShouldBroadcast);
+	void SetValueInternal(const ELimenSliderInput InputType, float Value, bool bShouldBroadcast, bool bForceUpdate = false);
 
 	EActiveTimerReturnType SetBlink(double InCurrentTime, float InDeltaTime);
 	void SetColorBasedOnValue(const float Value);

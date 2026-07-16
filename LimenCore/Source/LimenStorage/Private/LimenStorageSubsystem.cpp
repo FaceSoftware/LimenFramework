@@ -21,7 +21,7 @@ FLimenStorageSubsystem::FLimenStorageSubsystem()
 					return Test->GetClass() == Class && Test->ShouldLoadData();
 				});
 			
-			if (!ItemPtr)
+			if (ItemPtr)
 			{
 				Data.LoadData(ItemPtr->Get());
 			}

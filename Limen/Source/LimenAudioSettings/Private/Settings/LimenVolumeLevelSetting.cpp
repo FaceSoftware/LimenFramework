@@ -26,6 +26,16 @@ ULimenVolumeLevelSetting::ULimenVolumeLevelSetting()
 	DefaultSettingValue = 1.f;
 }
 
+void ULimenVolumeLevelSetting::PreDataSaved()
+{
+	Super::PreDataSaved();
+}
+
+void ULimenVolumeLevelSetting::PostDataLoaded()
+{
+	Super::PostDataLoaded();
+}
+
 void ULimenVolumeLevelSetting::SetDefaults()
 {
 	Super::SetDefaults();

@@ -27,6 +27,8 @@ public:
 	static inline const FString FmodBusPrefix = TEXT("bus:/");
 	
 	ULimenVolumeLevelSetting();
+	virtual void PreDataSaved() override;
+	virtual void PostDataLoaded() override;
 	virtual void SetDefaults() override;
 
 protected:
