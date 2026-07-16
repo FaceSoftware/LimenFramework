@@ -143,7 +143,7 @@ protected:
 	/**
 	 * @brief Whether the input value should be clamped to the number of displayed decimals.
 	 */
-	UPROPERTY(EditAnywhere, Category="Input")
+	UPROPERTY(EditAnywhere, Category="Input", meta=(EditCondition="SliderDisplayMethod == ELimenSliderDisplay::Value"))
 	bool bClampValueToDecimals;
 	UPROPERTY(EditAnywhere, Category="Input")
 	bool bCanReceiveFocus;

@@ -28,17 +28,6 @@ ULimenAttributeBase::ULimenAttributeBase() : FTickableGameObject(ETickableTickTy
 	RechargeDelay = FFloatRange(0.f, 0.f);
 }
 
-void ULimenAttributeBase::PostInitProperties()
-{
-	Super::PostInitProperties();
-	
-	if (!HasAnyFlags(RF_ClassDefaultObject))
-	{
-		check(IsInGameThread())
-		SetTickableTickType(ETickableTickType::Conditional);
-	}
-}
-
 void ULimenAttributeBase::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
@@ -163,6 +152,7 @@ void ULimenAttributeBase::Initialize(AActor* InOwner)
 	Owner = InOwner;
 	OwnerAbilityComponent = Owner->GetComponentByClass<ULimenAbilityComponent>();
 	SetCurrentValueAs(InitialValue);
+	SetTickableTickType(ETickableTickType::Conditional);
 	bIsInitialized = true;
 }
 

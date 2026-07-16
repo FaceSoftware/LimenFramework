@@ -220,7 +220,7 @@ TSharedRef<SWidget> ULimenSlider::RebuildWidget()
 		.SliderKeyInputTimerExponent(SliderKeyInputTimerExponent)
 		.StartingKeyInputInterval(StartingKeyInputInterval)
 		.MinKeyInputInterval(MinKeyInputInterval)
-		.bClampValueToDecimals(bClampValueToDecimals);
+		.bClampValueToDecimals(SliderDisplayMethod == ELimenSliderDisplay::Value ? bClampValueToDecimals : false);
 	
 	return Slider.ToSharedRef();
 }

@@ -126,11 +126,17 @@ int32 ULimenInventoryComponent::AddItems(const TArray<FItemScriptInterface>& New
 
 ILimenInventory::FItemScriptInterface ULimenInventoryComponent::GetItem(const TSubclassOf<ABaseItemClass>& Class)
 {
-	FItemRegistry* Registry = FindItemRegistry(Class);
-	FItemScriptInterface OutInterface =  Registry->ItemInstances.IsEmpty() ? FItemScriptInterface()
-																		   : Registry->ItemInstances.Pop();
+	FItemScriptInterface OutInterface;
+	for (FItemRegistry* const& Registry : FindItemRegistries(Class))
+	{
+		if (!Registry->ItemInstances.IsEmpty())
+		{
+			OutInterface = Registry->ItemInstances.Pop();
+			ItemRemovedInternal(OutInterface);
+			break;
+		}
+	}
 	
-	ItemRemovedInternal(OutInterface);
 	return OutInterface;
 }
 
@@ -145,36 +151,49 @@ bool ULimenInventoryComponent::GetItem(const FItemScriptInterface& Item)
 TArray<ILimenInventory::FItemScriptInterface> ULimenInventoryComponent::GetItems(
 	const TSubclassOf<ABaseItemClass>& Class)
 {
-	FItemRegistry* Registry = FindItemRegistry(Class);
-	TArray Array = MoveTemp(Registry->ItemInstances);
-
-	for (auto& ItemInterface : Array)
+	TArray<FItemScriptInterface> Out;
+	for (FItemRegistry* const& Registry : FindItemRegistries(Class))
+	{
+		Out.Append(MoveTemp(Registry->ItemInstances));
+	}
+	for (FItemScriptInterface& ItemInterface : Out)
 	{
 		ItemRemovedInternal(ItemInterface);
 	}
 	
-	return Array;
+	return Out;
 }
 
 TArray<ILimenInventory::FItemScriptInterface> ULimenInventoryComponent::GetItems(
 	const TSubclassOf<ABaseItemClass>& ItemsClass, const int32 Count)
 {
-	FItemRegistry* Registry = FindItemRegistry(ItemsClass);
-	if (!Registry) { return TArray<FItemScriptInterface>(); }
+	TArray<FItemScriptInterface> Out;
 	
-	if (Registry->ItemInstances.Num() > Count)
+	for (FItemRegistry* const& Registry : FindItemRegistries(ItemsClass))
 	{
-		TArray<FItemScriptInterface> Instances;
-		for (int32 i = 0; i < Count; ++i)
+		const int32 CurrentCount = Out.Num();
+		const int32 ItemsAvailable = Registry->ItemInstances.Num();
+		
+		if (CurrentCount + ItemsAvailable < Count)
 		{
-			FItemScriptInterface RemovedInstance = Registry->ItemInstances.Pop();
-			Instances.Push(RemovedInstance);
-			ItemRemovedInternal(RemovedInstance);
+			Out.Append(MoveTemp(Registry->ItemInstances));
 		}
-		return Instances;
+		else if (CurrentCount + ItemsAvailable > Count)
+		{
+			const int32 NeededCount = Count - CurrentCount;
+			for (int i = 0; i < NeededCount; ++i)
+			{
+				Out.Push(Registry->ItemInstances.Pop());
+			}
+		}
+		else
+		{
+			Out.Append(MoveTemp(Registry->ItemInstances));
+			break;
+		}
 	}
 	
-	return GetItems(ItemsClass);
+	return Out;
 }
 
 int32 ULimenInventoryComponent::GetItems(const TArray<FItemScriptInterface>& Items)
@@ -205,35 +224,56 @@ TArray<ILimenInventory::FItemScriptInterface> ULimenInventoryComponent::GetItems
 ILimenInventory::FItemScriptInterface ULimenInventoryComponent::PeekItem(
 	const TSubclassOf<ABaseItemClass>& ItemClass) const
 {
-	const FItemRegistry* Registry = FindItemRegistry(ItemClass);
-	if (!Registry) { return FItemScriptInterface(); }
-	return Registry->ItemInstances.IsEmpty() ? FItemScriptInterface() : Registry->ItemInstances[0];
+	for (const FItemRegistry* Registry : FindItemRegistries(ItemClass))
+	{
+		for (const FItemScriptInterface& Item : Registry->ItemInstances)
+		{
+			return Item;
+		}
+	}
+	return FItemScriptInterface();
 }
 
 TArray<ILimenInventory::FItemScriptInterface> ULimenInventoryComponent::PeekItems(const TSubclassOf<AActor>& ItemClass) const
 {
-	const FItemRegistry* Registry = FindItemRegistry(ItemClass);
-	if (!Registry) { return TArray<FItemScriptInterface>(); }
-	return TArray(Registry->ItemInstances);
+	TArray<FItemScriptInterface> Out;
+	for (const FItemRegistry* Registry : FindItemRegistries(ItemClass))
+	{
+		Out.Append(Registry->ItemInstances);
+	}
+	return Out;
 }
 
 TArray<ILimenInventory::FItemScriptInterface> ULimenInventoryComponent::PeekItems(
-	const TSubclassOf<ABaseItemClass>& ItemClass, const int32 Count) const
+	const TSubclassOf<ABaseItemClass>& ItemsClass, const int32 Count) const
 {
-	const FItemRegistry* Registry = FindItemRegistry(ItemClass);
-	if (!Registry) { return TArray<FItemScriptInterface>(); }
+	TArray<FItemScriptInterface> Out;
 	
-	if (Registry->ItemInstances.Num() <= Count)
+	for (const FItemRegistry* const& Registry : FindItemRegistries(ItemsClass))
 	{
-		return TArray(Registry->ItemInstances);
+		const int32 CurrentCount = Out.Num();
+		const int32 ItemsAvailable = Registry->ItemInstances.Num();
+		
+		if (CurrentCount + ItemsAvailable < Count)
+		{
+			Out.Append(Registry->ItemInstances);
+		}
+		else if (CurrentCount + ItemsAvailable > Count)
+		{
+			const int32 NeededCount = Count - CurrentCount;
+			for (int i = 0; i < NeededCount; ++i)
+			{
+				Out.Push(Registry->ItemInstances[i]);
+			}
+		}
+		else
+		{
+			Out.Append(Registry->ItemInstances);
+			break;
+		}
 	}
 	
-	TArray<FItemScriptInterface> Instances;
-	for (int32 i = 0; i < Count; ++i)
-	{
-		Instances.Push(Registry->ItemInstances[i]);
-	}
-	return Instances;
+	return Out;
 }
 
 TArray<ILimenInventory::FItemScriptInterface> ULimenInventoryComponent::PeekItems() const
@@ -462,45 +502,79 @@ void ULimenInventoryComponent::UpdateInventoryLoad()
 	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, CurrentInventoryLoad, this)
 }
 
-FItemRegistry* ULimenInventoryComponent::FindItemRegistry(const TSubclassOf<AActor>& ItemClass)
+TArray<FItemRegistry*> ULimenInventoryComponent::FindItemRegistries(const TSubclassOf<AActor>& ItemClass)
 {
-	if (!ItemClass) { return nullptr; }
-	for (FItemRegistry& Entry : ItemRegistries)
+	TArray<FItemRegistry*> Out;
+	if (ItemClass)
 	{
-		const UClass* ClassPtr = Entry.ItemClass.LoadSynchronous();
-		if (ClassPtr == ItemClass || ClassPtr->IsChildOf(ItemClass))
+		for (FItemRegistry& Entry : ItemRegistries)
 		{
-			return &Entry;
+			const UClass* ClassPtr = Entry.ItemClass.LoadSynchronous();
+			if (ClassPtr == ItemClass || ClassPtr->IsChildOf(ItemClass))
+			{
+				Out.Push(&Entry);
+			}
 		}
 	}
+	return Out;
+}
 
+FItemRegistry* ULimenInventoryComponent::FindItemRegistry(const TSubclassOf<AActor>& ItemClass)
+{
+	if (ItemClass)
+	{
+		for (FItemRegistry& Entry : ItemRegistries)
+		{
+			const UClass* ClassPtr = Entry.ItemClass.LoadSynchronous();
+			if (ClassPtr == ItemClass || ClassPtr->IsChildOf(ItemClass))
+			{
+				return &Entry;
+			}
+		}
+	}
 	return nullptr;
+}
+
+TArray<const FItemRegistry*> ULimenInventoryComponent::FindItemRegistries(const TSubclassOf<AActor>& ItemClass) const
+{
+	TArray<const FItemRegistry*> Out;
+	if (ItemClass)
+	{
+		for (const FItemRegistry& Entry : ItemRegistries)
+		{
+			const UClass* ClassPtr = Entry.ItemClass.LoadSynchronous();
+			if (ClassPtr == ItemClass || ClassPtr->IsChildOf(ItemClass))
+			{
+				Out.Push(&Entry);
+			}
+		}
+	}
+	return Out;
 }
 
 const FItemRegistry* ULimenInventoryComponent::FindItemRegistry(const TSubclassOf<AActor>& ItemClass) const
 {
-	if (!ItemClass) { return nullptr; }
-	for (const FItemRegistry& Entry : ItemRegistries)
+	if (ItemClass)
 	{
-		const UClass* ClassPtr = Entry.ItemClass.LoadSynchronous();
-		if (ClassPtr == ItemClass || ClassPtr->IsChildOf(ItemClass))
+		for (const FItemRegistry& Entry : ItemRegistries)
 		{
-			return &Entry;
+			const UClass* ClassPtr = Entry.ItemClass.LoadSynchronous();
+			if (ClassPtr == ItemClass || ClassPtr->IsChildOf(ItemClass))
+			{
+				return &Entry;
+			}
 		}
 	}
-
 	return nullptr;
 }
 
 bool ULimenInventoryComponent::IsFirstOfType(const TSubclassOf<AActor>& ItemClass)
 {
-	const FItemRegistry* Registry = FindItemRegistry(ItemClass);
-	if (Registry == nullptr)
+	for (const FItemRegistry* const& Registry : FindItemRegistries(ItemClass))
 	{
-		return true;
+		return !Registry->ItemInstances.IsEmpty();
 	}
-
-	return Registry->ItemInstances.IsEmpty();
+	return true;
 }
 
 TArray<TScriptInterface<ILimenInventoryItem>> ULimenInventoryComponent::SpawnItemInstances(const TScriptInterface<ILimenInventoryItem>& InItem) const

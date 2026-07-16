@@ -68,7 +68,7 @@ public:
 	
 	virtual FItemScriptInterface PeekItem(const TSubclassOf<ABaseItemClass>& ItemClass) const override;
 	virtual TArray<FItemScriptInterface> PeekItems(const TSubclassOf<ABaseItemClass>& ItemClass) const override;
-	virtual TArray<FItemScriptInterface> PeekItems(const TSubclassOf<ABaseItemClass>& ItemClass, int32 Count) const override;
+	virtual TArray<FItemScriptInterface> PeekItems(const TSubclassOf<ABaseItemClass>& ItemsClass, int32 Count) const override;
 	virtual TArray<FItemScriptInterface> PeekItems() const override;
 	
 	virtual bool ContainsItem(const FItemScriptInterface& Item) const override;
@@ -129,7 +129,9 @@ private:
 	void AddItemToRegistry(const TScriptInterface<ILimenInventoryItem>& NewItem);
 	void RemoveItemsFromRegistry(const TSubclassOf<AActor>& ItemToRemove, const int32 Count);
 	void UpdateInventoryLoad();
+	TArray<FItemRegistry*> FindItemRegistries(const TSubclassOf<AActor>& ItemClass);
 	FItemRegistry* FindItemRegistry(const TSubclassOf<AActor>& ItemClass);
+	TArray<const FItemRegistry*> FindItemRegistries(const TSubclassOf<AActor>& ItemClass) const;
 	const FItemRegistry* FindItemRegistry(const TSubclassOf<AActor>& ItemClass) const;
 	
 	bool IsFirstOfType(const TSubclassOf<AActor>& ItemClass);

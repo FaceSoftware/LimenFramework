@@ -72,11 +72,6 @@
 			"LoadingPhase": "Default"
 		},
 		{
-			"Name": "LimenDeveloper",
-			"Type": "Runtime",
-			"LoadingPhase": "Default"
-		},
-		{
 			"Name": "LimenModularSettings",
 			"Type": "Runtime",
 			"LoadingPhase": "Default"

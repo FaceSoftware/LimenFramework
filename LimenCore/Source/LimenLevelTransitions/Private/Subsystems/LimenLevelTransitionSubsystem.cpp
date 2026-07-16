@@ -20,9 +20,16 @@ class FLimenLoadingScreenInputPreProcessor final : public IInputProcessor
 {
 public:
 	virtual void Tick(const float DeltaTime, FSlateApplication& SlateApp, TSharedRef<ICursor> Cursor) override {}
-
-protected:
-	constexpr bool ShouldAllowInput() { return false; }
+	virtual bool HandleKeyDownEvent(FSlateApplication& SlateApp, const FKeyEvent& InKeyEvent) override { return true; }
+	virtual bool HandleKeyUpEvent(FSlateApplication& SlateApp, const FKeyEvent& InKeyEvent) override { return true; }
+	virtual bool HandleAnalogInputEvent(FSlateApplication& SlateApp, const FAnalogInputEvent& InAnalogInputEvent) override { return true; }
+	virtual bool HandleMouseMoveEvent(FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override { return true; }
+	virtual bool HandleMouseButtonDownEvent( FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override { return true; }
+	virtual bool HandleMouseButtonUpEvent( FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override { return true; }
+	virtual bool HandleMouseButtonDoubleClickEvent(FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override { return true; }
+	virtual bool HandleMouseWheelOrGestureEvent(FSlateApplication& SlateApp, const FPointerEvent& InWheelEvent, const FPointerEvent* InGestureEvent) override { return true; }
+	virtual bool HandleMotionDetectedEvent(FSlateApplication& SlateApp, const FMotionEvent& MotionEvent) override { return true; }
+	virtual const TCHAR* GetDebugName() const override { return TEXT("FLimenLoadingScreenInputPreProcessor"); }
 };
 
 ULimenLevelTransitionSubsystem::ULimenLevelTransitionSubsystem() : Super(), FTickableGameObject(ETickableTickType::Never)
@@ -216,7 +223,10 @@ void ULimenLevelTransitionSubsystem::DisplayLoadingScreen()
 	DisableAudio();
 
 #if !WITH_EDITOR
-	FShaderPipelineCache::PauseBatching();
+	if (!FShaderPipelineCache::IsBatchingPaused())
+	{
+		FShaderPipelineCache::PauseBatching();
+	}
 	FShaderPipelineCache::SetBatchMode(FShaderPipelineCache::BatchMode::Background);
 	
 	TotalPSOs = FShaderPipelineCache::NumPrecompilesRemaining();
@@ -326,8 +336,10 @@ void ULimenLevelTransitionSubsystem::BlockInput()
 	if (!InputPreProcessor.IsValid())
 	{
 		InputPreProcessor = MakeShared<FLimenLoadingScreenInputPreProcessor>();
-		FSlateApplication::Get().RegisterInputPreProcessor(InputPreProcessor, 0);
 	}
+	
+	check(InputPreProcessor.IsValid())
+	FSlateApplication::Get().RegisterInputPreProcessor(InputPreProcessor, 0);
 }
 
 void ULimenLevelTransitionSubsystem::UnblockInput()
@@ -335,7 +347,6 @@ void ULimenLevelTransitionSubsystem::UnblockInput()
 	if (InputPreProcessor.IsValid())
 	{
 		FSlateApplication::Get().UnregisterInputPreProcessor(InputPreProcessor);
-		InputPreProcessor.Reset();
 	}
 }
 
