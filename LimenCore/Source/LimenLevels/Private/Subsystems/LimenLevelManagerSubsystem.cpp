@@ -6,6 +6,7 @@
 #include "GameMapsSettings.h"
 #include "Developer/LimenLevelsDeveloperSettings.h"
 #include "Engine/World.h"
+#include "GameFramework/GameModeBase.h"
 #include "Kismet/GameplayStatics.h"
 
 
@@ -80,7 +81,7 @@ void ULimenLevelManagerSubsystem::OpenGameLevel(const ELevelOpenContext Context,
 	OpenLevel(Level, Context, Options);
 }
 
-void ULimenLevelManagerSubsystem::OpenLevel(const TSoftObjectPtr<UWorld>& Level, const ELevelOpenContext Context, FString Options)
+void ULimenLevelManagerSubsystem::OpenLevel(const TSoftObjectPtr<UWorld> Level, const ELevelOpenContext Context, const FString Options)
 {
 	const FString LevelPath = Level.ToSoftObjectPath().GetLongPackageName();
 	switch (Context)
@@ -95,6 +96,15 @@ void ULimenLevelManagerSubsystem::OpenLevel(const TSoftObjectPtr<UWorld>& Level,
 		OpenServerLevel_Internal(LevelPath, Options);
 		break;
 	}
+}
+
+void ULimenLevelManagerSubsystem::OpenLevelWithGameMode(const TSoftObjectPtr<UWorld> Level, const ELevelOpenContext Context, const TSubclassOf<AGameModeBase> GameMode, FString Options)
+{
+	if (GameMode)
+	{
+		Options += FString::Printf(TEXT("?game=%s"), *GameMode->GetPathName());
+	}
+	OpenLevel(Level, Context, Options);
 }
 
 void ULimenLevelManagerSubsystem::ResetCurrentLevel(ELevelOpenContext Context)

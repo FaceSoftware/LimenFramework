@@ -14,10 +14,10 @@
 #include "PlayerState/LimenPlayerStateBase.h"
 
 
-ALimenGameModeBase::ALimenGameModeBase(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
+ALimenGameModeBase::ALimenGameModeBase(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer), bFullyFlushLevelStreamingAtStart(true)
 {
 	PrimaryActorTick.bTickEvenWhenPaused = true;
-
+	
 	bUseSeamlessTravel = true;
 	DefaultPawnClass = ALimenCharacterBase::StaticClass();
 	PlayerControllerClass = ALimenPlayerControllerBase::StaticClass();
@@ -32,24 +32,10 @@ void ALimenGameModeBase::InitGame(const FString& MapName, const FString& Options
 	
 	SetupManuallyPlacedManagers();
 	SpawnManagers();
-
-	if (!ErrorMessage.IsEmpty())
+	
+	if (bFullyFlushLevelStreamingAtStart)
 	{
-		ULimenCoreStatics::LimenLog(this, ErrorMessage, ELogType::Error);
-	}
-	else
-	{
-		ULimenCoreStatics::LimenLog(this, TEXT("Game initialized successfully"), ELogType::Log, false);
-	}
-
-	for (auto& StreamingLevel : GetWorld()->GetStreamingLevels())
-	{
-		if (StreamingLevel->IsStreamingStatePending())
-		{
-			InitialStreamingLevels++;
-			StreamingLevel->OnLevelShown.AddUniqueDynamic(this, &ThisClass::InitialStreamingLevelShown);
-			InitialStreamingLevelsList.Push(StreamingLevel);
-		}
+		GetWorld()->FlushLevelStreaming();
 	}
 }
 
@@ -136,11 +122,6 @@ void ALimenGameModeBase::ResetManagers()
 	}
 }
 
-bool ALimenGameModeBase::IsInitialLevelStreamingComplete() const
-{
-	return InitialStreamingLevelsList.IsEmpty();
-}
-
 void ALimenGameModeBase::RegisterActorWithManager(AActor* Actor, const FGameplayTag& Id)
 {
 	for (ALimenGameplayManager* ManagerPtr : GetManagers<ALimenGameplayManager>())
@@ -192,24 +173,5 @@ void ALimenGameModeBase::SpawnManagers()
 		
 		ManagerInstance->BindGameMode(this);
 		ManagersList.Add(ManagerClass, TWeakObjectPtr(ManagerInstance));
-	}
-}
-
-void ALimenGameModeBase::InitialStreamingLevelShown()
-{
-	InitialStreamingLevels--;
-	check(InitialStreamingLevels >= 0)
-	if (InitialStreamingLevels == 0)
-	{
-		for (auto& StreamingLevel : InitialStreamingLevelsList)
-		{
-			if (StreamingLevel.IsValid())
-			{
-				StreamingLevel->OnLevelShown.RemoveDynamic(this, &ThisClass::InitialStreamingLevelShown);
-			}
-		}
-		InitialStreamingLevelsList.Empty(0);
-
-		InitialLevelStreamingComplete();
 	}
 }

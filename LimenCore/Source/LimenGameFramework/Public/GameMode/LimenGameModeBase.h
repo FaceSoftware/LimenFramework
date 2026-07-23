@@ -31,7 +31,6 @@ public:
 	virtual bool ClearPause() override;
 	virtual void Tick(float DeltaSeconds) override;
 	
-
 	ALimenGameStateBase* GetLimenGameState();
 	template<typename T>
 	T* GetManager() const
@@ -80,7 +79,6 @@ public:
 		return FoundManagers;
 	}
 	void ResetManagers();
-	bool IsInitialLevelStreamingComplete() const;
 	
 	template<typename ManagerClass>
 	void RegisterActorWithManager(AActor* Actor, const FGameplayTag& Id)
@@ -96,6 +94,8 @@ public:
 protected:
 	UPROPERTY(EditDefaultsOnly, Category="Classes")
 	TArray<TSoftClassPtr<ALimenGameplayManager>> ManagersClassList;
+	UPROPERTY(EditDefaultsOnly, Category="Level Streaming")
+	bool bFullyFlushLevelStreamingAtStart;
 	
 	virtual void BeginPlay() override;
 	virtual void InitSeamlessTravelPlayer(AController* NewController) override;
@@ -108,11 +108,7 @@ protected:
 private:
 	TMap<TSubclassOf<ALimenGameplayManager>, TWeakObjectPtr<ALimenGameplayManager>> ManagersList;
 	TWeakObjectPtr<ALimenGameStateBase> LimenGameState;
-	int32 InitialStreamingLevels;
-	TArray<TWeakObjectPtr<ULevelStreaming>> InitialStreamingLevelsList;
 	
 	virtual void SetupManuallyPlacedManagers();
 	virtual void SpawnManagers();
-	UFUNCTION()
-	void InitialStreamingLevelShown();
 };

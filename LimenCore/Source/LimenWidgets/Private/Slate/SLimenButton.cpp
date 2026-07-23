@@ -36,6 +36,7 @@ void SLimenButton::Construct(const FArguments& InArgs)
 	bUseEffectOnClick = InArgs._bUseEffectOnClick.Get();
 	EffectDurationSeconds = InArgs._EffectDurationSeconds.Get();
 	ToggleParameter = InArgs._ToggleParameter.Get();
+	OnDoubleClicked = InArgs._OnDoubleClicked;
 	
 	
 	TSharedRef HorizontalBox = SNew(SHorizontalBox);
@@ -162,6 +163,18 @@ FReply SLimenButton::OnMouseButtonDown(const FGeometry& MyGeometry, const FPoint
 	}
 	
 	return SCompoundWidget::OnMouseButtonDown(MyGeometry, MouseEvent);
+}
+
+FReply SLimenButton::OnMouseButtonDoubleClick(const FGeometry& InMyGeometry, const FPointerEvent& InMouseEvent)
+{
+	if (InMouseEvent.IsMouseButtonDown(EKeys::LeftMouseButton))
+	{
+		if (OnDoubleClicked.IsBound())
+		{
+			if (FReply Reply = OnDoubleClicked.Execute(); Reply.IsEventHandled()) { return Reply; }
+		}
+	}
+	return SCompoundWidget::OnMouseButtonDoubleClick(InMyGeometry, InMouseEvent);
 }
 
 void SLimenButton::OnMouseEnter(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent)

@@ -7,6 +7,7 @@
 #include "LimenLevelManagerSubsystem.generated.h"
 
 
+class AGameModeBase;
 enum ETravelType : int;
 DECLARE_DYNAMIC_DELEGATE_OneParam(FLevelLoadedDelegate, UWorld*, LoadedLevel);
 
@@ -45,7 +46,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Limen|Levels")
 	void OpenGameLevel(ELevelOpenContext Context = ELevelOpenContext::Local, const int32 Index = 0, FString Options = TEXT(""));
 	UFUNCTION(BlueprintCallable, Category="Limen|Levels")
-	void OpenLevel(const TSoftObjectPtr<UWorld>& Level, ELevelOpenContext Context = ELevelOpenContext::Local, FString Options = TEXT(""));
+	void OpenLevel(TSoftObjectPtr<UWorld> Level, ELevelOpenContext Context = ELevelOpenContext::Local, FString Options = TEXT(""));
+	UFUNCTION(BlueprintCallable, Category="Limen|Levels")
+	void OpenLevelWithGameMode(TSoftObjectPtr<UWorld> Level, ELevelOpenContext Context = ELevelOpenContext::Local, TSubclassOf<AGameModeBase> GameMode = nullptr, FString Options = TEXT(""));
 	UFUNCTION(BlueprintCallable, Category="Limen|Levels")
 	void ResetCurrentLevel(ELevelOpenContext Context = ELevelOpenContext::Local);
 

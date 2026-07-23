@@ -32,6 +32,7 @@ public:
 		}
 		
 		SLATE_EVENT(FOnClicked, OnClicked)
+		SLATE_EVENT(FOnClicked, OnDoubleClicked)
 		SLATE_EVENT(FSimpleDelegate, OnPressed)
 		SLATE_EVENT(FSimpleDelegate, OnReleased)
 		SLATE_EVENT(FSimpleDelegate, OnHovered)
@@ -80,6 +81,7 @@ public:
 	virtual bool SupportsKeyboardFocus() const override;
 	virtual FReply OnFocusReceived(const FGeometry& MyGeometry, const FFocusEvent& InFocusEvent) override;
 	virtual FReply OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
+	virtual FReply OnMouseButtonDoubleClick(const FGeometry& InMyGeometry, const FPointerEvent& InMouseEvent) override;
 	virtual void OnMouseEnter(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 	virtual void OnMouseLeave(const FPointerEvent& MouseEvent) override;
 	
@@ -114,6 +116,8 @@ private:
 	FOnSelect SelectedStateChangedHandler;
 	
 	TSharedPtr<FActiveTimerHandle> EffectTimerHandle;
+	
+	FOnClicked OnDoubleClicked;
 	
 	bool StartEffect();
 	void StopEffect();

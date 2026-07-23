@@ -86,6 +86,7 @@ TSharedRef<SWidget> ULimenButton::RebuildWidget()
 	Button = SNew(SLimenButton)
 		.Visibility(EVisibility::Visible)
 		.OnClicked(BIND_UOBJECT_DELEGATE(FOnClicked, OnClicked))
+		.OnDoubleClicked(BIND_UOBJECT_DELEGATE(FOnClicked, OnDoubleClicked))
 		.OnHovered(BIND_UOBJECT_DELEGATE(FSimpleDelegate, OnHovered))
 		.OnUnhovered(BIND_UOBJECT_DELEGATE(FSimpleDelegate, OnUnhovered))
 		.ButtonStyle(&ButtonStyle)
@@ -116,6 +117,12 @@ TSharedRef<SWidget> ULimenButton::RebuildWidget()
 FReply ULimenButton::OnClicked()
 {
 	OnButtonClickedEvent.Broadcast(this);
+	return FReply::Handled();
+}
+
+FReply ULimenButton::OnDoubleClicked()
+{
+	OnButtonDoubleClickedEvent.Broadcast(this);
 	return FReply::Handled();
 }
 

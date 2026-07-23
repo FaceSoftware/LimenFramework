@@ -27,6 +27,8 @@ public:
 	UPROPERTY(BlueprintAssignable)
 	FButtonDelegate OnButtonClickedEvent;
 	UPROPERTY(BlueprintAssignable)
+	FButtonDelegate OnButtonDoubleClickedEvent;
+	UPROPERTY(BlueprintAssignable)
 	FButtonDelegate OnButtonHoveredEvent;
 	UPROPERTY(BlueprintAssignable)
 	FButtonDelegate OnButtonUnhoveredEvent;
@@ -107,6 +109,7 @@ protected:
 	virtual TSharedRef<SWidget> RebuildWidget() override;
 
 	virtual FReply OnClicked();
+	virtual FReply OnDoubleClicked();
 	virtual void OnHovered();
 	virtual void OnUnhovered();
 	
