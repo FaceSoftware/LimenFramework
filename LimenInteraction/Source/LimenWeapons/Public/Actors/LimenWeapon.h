@@ -37,9 +37,9 @@ struct FAmmoData
 UENUM(BlueprintType)
 enum class EInfiniteAmmoType : uint8
 {
-	Disabled,
-	InfiniteBullets,
-	InfiniteMagazines,
+	Disabled			= 0u,
+	InfiniteBullets		= 1u,
+	InfiniteMagazines	= 2u,
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAmmoUpdateDelegate, const int, CurrentAmmo);
@@ -49,7 +49,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FWeaponFireDelegate, ALimenWeapon*, 
 
 /**
  * ALimenWeapon is a class representing a weapon in the LimenWeapons system.
- * It inherits from ALimenPhysicalItem and adds functionality specific to weapons,
+ * It inherits from ALimenItemBase and adds functionality specific to weapons,
  * including firing, reloading, and handling ammo updates.
  * This class supports both single-shot and automatic firing modes.
  */
@@ -73,6 +73,7 @@ public:
 	explicit ALimenWeapon(const FObjectInitializer& InObjectInitializer = FObjectInitializer::Get());
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void Tick(float DeltaSeconds) override;
+	virtual void BeginDestroy() override;
 	
 	void HoldTrigger();
 	void StopHoldingTrigger();
@@ -97,9 +98,9 @@ public:
 	int32 GetAmmoCountUntilFull() const;
 
 	UFUNCTION(BlueprintCallable)
-	float GetSecondsPerShot() const;
+	float GetRoundsPerMinute() const;
 	UFUNCTION(BlueprintCallable)
-	void SetSecondsPerShot(const float NewValue);
+	void SetRoundsPerMinute(const float NewValue);
 
 	UFUNCTION(BlueprintCallable)
 	float GetReloadTime() const;
@@ -127,6 +128,11 @@ public:
 	void SetImpactDamageFalloffMultiplier(const float NewValue);
 
 	UFUNCTION(BlueprintCallable)
+	float GetDistanceDamageFalloffMultiplier() const;
+	UFUNCTION(BlueprintCallable)
+	void SetDistanceDamageFalloffMultiplier(const float NewValue);
+
+	UFUNCTION(BlueprintCallable)
 	float GetAINoiseEventLoudness() const;
 	UFUNCTION(BlueprintCallable)
 	void SetAINoiseEventLoudness(const float NewValue);
@@ -152,7 +158,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Weapon Parameters", meta=(ClampMin="0"), Replicated)
 	float BaseDamage;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Weapon Parameters", meta=(ClampMin="0"), Replicated)
-	float SecondsPerShot;
+	float RoundsPerMinute;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Weapon Parameters", meta=(ClampMin="1"), Replicated)
 	int32 MagazineCapacity;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Weapon Parameters", meta=(ClampMin="0"), Replicated)
@@ -165,8 +171,10 @@ protected:
 	int32 InitialAmmo;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Weapon Parameters", meta=(ClampMin="0"), Replicated)
 	float WeaponRange;
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Weapon Parameters", meta=(ClampMin="0"), Replicated)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Weapon Parameters", meta=(ClampMin="0", ClampMax="1"), Replicated)
 	float ImpactDamageFalloffMultiplier;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Weapon Parameters", meta=(ClampMin="0", ClampMax="1"), Replicated)
+	float ImpactDistanceFalloffMultiplier;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Weapon Parameters", meta=(ClampMin="0"), Replicated)
 	float FireSoundRange;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Weapon Parameters", meta=(ClampMin="0"), Replicated)
@@ -181,7 +189,6 @@ protected:
 	TSubclassOf<ULimenProceduralRecoil> RecoilClass;
 	
 	virtual void BeginPlay() override;
-	virtual void BeginDestroy() override;
 	virtual void Dropped(AController* InController, APawn* InPawn) override;
 	virtual void PickedUp(AController* InController, APawn* InPawn) override;
 
@@ -221,8 +228,6 @@ private:
 	TObjectPtr<ULimenWeaponFireMethod> FireMethodObject;
 
 	int32 ShotsInARow;
-	double FireAccumulator;
-	uint64 SimulatingShotsCount;
 	
 	TWeakObjectPtr<AController> WeaponOwnerController;
 	UPROPERTY(Replicated)

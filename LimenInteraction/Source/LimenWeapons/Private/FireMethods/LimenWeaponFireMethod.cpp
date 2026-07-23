@@ -33,15 +33,17 @@ void ULimenWeaponFireMethod::Deinitialize()
 {
 }
 
-void ULimenWeaponFireMethod::ProcessFire(AController* Controller, APawn* Pawn, ALimenWeapon* Weapon, const uint64 ShotsToSimulate)
+void ULimenWeaponFireMethod::ProcessFire(AController* InController, APawn* InPawn, ALimenWeapon* InWeapon, const uint64 InShotsToSimulate)
 {
-	SetNetworkProxyActor(Weapon);
+	// Either we have authority or this is a client simulation
+	check((InWeapon && InWeapon->HasAuthority()) || (InController && InController->IsLocalPlayerController()))
 	
-	check(!GetNetworkProxyActor()->HasAuthority() || Controller)
-	check(Pawn)
-	check(Weapon)
-	check(ShotsToSimulate > 0)
-
+	check(InController)
+	check(InPawn)
+	check(InWeapon)
+	check(InShotsToSimulate > 0)
+	
+	SetNetworkProxyActor(InWeapon);
 }
 
 ULimenLineTraceFireMethod::ULimenLineTraceFireMethod() : Super(), FTickableGameObject(ETickableTickType::Never)

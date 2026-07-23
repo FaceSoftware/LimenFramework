@@ -4,6 +4,8 @@
 
 #include "CoreMinimal.h"
 #include "AIController.h"
+#include "BehaviorTree/BehaviorTreeTypes.h"
+#include "Perception/AIPerceptionComponent.h"
 #include "LimenAIControllerBase.generated.h"
 
 
@@ -19,46 +21,42 @@ class LIMENGAMEFRAMEWORK_API ALimenAIControllerBase : public AAIController
 	GENERATED_BODY()
 
 public:
-	ALimenAIControllerBase();
-	virtual void BeginPlay() override;
+	using FPerceptionInstigatorId = int32;
+	
+	explicit ALimenAIControllerBase(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+	virtual void PostInitializeComponents() override;
 
 	UFUNCTION(BlueprintCallable)
 	void ResumeBrainLogic(const FString& Reason);
 	UFUNCTION(BlueprintCallable)
 	void PauseBrainLogic(const FString& Reason);
 	
+	const FActorPerceptionUpdateInfo* GetMostRecentActiveStimulus() const;
+	const FActorPerceptionUpdateInfo* GetMostRecentRememberedStimulus() const;
+	
 protected:
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(EditDefaultsOnly, Category="Components")
 	TObjectPtr<UBehaviorTreeComponent> BehaviorTreeComponent;
-	
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	UPROPERTY(EditDefaultsOnly, Category="Components")
 	TObjectPtr<UBlackboardComponent> BlackboardComponent;
+	UPROPERTY(EditDefaultsOnly, Category="Components")
+	TObjectPtr<UAIPerceptionComponent> Perception;
 	
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
-	TObjectPtr<UAIPerceptionComponent> AIPerception;
+	virtual void BeginPlay() override;
 	
-	UFUNCTION(BlueprintImplementableEvent, Category="Limen|AI", DisplayName="On AI Perception Updated")
-	void BP_OnAIPerceptionUpdated(AActor* StimulusSource, const FAIStimulus Stimulus);
 	UFUNCTION()
-	virtual void OnAIPerceptionUpdated(AActor* StimulusSource, const FAIStimulus Stimulus);
-
-	UFUNCTION(BlueprintImplementableEvent, Category="Limen|AI", DisplayName="On AI Perception Info Updated")
-	void BP_OnAIPerceptionInfoUpdated(const FActorPerceptionUpdateInfo& UpdateInfo);
+	virtual void TargetPerceptionInfoUpdated(const FActorPerceptionUpdateInfo& UpdateInfo);
 	UFUNCTION()
-	virtual void OnAIPerceptionInfoUpdated(const FActorPerceptionUpdateInfo& UpdateInfo);
+	virtual void TargetPerceptionForgotten(AActor* Actor);
 	
-	bool IsSensing() const;
-	FVector GetLastStimulusLocation() const;
-	AActor* GetLastSensedActor() const;
-
-	UFUNCTION(BlueprintCallable)
+	const FActorPerceptionUpdateInfo& GetActorStimuliChecked(const AActor* Actor) const;
+	const FActorPerceptionUpdateInfo* GetActorStimuli(const AActor* Actor) const;
+	
 	UBehaviorTree* GetBehaviourTree() const;
-	UFUNCTION(BlueprintCallable)
-	UBlackboardData* GetBlackboard() const;
 
 private:
-	bool bIsSensing;
-	FVector StimulusLocation;
-	TWeakObjectPtr<AActor> LastSensedActor;
-	bool bIsBrainLogicActive;
+	TOptional<FActorPerceptionUpdateInfo> MostRecentActiveStimulus;
+	TMap<FPerceptionInstigatorId, FActorPerceptionUpdateInfo> ActiveStimuli;
+	TOptional<FActorPerceptionUpdateInfo> MostRecentRememberedStimulus;
+	TMap<FPerceptionInstigatorId, FActorPerceptionUpdateInfo> RememberedStimuli;
 };

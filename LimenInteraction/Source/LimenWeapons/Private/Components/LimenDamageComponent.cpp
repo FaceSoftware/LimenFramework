@@ -3,6 +3,8 @@
 
 #include "Components/LimenDamageComponent.h"
 
+#include "GameFramework/Actor.h"
+
 
 ULimenDamageComponent::ULimenDamageComponent()
 {
@@ -87,6 +89,28 @@ void ULimenDamageComponent::ApplyDamage(AController* Instigator, AActor* Causer,
 	Info.DamageTypeClass = DamageType;
 	Info.DamageType = DamageTypeInstance;
 	Info.DamageParameters = DamageParams;
+
+	DamageInstances.Push(TStrongObjectPtr(DamageTypeInstance));
+	ActiveDamageInfo.Push(Info);
+}
+
+void ULimenDamageComponent::ApplyDamage(AController* Instigator, AActor* Causer,
+	const TSubclassOf<ULimenDamageType>& DamageType, FDamageParameters&& DamageParams)
+{
+	check(GetOwner()->HasAuthority())
+
+	ULimenDamageType* DamageTypeInstance = nullptr;
+	if (DamageType.Get())
+	{
+		DamageTypeInstance = NewObject<ULimenDamageType>(this, DamageType);
+	}
+
+	FDamageInfo Info;
+	Info.Instigator = Instigator;
+	Info.Causer = Causer;
+	Info.DamageTypeClass = DamageType;
+	Info.DamageType = DamageTypeInstance;
+	Info.DamageParameters = MoveTempIfPossible(DamageParams);
 
 	DamageInstances.Push(TStrongObjectPtr(DamageTypeInstance));
 	ActiveDamageInfo.Push(Info);

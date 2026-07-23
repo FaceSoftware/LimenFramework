@@ -23,6 +23,10 @@ void ULimenItemAction::ActivateAction(AController* InController, APawn* InPawn)
 {
 }
 
+void ULimenItemAction::DeactivateAction(AController* InController, APawn* InPawn)
+{
+}
+
 bool ULimenItemAction::CanPerformAction() const
 {
 	return true;

@@ -56,8 +56,8 @@ void ULimenAbilityComponent::Activate(bool bReset)
 {
 	Super::Activate(bReset);
 
-	if (!GetOwner()->HasAuthority()) return;
-	if (!GetWorld()->IsGameWorld()) return;
+	if (!GetOwner()->HasAuthority()) { return; }
+	if (!GetWorld()->IsGameWorld()) { return; }
 
 	if (bReset)
 	{
@@ -71,7 +71,7 @@ void ULimenAbilityComponent::Activate(bool bReset)
 	InitializeAbilities();
 	InitializeAttributes();
 
-	OnAbilityComponentReady.Broadcast(this);
+	OnAbilityComponentReady.ExecuteIfBound(this);
 }
 
 void ULimenAbilityComponent::Deactivate()
@@ -136,7 +136,7 @@ void ULimenAbilityComponent::DeactivateAllAbilities()
 	check(GetOwner()->HasAuthority())
 	for (const FAbilityArrayItem& Ability : Abilities.Items)
 	{
-		if (!Ability.Item) continue;
+		if (!Ability.Item) { continue; }
 		Ability->ForceDeactivateAbility();
 		Ability->Deinitialize(GetOwner());
 	}
@@ -147,13 +147,15 @@ void ULimenAbilityComponent::DestroyAllAbilities()
 	check(GetOwner()->HasAuthority())
 	for (FAbilityArrayItem& Ability : Abilities.Items)
 	{
-		if (!Ability.Item) continue;
+		if (!Ability.Item) { continue; }
 		Ability->ForceDeactivateAbility();
 		Ability->Deinitialize(GetOwner());
 
 		RemoveReplicatedSubObject(*Ability);
-		Ability->ConditionalBeginDestroy();
-		Ability.Item = nullptr;
+		// Let's leave the garbage collection up to the engine
+		// Ability->RemoveFromRoot();
+		// Ability->MarkAsGarbage();
+		Ability.Reset();
 	}
 	Abilities.Items.Empty();
 	Abilities.MarkArrayDirty();
@@ -165,7 +167,7 @@ void ULimenAbilityComponent::DeactivateAllAttributes()
 	check(GetOwner()->HasAuthority())
 	for (const FAttributeArrayItem& Attribute : Attributes.Items)
 	{
-		if (!Attribute.Item) continue;
+		if (!Attribute.Item) { continue; }
 		Attribute->FreezeAttribute(true);
 		Attribute->Deinitialize(GetOwner());
 	}
@@ -176,13 +178,15 @@ void ULimenAbilityComponent::DestroyAllAttributes()
 	check(GetOwner()->HasAuthority())
 	for (FAttributeArrayItem& Attribute : Attributes.Items)
 	{
-		if (!Attribute.Item) continue;
+		if (!Attribute.Item) { continue; }
 		Attribute->FreezeAttribute(true);
 		Attribute->Deinitialize(GetOwner());
 
 		RemoveReplicatedSubObject(*Attribute);
-		Attribute->ConditionalBeginDestroy();
-		Attribute.Item = nullptr;
+		// Let's leave the garbage collection up to the engine
+		// Attribute->RemoveFromRoot();
+		// Attribute->MarkAsGarbage();
+		Attribute.Reset();
 	}
 	Attributes.Items.Empty();
 	Attributes.MarkArrayDirty();
@@ -195,7 +199,7 @@ ULimenAbilityBase* ULimenAbilityComponent::GetAbility(const TSubclassOf<ULimenAb
 	{
 		for (const FAbilityArrayItem& Ability : Abilities.Items)
 		{
-			if (*Ability == nullptr) continue;
+			if (*Ability == nullptr) { continue; }
 			if (Ability->IsA(AbilityClass) && 
 			   (DevelopmentName.IsNone() || Ability->GetDevelopmentName() == DevelopmentName))
 			{
@@ -244,13 +248,13 @@ TArray<ULimenAttributeBase*> ULimenAbilityComponent::GetAttributes() const
 void ULimenAbilityComponent::OnRep_ServerAbilityCount()
 {
 	bAbilitiesLoaded = Abilities->Num() == AuthAbilityCount;
-	if (IsNoAuthComponentGameplayReady()) OnAbilityComponentReady.Broadcast(this);
+	if (IsNoAuthComponentGameplayReady()) { OnAbilityComponentReady.ExecuteIfBound(this); }
 }
 
 void ULimenAbilityComponent::OnRep_ServerAttributeCount()
 {
 	bAttributesLoaded = Attributes->Num() == AuthAttributeCount;
-	if (IsNoAuthComponentGameplayReady()) OnAbilityComponentReady.Broadcast(this);
+	if (IsNoAuthComponentGameplayReady()) { OnAbilityComponentReady.ExecuteIfBound(this); }
 }
 
 bool ULimenAbilityComponent::IsNoAuthComponentGameplayReady()

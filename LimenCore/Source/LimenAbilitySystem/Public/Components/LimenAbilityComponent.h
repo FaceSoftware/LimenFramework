@@ -26,7 +26,11 @@ struct FAbilityArrayItem : public FFastArraySerializerItem
 
 	UPROPERTY()
 	TObjectPtr<ULimenAbilityBase> Item;
-
+	
+	void Reset()
+	{
+		Item = nullptr;
+	}
 	FAbilityArrayItem& operator=(ULimenAbilityBase* Ability)
 	{
 		Item = Ability;
@@ -119,7 +123,11 @@ struct FAttributeArrayItem : public FFastArraySerializerItem
 
 	UPROPERTY()
 	TObjectPtr<ULimenAttributeBase> Item;
-
+	
+	void Reset()
+	{
+		Item = nullptr;
+	}
 	FAttributeArrayItem& operator=(ULimenAttributeBase* Attribute)
 	{
 		Item = Attribute;
@@ -202,10 +210,9 @@ struct FAttributeArray : public FFastArraySerializer
 };
 DECLARE_STRUCT_OPS_TYPE_TRAITS(FAttributeArray)
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAbilityComponentReady, ULimenAbilityComponent*, AbilityComponent);
 
 /**
- * The ULimenAbilityComponent class is a component designed to manage, load,
+ * @brief The ULimenAbilityComponent class is a component designed to manage, load,
  * and interact with abilities and attributes within the Limen ability system framework.
  * This component provides functionality to handle gameplay-related capabilities,
  * including ability initialization, attribute management, and dependency resolution.
@@ -216,12 +223,12 @@ class LIMENABILITYSYSTEM_API ULimenAbilityComponent : public UActorComponent
 	GENERATED_BODY()
 
 public:
+	DECLARE_DELEGATE_OneParam(FAbilityComponentReady, ULimenAbilityComponent* /* AbilityComponent */);
 	/**
 	 * @brief Signals that all abilities and attributes are instantiated.
 	 * Useful for clients since the objects are spawned over the network and will have a delay.
 	 * On authority, this is executed after Activate().
 	 */
-	UPROPERTY(BlueprintAssignable, Category="Limen|Ability Component")
 	FAbilityComponentReady OnAbilityComponentReady;
 
 	explicit ULimenAbilityComponent(const FObjectInitializer& InObjectInitializer = FObjectInitializer::Get());
@@ -282,20 +289,28 @@ public:
 		return Cast<T>(AddAttribute(T::StaticClass()));
 	}
 	/**
-	 * Determines whether the ability component is ready for gameplay.
-	 *
+	 * @brief Determines whether the ability component is ready for gameplay.
 	 * @return True if abilities and attributes have been successfully loaded and initialized; false otherwise.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Limen|Ability Component")
 	bool IsReadyForGameplay() const;
 	/**
-	 * Deactivates all abilities associated with the component.
-	 *
+	 * @brief Deactivates all abilities associated with the component.
 	 * Iterates through the list of abilities and forces their deactivation. This ensures
 	 * that no active abilities persist, which can be useful in scenarios like player death
 	 * or transitioning out of gameplay.
 	 */
 	void DeactivateAllAbilities();
+	/**
+	 * @brief Destroys and deinitializes all abilities associated with this component.
+	 *
+	 * This method ensures that all abilities managed by the component are forcefully deactivated,
+	 * removed from replication, deinitialized, and appropriately cleaned up. After invoking this method,
+	 * the abilities' array is cleared, and the instantiated state is reset. This operation should only
+	 * be executed on the authority side (server).
+	 *
+	 * @warning Ensure that the owner of this component has proper authority before calling this method.
+	 */
 	void DestroyAllAbilities();
 	/**
 	 * Deactivates all abilities associated with the component.
@@ -305,6 +320,18 @@ public:
 	 * or transitioning out of gameplay.
 	 */
 	void DeactivateAllAttributes();
+	/**
+	 * @brief Destroys and deinitializes all attributes managed by this component.
+	 *
+	 * This method ensures all attributes within the component are safely frozen, deinitialized,
+	 * and destroyed. It explicitly checks for owner authority before performing the destruction
+	 * process to ensure consistency in authoritative gameplay instances. During the process, each
+	 * attribute's associated resources are released, replication references are removed, and the
+	 * attribute entries are cleared from the internal list.
+	 *
+	 * After execution, the attribute system is reset to an uninstantiated state, making the component
+	 * ready for re-initialization if needed.
+	 */
 	void DestroyAllAttributes();
 	/**
 	 * Retrieves an ability of the specified class type from the component's managed abilities.
@@ -315,16 +342,6 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Limen|Abilities", meta=(DeterminesOutputType="AbilityClass"))
 	ULimenAbilityBase* GetAbility(const TSubclassOf<ULimenAbilityBase> AbilityClass, const FName& DevelopmentName = NAME_None) const;
-	/**
-	 * Retrieves an attribute of the specified class type from the managed attributes.
-	 * This method searches for an attribute that matches the provided class or any
-	 * subclass of the specified class within the component's attribute collection.
-	 *
-	 * @param AttributeClass The class type of the attribute to search for.
-	 * @return A pointer to the matching attribute if found, otherwise nullptr.
-	 */
-	UFUNCTION(BlueprintCallable, Category="Limen|Abilities", meta=(DeterminesOutputType="AttributeClass"))
-	ULimenAttributeBase* GetAttribute(const TSubclassOf<ULimenAttributeBase> AttributeClass, const FName& DevelopmentName = NAME_None) const;
 	/**
 	 * Retrieves an ability of the specified type managed by the component.
 	 *
@@ -338,6 +355,28 @@ public:
 	template<typename AbilityClass = ULimenAbilityBase>
 	AbilityClass* GetAbility(const FName& DevelopmentName = NAME_None);
 	/**
+	 * Retrieves an instance of a specific ability class associated with this component.
+	 * This method ensures that the requested ability class is derived from ULimenAbilityBase.
+	 *
+	 * @tparam AbilityClass The type of the ability expected, which must derive from ULimenAbilityBase.
+	 * @param AbilityClassPtr A reference to the subclass of ULimenAbilityBase to locate the ability.
+	 * @param DevelopmentName A unique identifier used to reference the ability for retrieval.
+	 * @return A pointer to the derived ability class instance, or nullptr if the ability is not found.
+	 */
+	template<typename AbilityClass>
+	AbilityClass* GetAbility(const TSubclassOf<ULimenAbilityBase>& AbilityClassPtr, const FName& DevelopmentName = NAME_None);
+	/**
+	 * Retrieves an attribute of the specified class type from the managed attributes.
+	 * This method searches for an attribute that matches the provided class or any
+	 * subclass of the specified class within the component's attribute collection.
+	 *
+	 * @param AttributeClass The class type of the attribute to search for.
+	 * @param DevelopmentName
+	 * @return A pointer to the matching attribute if found, otherwise nullptr.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Limen|Abilities", meta=(DeterminesOutputType="AttributeClass"))
+	ULimenAttributeBase* GetAttribute(const TSubclassOf<ULimenAttributeBase> AttributeClass, const FName& DevelopmentName = NAME_None) const;
+	/**
 	 * Retrieves an attribute of the specified type managed by the component.
 	 *
 	 * This method iterates through the collection of attributes stored in the component
@@ -349,6 +388,17 @@ public:
 	 */
 	template<typename AttributeClass = ULimenAttributeBase>
 	AttributeClass* GetAttribute(const FName& DevelopmentName = NAME_None) const;
+	/**
+	 * Retrieves an attribute of the specified type by initializing it with the provided subclass and development name.
+	 * This method ensures that the requested attribute is derived from the ULimenAttributeBase class.
+	 *
+	 * @tparam AttributeClass The specific type of the attribute to retrieve. Must derive from ULimenAttributeBase.
+	 * @param AttributeClassPtr A subclass pointer specifying the type of attribute to fetch.
+	 * @param DevelopmentName A unique name used to locate or initialize the desired attribute.
+	 * @return A pointer to the attribute of the specified type, or nullptr if the attribute cannot be found or cast.
+	 */
+	template<typename AttributeClass>
+	AttributeClass* GetAttribute(const TSubclassOf<ULimenAttributeBase> AttributeClassPtr, const FName& DevelopmentName = NAME_None) const;
 	/**S 
 	 * Retrieves a list of abilities currently associated with the component.
 	 *
@@ -425,21 +475,37 @@ private:
 template <typename AbilityClass>
 AbilityClass* ULimenAbilityComponent::GetAbility(const FName& DevelopmentName)
 {
-	static_assert(std::is_base_of_v<ULimenAbilityBase, AbilityClass>);
-	return CastChecked<AbilityClass>(GetAbility(AbilityClass::StaticClass(), DevelopmentName), ECastCheckedType::NullAllowed);
+	static_assert(TIsDerivedFrom<AbilityClass, ULimenAbilityBase>::IsDerived);
+	return Cast<AbilityClass>(GetAbility(AbilityClass::StaticClass(), DevelopmentName));
+}
+
+template <typename AbilityClass>
+AbilityClass* ULimenAbilityComponent::GetAbility(const TSubclassOf<ULimenAbilityBase>& AbilityClassPtr,
+	const FName& DevelopmentName)
+{
+	static_assert(TIsDerivedFrom<AbilityClass, ULimenAbilityBase>::IsDerived);
+	return Cast<AbilityClass>(GetAbility(AbilityClassPtr, DevelopmentName));
 }
 
 template <typename AttributeClass>
 AttributeClass* ULimenAbilityComponent::GetAttribute(const FName& DevelopmentName) const
 {
-	static_assert(std::is_base_of_v<ULimenAttributeBase, AttributeClass>);
-	return CastChecked<AttributeClass>(GetAttribute(AttributeClass::StaticClass(), DevelopmentName), ECastCheckedType::NullAllowed);
+	static_assert(TIsDerivedFrom<AttributeClass, ULimenAttributeBase>::IsDerived);
+	return Cast<AttributeClass>(GetAttribute(AttributeClass::StaticClass(), DevelopmentName));
+}
+
+template <typename AttributeClass>
+AttributeClass* ULimenAbilityComponent::GetAttribute(const TSubclassOf<ULimenAttributeBase> AttributeClassPtr,
+	const FName& DevelopmentName) const
+{
+	static_assert(TIsDerivedFrom<AttributeClass, ULimenAttributeBase>::IsDerived);
+	return Cast<AttributeClass>(GetAttribute(AttributeClassPtr, DevelopmentName));
 }
 
 template <typename AbilityClass>
 void ULimenAbilityComponent::InitializeAbilityDependency()
 {
-	static_assert(std::is_base_of_v<ULimenAbilityBase, AbilityClass>);
+	static_assert(TIsDerivedFrom<AbilityClass, ULimenAbilityBase>::IsDerived);
 	if (ULimenAbilityBase* Ability = GetAbility<AbilityClass>(); Ability != nullptr)
 	{
 		if (!Ability->IsInitialized())
@@ -452,8 +518,8 @@ void ULimenAbilityComponent::InitializeAbilityDependency()
 template <typename AttributeClass>
 void ULimenAbilityComponent::InitializeAttributeDependency()
 {
-	static_assert(std::is_base_of_v<ULimenAttributeBase, AttributeClass>);
-	if (ULimenAttributeBase* Attribute = GetAbility<AttributeClass>(); Attribute != nullptr)
+	static_assert(TIsDerivedFrom<AttributeClass, ULimenAttributeBase>::IsDerived);
+	if (ULimenAttributeBase* Attribute = GetAttribute<AttributeClass>(); Attribute != nullptr)
 	{
 		if (!Attribute->IsInitialized())
 		{

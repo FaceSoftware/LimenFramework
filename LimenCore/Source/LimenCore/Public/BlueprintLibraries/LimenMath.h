@@ -279,6 +279,15 @@ namespace FLimenMath
 		const double Multiplier = FMath::Pow(10.0f, static_cast<double>(NumDecimals));
 		const double RoundedNumber = FMath::RoundToDouble(FloatingPointValue * Multiplier);
 		return static_cast<T>(RoundedNumber / Multiplier);
+	}
+
+	FORCEINLINE float RandRange(const FFloatRange& Range)
+	{
+		if (!ensureAlways(Range.HasLowerBound() && Range.HasUpperBound()))
+		{
+			return -1.f;
+		}
 		
+		return FMath::RandRange(Range.GetLowerBoundValue(), Range.GetUpperBoundValue());
 	}
 }

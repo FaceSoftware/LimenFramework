@@ -5,6 +5,7 @@
 
 #include "DamageTypes/LimenDamageType.h"
 #include "AISystem.h"
+#include "DrawDebugHelpers.h"
 #include "TimerManager.h"
 #include "Actors/LimenAmmo.h"
 #include "Camera/CameraShakeBase.h"
@@ -30,7 +31,7 @@ ALimenWeapon::ALimenWeapon(const FObjectInitializer& InObjectInitializer) : Supe
 	FireMethodClass = ULimenWeaponFireMethod::StaticClass();
 	DamageType = ULimenDamageType::StaticClass();
 	BaseDamage = 0.f;
-	SecondsPerShot = 0.f;
+	RoundsPerMinute = 0.f;
 	MagazineCapacity = 0;
 	InitialAmmo = 0;
 	bIsSilenced = false;
@@ -45,12 +46,11 @@ ALimenWeapon::ALimenWeapon(const FObjectInitializer& InObjectInitializer) : Supe
 	ReloadTimeInSeconds = 0;
 	WeaponRange = 0;
 	ImpactDamageFalloffMultiplier = 0;
+	ImpactDistanceFalloffMultiplier = 0;
 	FireSoundRange = 5000;
 	AINoiseEventLoudness = 0;
 	CurrentAmmo = 0;
 	ShotsInARow = 0;
-	FireAccumulator = 0.0;
-	SimulatingShotsCount = 0;
 }
 
 void ALimenWeapon::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -60,12 +60,13 @@ void ALimenWeapon::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	constexpr FDoRepLifetimeParams Params(COND_None, REPNOTIFY_OnChanged, true);
 
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, BaseDamage, Params)
-	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, SecondsPerShot, Params)
+	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, RoundsPerMinute, Params)
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, MagazineCapacity, Params)
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, ReloadTimeInSeconds, Params)
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, bIsAutomatic, Params)
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, WeaponRange, Params)
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, ImpactDamageFalloffMultiplier, Params)
+	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, ImpactDistanceFalloffMultiplier, Params)
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, FireSoundRange, Params)
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, AINoiseEventLoudness, Params)
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, bIsSilenced, Params)
@@ -90,8 +91,16 @@ void ALimenWeapon::Tick(float DeltaSeconds)
 	else
 	{
 		ShotsInARow = 0;
-		FireAccumulator = 0.f;
-		SimulatingShotsCount = 0;
+	}
+}
+
+void ALimenWeapon::BeginDestroy()
+{
+	Super::BeginDestroy();
+	
+	if (FireMethodObject)
+	{
+		FireMethodObject->Deinitialize();
 	}
 }
 
@@ -123,17 +132,6 @@ bool ALimenWeapon::IsFiring() const
 bool ALimenWeapon::IsHoldingTrigger() const
 {
 	return bIsHoldingTrigger;
-}
-
-float ALimenWeapon::GetSecondsPerShot() const
-{
-	return SecondsPerShot;
-}
-
-void ALimenWeapon::SetSecondsPerShot(const float NewValue)
-{
-	SecondsPerShot = NewValue;
-	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, SecondsPerShot, this)
 }
 
 float ALimenWeapon::GetReloadTime() const
@@ -229,6 +227,17 @@ void ALimenWeapon::SetImpactDamageFalloffMultiplier(const float NewValue)
 	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, ImpactDamageFalloffMultiplier, this)
 }
 
+float ALimenWeapon::GetDistanceDamageFalloffMultiplier() const
+{
+	return ImpactDistanceFalloffMultiplier;
+}
+
+void ALimenWeapon::SetDistanceDamageFalloffMultiplier(const float NewValue)
+{
+	ImpactDistanceFalloffMultiplier = NewValue;
+	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, ImpactDistanceFalloffMultiplier, this)
+}
+
 float ALimenWeapon::GetAINoiseEventLoudness() const
 {
 	return AINoiseEventLoudness;
@@ -292,6 +301,20 @@ int32 ALimenWeapon::GetAmmoCountUntilFull() const
 	return MagazineCapacity - CurrentAmmo;
 }
 
+float ALimenWeapon::GetRoundsPerMinute() const
+{
+	return RoundsPerMinute;
+}
+
+void ALimenWeapon::SetRoundsPerMinute(const float NewValue)
+{
+	if (RoundsPerMinute != NewValue)
+	{
+		RoundsPerMinute = NewValue;
+		MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, RoundsPerMinute, this)
+	}
+}
+
 void ALimenWeapon::BeginPlay()
 {
 	Super::BeginPlay();
@@ -310,17 +333,7 @@ void ALimenWeapon::BeginPlay()
 	
 	if (GetWorld()->IsGameWorld())
 	{
-		ensureAlways(!FMath::IsNegativeOrNegativeZero(SecondsPerShot));
-	}
-}
-
-void ALimenWeapon::BeginDestroy()
-{
-	Super::BeginDestroy();
-	
-	if (FireMethodObject)
-	{
-		FireMethodObject->Deinitialize();
+		ensureAlways(!FMath::IsNegativeOrNegativeZero(RoundsPerMinute));
 	}
 }
 
@@ -447,65 +460,48 @@ void ALimenWeapon::Fire()
 	}
 	else
 	{
-		FireAccumulator += (1.f / SecondsPerShot) * GetWorld()->GetDeltaSeconds();
-		SimulatingShotsCount = FMath::FloorToInt(FireAccumulator);\
-		if (SimulatingShotsCount == 0)
+		if (!bIsFiring)
 		{
-			SimulatingShotsCount = 1;
-		}
-		else
-		{
-			FireAccumulator -= SimulatingShotsCount;
-		}
-
-		if (SimulatingShotsCount > 0)
-		{
-			if (!bIsFiring)
-			{
-				bIsFiring = true;
-				MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, bIsFiring, this)
-
-				if (HasAuthority())
-				{
-					Multicast_StartWeaponFire();
-				}
-				else
-				{
-					StartWeaponFire();
-				}
-			}
-
-			DecrementAmmo(SimulatingShotsCount);
-			ShotsInARow += SimulatingShotsCount;
-			
-			check(FireMethodObject)
-			FireMethodObject->ProcessFire(WeaponOwnerController.Get(), WeaponOwnerPawn.Get(), this, SimulatingShotsCount);
+			bIsFiring = true;
+			MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, bIsFiring, this)
 
 			if (HasAuthority())
 			{
-				Multicast_WeaponFired();
+				Multicast_StartWeaponFire();
 			}
 			else
 			{
-				WeaponFired();
+				StartWeaponFire();
 			}
-
-			bIsFireRateCooldownOver = false;
-			MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, bIsFireRateCooldownOver, this)
 		}
-	}
+		DecrementAmmo();
+			
+		check(FireMethodObject)
+		FireMethodObject->ProcessFire(WeaponOwnerController.Get(), WeaponOwnerPawn.Get(), this, 1.f);
 
-	if (!FMath::IsNearlyZero(SecondsPerShot))
-	{
-		if (!GetWorld()->GetTimerManager().IsTimerActive(CooldownTimer))
+		if (HasAuthority())
 		{
-			GetWorld()->GetTimerManager().SetTimer(CooldownTimer, this, &ThisClass::HandleWeaponCooldown,
-				SecondsPerShot, false);
+			Multicast_WeaponFired();
 		}
-	}
-	else
-	{
-		HandleWeaponCooldown();
+		else
+		{
+			WeaponFired();
+		}
+
+		bIsFireRateCooldownOver = false;
+		MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, bIsFireRateCooldownOver, this)
+		
+		if (const float SecondsPerRound = 1.f / (RoundsPerMinute / 60.f); !FMath::IsNearlyZero(SecondsPerRound))
+		{
+			if (!GetWorld()->GetTimerManager().IsTimerActive(CooldownTimer))
+			{
+				GetWorld()->GetTimerManager().SetTimer(CooldownTimer, this, &ThisClass::HandleWeaponCooldown, SecondsPerRound, false);
+			}
+		}
+		else
+		{
+			HandleWeaponCooldown();
+		}
 	}
 }
 

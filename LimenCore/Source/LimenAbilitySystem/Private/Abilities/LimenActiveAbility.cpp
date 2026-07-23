@@ -9,10 +9,10 @@
 
 ULimenActiveAbility::ULimenActiveAbility() : Super()
 {
-	AbilityCooldown = 0;
+	AbilityCooldown = 0.f;
 	bIsCooldownOver = false;
 	bIsActive = false;
-	AbilityActivationDelay = 0;
+	AbilityActivationDelay = 0.f;
 	bIsOneShot = false;
 	bStartEnabled = true;
 	bIsEnabled = true;

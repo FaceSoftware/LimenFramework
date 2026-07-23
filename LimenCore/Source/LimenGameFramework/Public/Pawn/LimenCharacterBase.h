@@ -33,7 +33,6 @@ public:
 	virtual void NotifyControllerChanged() override;
 	virtual void EnableInput(APlayerController* InPlayerController) override;
 	virtual void DisableInput(APlayerController* InPlayerController) override;
-	virtual bool CanJumpInternal_Implementation() const override;
 	virtual void PossessedBy(AController* NewController) override;
 
 	virtual void SetCinematicMode(bool bInCinematicMode, bool bHidePlayer, bool bAffectsHUD, bool bAffectsMovement, bool bAffectsTurning);
@@ -59,9 +58,11 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Limen", BlueprintReadOnly)
 	TObjectPtr<ULimenAbilityComponent> AbilityComponent;
 
+	virtual bool CanJumpInternal_Implementation() const override;
+	
 	ALimenPlayerStateBase* GetLimenBasePlayerState() const;
-	UFUNCTION()
 	virtual void SetupAbilityComponent(ULimenAbilityComponent* InAbilityComponent);
+	
 	UFUNCTION(NetMulticast, Reliable)
 	void Multicast_SetCinematicMode(bool bInCinematicMode, bool bAffectsHUD, bool bAffectsMovement, bool bAffectsTurning);
 	

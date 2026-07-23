@@ -8,6 +8,8 @@
 #include "UObject/Object.h"
 #include "LimenWeaponFireMethod.generated.h"
 
+class APawn;
+class AController;
 struct FVector_NetQuantize100;
 class UNiagaraComponent;
 class UNiagaraSystem;
@@ -30,7 +32,7 @@ public:
 	virtual void Initialize();
 	virtual void Deinitialize();
 	
-	virtual void ProcessFire(AController* Controller, APawn* Pawn, ALimenWeapon* Weapon, const uint64 ShotsToSimulate);
+	virtual void ProcessFire(AController* InController, APawn* InPawn, ALimenWeapon* InWeapon, uint64 InShotsToSimulate);
 };
 
 
