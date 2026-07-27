@@ -49,9 +49,13 @@ public:
 	explicit ULimenWidget(const FObjectInitializer& ObjectInitializer);
 	
 	UFUNCTION(BlueprintCallable, Category="Limen|Widgets")
-	bool ShowWidget();
+	bool ShowWidget(bool bSkipAnimation = false);
 	UFUNCTION(BlueprintCallable, Category="Limen|Widgets")
-	bool HideWidget();
+	bool ForceShowWidget(bool bSkipAnimation = false);
+	UFUNCTION(BlueprintCallable, Category="Limen|Widgets")
+	bool HideWidget(bool bSkipAnimation = false);
+	UFUNCTION(BlueprintCallable, Category="Limen|Widgets")
+	bool ForceHideWidget(bool bSkipAnimation = false);
 	UFUNCTION(BlueprintCallable, Category="Limen|Widgets")
 	void HideWidgetWithCallback(FLimenBlueprintWidgetHidden OnWidgetHidden);
 	void HideWidget(const FLimenWidgetHidden& OnWidgetHidden);
@@ -66,6 +70,13 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Limen|Widget")
 	void DestroyWidget(const bool bWaitForHideAnimation = true);
 
+	ESlateVisibility GetDefaultVisibleState() const;
+	ESlateVisibility GetDefaultHiddenState() const;
+	
+	void StopShowAnimationWithFlush();
+	void StopHideAnimationWithFlush();
+	void StopAllAnimationsWithFlush();
+
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Animation", Transient, meta=(BindWidgetAnimOptional))
 	TObjectPtr<UWidgetAnimation> ShowAnimation;
@@ -78,18 +89,9 @@ protected:
 	ESlateVisibility DefaultHiddenState;
 	
 	virtual void NativeConstruct() override;
-
-	UFUNCTION(BlueprintImplementableEvent, Category="Limen|Widgets", BlueprintCosmetic)
-	void PlayOnWidgetVisibleAnimation();
-	UFUNCTION(BlueprintNativeEvent, Category="Limen|Widgets")
-	void OnWidgetVisible();
-	virtual void OnWidgetVisible_Implementation() {}
-
-	UFUNCTION(BlueprintImplementableEvent, Category="Limen|Widgets", BlueprintCosmetic)
-	void PlayOnWidgetHiddenAnimation();
-	UFUNCTION(BlueprintNativeEvent, Category="Limen|Widgets")
-	void OnWidgetHidden();
-	virtual void OnWidgetHidden_Implementation() {}
+	
+	virtual void WidgetVisible();
+	virtual void WidgetHidden();
 
 	/**
 	 * @brief Sets the widget ZOrder. Only call this in the constructor.
@@ -100,9 +102,6 @@ protected:
 
 	void SetDefaultVisibleState(const ESlateVisibility NewDefaultVisibleState);
 	void SetDefaultHiddenState(const ESlateVisibility NewDefaultHiddenState);
-
-	ESlateVisibility GetDefaultVisibleState() const;
-	ESlateVisibility GetDefaultHiddenState() const;
 
 private:
 	bool bIsAnimating;
@@ -130,8 +129,8 @@ private:
 	UFUNCTION()
 	void DestroyWidgetInternal(const bool bIsHideAnimation = true);
 
-	FORCEINLINE void ShowAnimationFinished(FWidgetAnimationState& State);
-	FORCEINLINE void ShowAnimationFinished();
-	FORCEINLINE void HideAnimationFinished(FWidgetAnimationState& State);
-	FORCEINLINE void HideAnimationFinished();
+	void ShowAnimationFinished(FWidgetAnimationState& State);
+	void ShowAnimationFinished();
+	void HideAnimationFinished(FWidgetAnimationState& State);
+	void HideAnimationFinished();
 };

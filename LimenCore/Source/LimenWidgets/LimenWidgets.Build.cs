@@ -23,7 +23,7 @@ public class LimenWidgets : ModuleRules
             {
                 "CoreUObject",
                 "Engine",
-                
+                "MovieScene",
                 "LimenCore",
             }
         );

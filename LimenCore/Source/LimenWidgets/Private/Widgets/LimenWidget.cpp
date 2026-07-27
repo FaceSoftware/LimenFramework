@@ -26,7 +26,15 @@ void ULimenWidget::NativeConstruct()
 	OnLimenVisibilityChanged.AddUObject(this, &ThisClass::WidgetVisibilityChanged_Internal);
 }
 
-bool ULimenWidget::ShowWidget()
+void ULimenWidget::WidgetVisible()
+{
+}
+
+void ULimenWidget::WidgetHidden()
+{
+}
+
+bool ULimenWidget::ShowWidget(const bool bSkipAnimation)
 {
 	if (bIsAnimating) return false;
 	
@@ -41,13 +49,11 @@ bool ULimenWidget::ShowWidget()
 	}
 	
 	SetVisibility(DefaultVisibleState);
-	// ShowAllChildren();
-	OnWidgetVisible();
+	WidgetVisible();
 	OnLimenVisibilityChanged.Broadcast(true);
 	
-	if (ShowAnimation)
+	if (!bSkipAnimation && ShowAnimation)
 	{
-		PlayOnWidgetVisibleAnimation();
 		bIsAnimating = true;
 		ShowAnimationHandle = PlayAnimation(ShowAnimation.Get(), 0.f, 1, EUMGSequencePlayMode::Forward, 1.f, false);
 		ShowAnimationHandle.GetAnimationState()->GetOnWidgetAnimationFinished().AddUObject(this, &ThisClass::ShowAnimationFinished);
@@ -60,16 +66,21 @@ bool ULimenWidget::ShowWidget()
 	return true;
 }
 
-bool ULimenWidget::HideWidget()
+bool ULimenWidget::ForceShowWidget(bool bSkipAnimation)
 {
-	if (bIsAnimating || IsHiding()) return false;
+	StopHideAnimationWithFlush();
+	return ShowWidget(bSkipAnimation);
+}
 
-	OnWidgetHidden();
+bool ULimenWidget::HideWidget(const bool bSkipAnimation)
+{
+	if (bIsAnimating || IsHiding()) { return false; }
+	
+	WidgetHidden();
 	OnLimenVisibilityChanged.Broadcast(false);
 	
-	if (HideAnimation)
+	if (!bSkipAnimation && HideAnimation)
 	{
-		PlayOnWidgetHiddenAnimation();
 		bIsAnimating = true;
 		HideAnimationHandle = PlayAnimation(HideAnimation.Get(), 0.f, 1, EUMGSequencePlayMode::Forward, 1.f, false);
 		HideAnimationHandle.GetAnimationState()->GetOnWidgetAnimationFinished().AddUObject(this, &ThisClass::HideAnimationFinished);
@@ -80,6 +91,12 @@ bool ULimenWidget::HideWidget()
 	}
 
 	return true;
+}
+
+bool ULimenWidget::ForceHideWidget(bool bSkipAnimation)
+{
+	StopShowAnimationWithFlush();
+	return HideWidget(bSkipAnimation);
 }
 
 void ULimenWidget::HideWidgetWithCallback(FLimenBlueprintWidgetHidden OnWidgetHidden)
@@ -181,6 +198,24 @@ ESlateVisibility ULimenWidget::GetDefaultVisibleState() const
 ESlateVisibility ULimenWidget::GetDefaultHiddenState() const
 {
 	return DefaultHiddenState;
+}
+
+void ULimenWidget::StopShowAnimationWithFlush()
+{
+	StopAnimation(ShowAnimation.Get());
+	FlushAnimations();
+}
+
+void ULimenWidget::StopHideAnimationWithFlush()
+{
+	StopAnimation(HideAnimation.Get());
+	FlushAnimations();
+}
+
+void ULimenWidget::StopAllAnimationsWithFlush()
+{
+	StopAllAnimations();
+	FlushAnimations();
 }
 
 void ULimenWidget::ShowWidgetMethod()
@@ -288,7 +323,6 @@ void ULimenWidget::HideAnimationFinished(FWidgetAnimationState& State)
 void ULimenWidget::HideAnimationFinished()
 {
 	bIsAnimating = false;
-	// HideAllChildren();
 	HideWidgetMethod();
 	OnLimenAnimationFinished.Broadcast(false);
 }
