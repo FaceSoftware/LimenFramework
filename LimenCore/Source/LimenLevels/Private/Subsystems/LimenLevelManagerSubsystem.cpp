@@ -107,20 +107,24 @@ void ULimenLevelManagerSubsystem::OpenLevelWithGameMode(const TSoftObjectPtr<UWo
 	OpenLevel(Level, Context, Options);
 }
 
-void ULimenLevelManagerSubsystem::ResetCurrentLevel(ELevelOpenContext Context)
+void ULimenLevelManagerSubsystem::RedoLastLevelTravel()
 {
-	switch (Context)
+	UGameInstance* GameInstance = GetGameInstance();
+	check(GameInstance)
+	
+	const FString LastTravelURL = GameInstance->GetWorldContext()->LastURL.ToString();
+	if (IsRunningDedicatedServer())
 	{
-	case ELevelOpenContext::Local:
-		OpenOfflineLevel_Internal(GetWorld()->GetMapName());
-		break;
-	case ELevelOpenContext::Connect:
-		ConnectToServer_Internal(GetWorld()->GetMapName());
-		break;
-	case ELevelOpenContext::Server:
-		OpenServerLevel_Internal(GetWorld()->GetMapName());
-		break;
+		verify(GetWorld()->ServerTravel(LastTravelURL, false, false))
 	}
+	else
+	{
+		APlayerController* PC = GetWorld()->GetFirstPlayerController();
+		check(PC)
+		
+		PC->ClientTravel(LastTravelURL, TRAVEL_Absolute, false);
+	}
+	
 }
 
 bool ULimenLevelManagerSubsystem::IsGameLevelIndexValid(const int32 Index) const

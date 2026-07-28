@@ -50,7 +50,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Limen|Levels")
 	void OpenLevelWithGameMode(TSoftObjectPtr<UWorld> Level, ELevelOpenContext Context = ELevelOpenContext::Local, TSubclassOf<AGameModeBase> GameMode = nullptr, FString Options = TEXT(""));
 	UFUNCTION(BlueprintCallable, Category="Limen|Levels")
-	void ResetCurrentLevel(ELevelOpenContext Context = ELevelOpenContext::Local);
+	void RedoLastLevelTravel();
 
 	bool IsGameLevelIndexValid(const int32 Index) const;
 	
