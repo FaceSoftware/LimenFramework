@@ -8,6 +8,7 @@
 #include "LevelSequenceActor.h"
 #include "LevelSequencePlayer.h"
 #include "MovieSceneSequencePlaybackSettings.h"
+#include "Kismet/GameplayStatics.h"
 
 
 namespace Limen
@@ -118,6 +119,78 @@ namespace Limen
 			OutActor = Actor;
 
 			return Actor->GetSequencePlayer();
+		}
+	}
+	
+	namespace Process
+	{
+		inline void RestartApplication()
+		{
+			// 1. Get the path to the current running executable
+			const FString ExecutablePath = FPlatformProcess::ExecutablePath();
+
+			// 2. Get the command-line parameters the process was launched with
+			const FString Params = FCommandLine::Get();
+
+			// 3. Spawn a new process instance
+			FPlatformProcess::CreateProc(
+				*ExecutablePath,
+				*Params,
+				true,
+				false,
+				false,
+				nullptr,
+				0,
+				nullptr,
+				nullptr
+			);
+			
+			// 4. Request the current process to exit immediately
+			FGenericPlatformMisc::RequestExit(false);
+		}
+
+		inline void RestartApplicationWithDelay(const float DelayInSeconds)
+		{
+			const FString ExecutablePath = FPlatformProcess::ExecutablePath();
+			const FString Params = FCommandLine::Get();
+			const int32 DelaySec = FMath::Max(1, FMath::CeilToInt(DelayInSeconds));
+			FString Command;
+			FString URL;
+
+#if PLATFORM_WINDOWS
+			
+			URL = TEXT("powershell.exe");
+			Command = FString::Printf(TEXT("-NoProfile -ExecutionPolicy Bypass -Command \"Start-Sleep -Seconds %d; Start-Process -FilePath '%s' -ArgumentList '%s'\""),
+				DelaySec,
+				*ExecutablePath,
+				*Params
+			);
+			
+#elif PLATFORM_MAC || PLATFORM_LINUX || PLATFORM_UNIX
+			
+			URL = TEXT("/bin/sh");
+			Command = FString::Printf(
+				TEXT("-c \"sleep %d && '%s' %s\""),
+				DelaySec,
+				*ExecutablePath,
+				*Params
+			);
+			
+#endif
+			
+			FPlatformProcess::CreateProc(
+				*URL,
+				*Command,
+				true,
+				true,
+				true,
+				nullptr,
+				0,
+				nullptr,
+				nullptr
+			);
+			
+			FGenericPlatformMisc::RequestExit(false);
 		}
 	}
 }
