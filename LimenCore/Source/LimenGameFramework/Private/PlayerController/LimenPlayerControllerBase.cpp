@@ -4,7 +4,6 @@
 #include "PlayerController/LimenPlayerControllerBase.h"
 
 #include "TimerManager.h"
-#include "Components/LimenMouseSensitivityComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"

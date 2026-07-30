@@ -19,6 +19,10 @@ void ULimenFMODStepAudioComponent::BeginPlay()
 	Super::BeginPlay();
 	
 	MovementComponent = GetOwner()->GetComponentByClass<UCharacterMovementComponent>();
+	if (MovementComponent.IsValid())
+	{
+		LastBasedPosition = MovementComponent->GetActorFeetLocationBased();
+	}
 }
 
 void ULimenFMODStepAudioComponent::TickComponent(const float DeltaTime, const ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
