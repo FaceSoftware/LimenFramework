@@ -5,6 +5,8 @@
 
 #include "Engine/Engine.h"
 #include "GameFramework/GameUserSettings.h"
+#include "Subsystems/LimenModalsSubsystem.h"
+#include "Utils/LimenUtils.h"
 
 
 #define LOCTEXT_NAMESPACE "OverallQualitySetting"
@@ -21,6 +23,9 @@ ULimenOverallQualitySetting::ULimenOverallQualitySetting()
 	{
 		LowQualityLevels.Id						= LowQualityLevelEntry.Id;
 		LowQualityLevels.QualityLevels			= FBPQualityLevels::MakeFromQualityLevel(EBPQualityLevel::Low);
+		
+		// Dynamic shadows on Low are non-existent...
+		LowQualityLevels.QualityLevels.ShadowQuality = static_cast<int32>(EBPQualityLevel::Medium);
 	}
 
 	const FSelectionSettingEntry MediumQualityLevelEntry(LOCTEXT("MediumQualityLevelEntry", "Medium"), LOCTEXT("MediumQualityLevelEntryDescription", "Medium quality preset."));
@@ -67,9 +72,7 @@ void ULimenOverallQualitySetting::ApplySettingImplementation(bool bUserRequest)
 	// Super::ApplySettingImplementation(bUserRequest);
 	
 	const EBPQualityLevel CurrentValueLevel = UnFormatQualitySetting(GetCurrentValue().Id);
-	
 	const FBPQualityLevels UserExposedQualityLevel = GetDesiredQualityLevels(CurrentValueLevel);
-	
 	Scalability::FQualityLevels RawQualityLevel = UserExposedQualityLevel.ToRawStruct();
 	
 	// This setting should not control the Resolution Quality, so we preserve it.
@@ -77,6 +80,38 @@ void ULimenOverallQualitySetting::ApplySettingImplementation(bool bUserRequest)
 	
 	GEngine->GetGameUserSettings()->ScalabilityQuality = RawQualityLevel;
 	GEngine->GetGameUserSettings()->ApplySettings(true);
+	GEngine->GetGameUserSettings()->SaveSettings();
+	
+	if (bUserRequest)
+	{
+		IConsoleVariable* CVar = IConsoleManager::Get().FindConsoleVariable(DiscardUnusedQualityCVarName);
+		check(CVar)
+		
+		if (CVar->GetBool())
+		{
+			if (auto* ModalsSubsystem = GetWorld()->GetGameInstance()->GetSubsystem<ULimenModalsSubsystem>())
+			{
+				FModalParams Params;
+				Params.Title = LOCTEXT("QualityChangeRestartModalTitle", "Restart Required");
+				Params.Content = LOCTEXT("QualityChangeRestartModalContent",
+				                         "A restart is required to apply quality changes. Do you want to restart now?");
+				
+				ULimenGenericModalWidget* Modal = ModalsSubsystem->DisplayConsentModal(Params);
+				Modal->OnModalResponseReceived.AddLambda([] (ULimenGenericModalWidget* ModalWidget, bool bAccepted)
+				{
+					if (ModalWidget) { ModalWidget->HideWidget(); }
+					if (bAccepted)
+					{
+#if WITH_EDITOR
+						UKismetSystemLibrary::QuitGame(ModalWidget, nullptr, EQuitPreference::Quit, false);
+#else
+						Limen::Process::RestartApplicationWithDelay(1.f);
+#endif
+					}
+				});
+			}
+		}		
+	}
 }
 
 EBPQualityLevel ULimenOverallQualitySetting::UnFormatQualitySetting(const FName& SelectionId) const

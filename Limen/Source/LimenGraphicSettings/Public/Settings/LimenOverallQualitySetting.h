@@ -29,6 +29,8 @@ class LIMENGRAPHICSETTINGS_API ULimenOverallQualitySetting : public ULimenSelect
 	GENERATED_BODY()
 	
 public:
+	static constexpr TCHAR DiscardUnusedQualityCVarName[] = TEXT("r.DiscardUnusedQuality");
+	
 	ULimenOverallQualitySetting();
 	virtual void SetDefaults() override;
 
