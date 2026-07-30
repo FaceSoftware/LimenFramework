@@ -105,7 +105,7 @@ void ULimenOverallQualitySetting::ApplySettingImplementation(bool bUserRequest)
 #if WITH_EDITOR
 						UKismetSystemLibrary::QuitGame(ModalWidget, nullptr, EQuitPreference::Quit, false);
 #else
-						Limen::Process::RestartApplicationWithDelay(1.f);
+						Limen::Process::RestartApplication();
 #endif
 					}
 				});
