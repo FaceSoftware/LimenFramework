@@ -78,9 +78,9 @@ public:
 	void StopAllAnimationsWithFlush();
 
 protected:
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Animation", Transient, meta=(BindWidgetAnimOptional))
+	UPROPERTY(BlueprintReadOnly, Transient, meta=(BindWidgetAnimOptional))
 	TObjectPtr<UWidgetAnimation> ShowAnimation;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Animation", Transient, meta=(BindWidgetAnimOptional))
+	UPROPERTY(BlueprintReadOnly, Category="Animation", Transient, meta=(BindWidgetAnimOptional))
 	TObjectPtr<UWidgetAnimation> HideAnimation;
 
 	UPROPERTY(EditAnywhere, Category="Animation")
