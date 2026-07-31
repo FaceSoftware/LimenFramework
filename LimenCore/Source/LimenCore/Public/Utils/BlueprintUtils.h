@@ -19,7 +19,7 @@ enum class EDynamicParameterType : uint8
  * 
  */
 USTRUCT(BlueprintType)
-struct LIMENCORE_API FDynamicParameter
+struct LIMENCORE_API FLimenDynamicParameter
 {
 	GENERATED_BODY()
 
@@ -126,4 +126,195 @@ struct FBPQualityLevels
 		Out.LandscapeQuality			= RawStruct.LandscapeQuality;
 		return Out;
 	}
+};
+
+
+UENUM(DisplayName="EMaterialParameterType", BlueprintType)
+enum class ELimenMaterialParameterType : uint8
+{
+	Scalar,
+	Vector,
+	Texture
+};
+
+USTRUCT(DisplayName="FMaterialParameter", BlueprintType)
+struct LIMENCORE_API FLimenMaterialParameter
+{
+	GENERATED_BODY()
+	
+	template <typename T>
+	struct TAlwaysFalse : std::false_type {};
+	
+	explicit FLimenMaterialParameter() : Name(NAME_None), Type(ELimenMaterialParameterType::Scalar), Scalar(0.f), Vector(FLinearColor::Transparent), Texture(nullptr)
+	{
+	}
+	explicit FLimenMaterialParameter(const FName& InName, const ELimenMaterialParameterType InType = ELimenMaterialParameterType::Scalar) : Name(InName), Type(InType), Scalar(0.f), Vector(FLinearColor::Transparent), Texture(nullptr)
+	{
+	}
+	template<typename T>
+	explicit FLimenMaterialParameter(const FName& InName, const ELimenMaterialParameterType InType = ELimenMaterialParameterType::Scalar, T Value = T(0)) : Name(InName), Type(InType), Scalar(0.f), Vector(FLinearColor::Transparent), Texture(nullptr)
+	{
+		Set(Value);
+	}
+	explicit FLimenMaterialParameter(const FLimenMaterialParameter& Other) : Type(Other.Type), Scalar(Other.Scalar), Vector(Other.Vector), Texture(Other.Texture.Get())
+	{
+	}
+	
+	template<typename T>
+	void Set(T Value)
+	{
+		using DecayedT = std::decay_t<T>;
+		
+		if constexpr (TIsFloatingPoint<DecayedT>::Value)
+		{
+			ensureAlways(Type == ELimenMaterialParameterType::Scalar);
+			Scalar = Value;
+		}
+		else if constexpr (std::is_same_v<DecayedT, FLinearColor>)
+		{
+			ensureAlways(Type == ELimenMaterialParameterType::Vector);
+			Vector = Value;
+		}
+		else if constexpr (std::is_same_v<DecayedT, FVector>)
+		{
+			ensureAlways(Type == ELimenMaterialParameterType::Vector);
+			
+			const FVector& AsVector = Value;
+			Vector.R = AsVector.X;
+			Vector.G = AsVector.Y;
+			Vector.B = AsVector.Z;
+			Vector.A = 0.f;
+		}
+		else if constexpr (std::is_same_v<DecayedT, FVector4>)
+		{
+			ensureAlways(Type == ELimenMaterialParameterType::Vector);
+			
+			const FVector4& AsVectorFour = Value;
+			Vector.R = AsVectorFour.X;
+			Vector.G = AsVectorFour.Y;
+			Vector.B = AsVectorFour.Z;
+			Vector.A = AsVectorFour.W;
+		}
+		else if constexpr (std::is_same_v<DecayedT, UTexture*>)
+		{
+			ensureAlways(Type == ELimenMaterialParameterType::Texture);
+			
+			UTexture*& AsTexture = Value;
+			Texture = AsTexture;
+		}
+		else
+		{
+			static_assert(TAlwaysFalse<T>::value, "Unhandled type!");
+		}
+	}
+	
+	template<typename T>
+	FLimenMaterialParameter& operator=(T Value)
+	{
+		Set(Value);
+		return *this;
+	}
+	FLimenMaterialParameter& operator=(const FLimenMaterialParameter& Other)
+	{
+		if (&Other != this)
+		{
+			Name = Other.Name;
+			Type = Other.Type;
+			Scalar = Other.Scalar;
+			Vector = Other.Vector;
+			Texture = Other.Texture;
+		}
+		return *this;
+	}
+	
+	template<typename T>
+	T Get() const
+	{
+		using DecayedT = std::decay_t<T>;
+		
+		if constexpr (TIsFloatingPoint<DecayedT>::Value)
+		{
+			ensureAlways(Type == ELimenMaterialParameterType::Scalar);
+			return Scalar;
+		}
+		if constexpr (std::is_same_v<DecayedT, FLinearColor>)
+		{
+			ensureAlways(Type == ELimenMaterialParameterType::Vector);
+			return Vector;
+		}
+		if constexpr (std::is_same_v<DecayedT, FVector>)
+		{
+			ensureAlways(Type == ELimenMaterialParameterType::Vector);
+			
+			FVector AsVector;
+			AsVector.X = Vector.R;
+			AsVector.Y = Vector.G;
+			AsVector.Z = Vector.B;
+			return AsVector;
+		}
+		if constexpr (std::is_same_v<DecayedT, FVector4>)
+		{
+			ensureAlways(Type == ELimenMaterialParameterType::Vector);
+			
+			FVector4 AsVectorFour;
+			AsVectorFour.X = Vector.R;
+			AsVectorFour.Y = Vector.G;
+			AsVectorFour.Z = Vector.B;
+			AsVectorFour.W = Vector.A;
+			return AsVectorFour;
+		}
+		if constexpr (std::is_same_v<DecayedT, UTexture*>)
+		{
+			ensureAlways(Type == ELimenMaterialParameterType::Texture);
+			return Texture.Get();
+		}
+		
+		static_assert(TAlwaysFalse<T>::value, "Unhandled type!");
+		return T();
+	}
+	void ApplyTo(UMaterialInstanceDynamic* Material) const
+	{
+		if (!IsValid(Material)) { return; }
+		
+		switch (Type)
+		{
+		case ELimenMaterialParameterType::Scalar:
+			Material->SetScalarParameterValue(Name, Scalar);
+			break;
+			
+		case ELimenMaterialParameterType::Vector:
+			Material->SetVectorParameterValue(Name, Vector);
+			break;
+			
+		case ELimenMaterialParameterType::Texture:
+			Material->SetTextureParameterValue(Name, Texture);
+			break;
+		}
+	}
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FName Name;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	ELimenMaterialParameterType Type;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(EditConditionHides, EditCondition="Type == ELimenMaterialParameterType::Scalar"))
+	float Scalar;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(EditConditionHides, EditCondition="Type == ELimenMaterialParameterType::Vector"))
+	FLinearColor Vector;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(EditConditionHides, EditCondition="Type == ELimenMaterialParameterType::Texture"))
+	TObjectPtr<UTexture> Texture;
+};
+
+UCLASS()
+class ULimenMaterialParameterHelper : public UBlueprintFunctionLibrary
+{
+	GENERATED_BODY()
+
+public:
+	UFUNCTION(BlueprintCallable, Category="Limen Material Parameter")
+	static FLimenMaterialParameter& SetValueAsScalar(FLimenMaterialParameter& InParameter, float Value);
+	UFUNCTION(BlueprintCallable, Category="Limen Material Parameter")
+	static FLimenMaterialParameter& SetValueAsVector(FLimenMaterialParameter& InParameter, FLinearColor Value);
+	UFUNCTION(BlueprintCallable, Category="Limen Material Parameter")
+	static FLimenMaterialParameter& SetValueAsTexture(FLimenMaterialParameter& InParameter, UTexture* Value);
 };
