@@ -5,6 +5,9 @@
 
 #include "Engine/Engine.h"
 #include "GameFramework/GameUserSettings.h"
+#if WITH_EDITOR
+#include "Kismet/KismetSystemLibrary.h"
+#endif
 #include "Subsystems/LimenModalsSubsystem.h"
 #include "Utils/LimenUtils.h"
 
