@@ -130,12 +130,18 @@ void ALimenGameModeBase::RegisterActorWithManager(AActor* Actor, const FGameplay
 	}
 }
 
+const TSet<TWeakObjectPtr<ALimenPlayerControllerBase>>& ALimenGameModeBase::GetReadyPlayers() const
+{
+	return ReadyPlayers;
+}
+
 void ALimenGameModeBase::InitialLevelStreamingComplete()
 {
 }
 
 void ALimenGameModeBase::ClientReady(ALimenPlayerControllerBase* PlayerController)
 {
+	ReadyPlayers.Add(PlayerController);
 }
 
 void ALimenGameModeBase::TickGameState(AGameStateBase* InGameState, float DeltaSeconds)

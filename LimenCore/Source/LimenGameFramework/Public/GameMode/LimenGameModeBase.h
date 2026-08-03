@@ -91,6 +91,8 @@ public:
 	}
 	void RegisterActorWithManager(AActor* Actor, const FGameplayTag& Id);
 	
+	const TSet<TWeakObjectPtr<ALimenPlayerControllerBase>>& GetReadyPlayers() const;
+	
 protected:
 	UPROPERTY(EditDefaultsOnly, Category="Classes")
 	TArray<TSoftClassPtr<ALimenGameplayManager>> ManagersClassList;
@@ -108,6 +110,7 @@ protected:
 private:
 	TMap<TSubclassOf<ALimenGameplayManager>, TWeakObjectPtr<ALimenGameplayManager>> ManagersList;
 	TWeakObjectPtr<ALimenGameStateBase> LimenGameState;
+	TSet<TWeakObjectPtr<ALimenPlayerControllerBase>> ReadyPlayers;
 	
 	virtual void SetupManuallyPlacedManagers();
 	virtual void SpawnManagers();
