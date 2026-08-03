@@ -47,6 +47,15 @@ bool ULimenLevelTransitionSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 	{
 		return false;
 	}
+	
+#if WITH_EDITOR
+	
+	if (!GetDefault<ULimenLoadingScreenSettings>()->bDisplayLoadingScreenInEditor)
+	{
+		return false;
+	}
+	
+#endif
 
 	const UGameInstance* GameInstance = CastChecked<UGameInstance>(Outer);
 	return !GameInstance->IsDedicatedServerInstance();

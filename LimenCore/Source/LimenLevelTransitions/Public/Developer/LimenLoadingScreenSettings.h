@@ -28,11 +28,19 @@ public:
 	UPROPERTY(EditAnywhere, Config)
 	TArray<FText> Hints;
 
+#if WITH_EDITORONLY_DATA
+	
+	UPROPERTY(EditAnywhere, Config)
+	bool bDisplayLoadingScreenInEditor;
+	
+#endif
+
 	ULimenLoadingScreenSettings()
 	{
 		CategoryName = TEXT("Game");
 		SectionName = TEXT("Limen - Loading Screens");
 		SilentLocation = FVector(1000000.0);
+		bDisplayLoadingScreenInEditor = true;
 	}
 	
 	UFUNCTION(BlueprintCallable, Category="Limen|Level Transitions|Hints", meta=(ExpandBoolAsExecs="ReturnValue"))
