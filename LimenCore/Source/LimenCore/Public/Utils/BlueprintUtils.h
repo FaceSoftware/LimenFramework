@@ -132,6 +132,7 @@ struct FBPQualityLevels
 UENUM(DisplayName="EMaterialParameterType", BlueprintType)
 enum class ELimenMaterialParameterType : uint8
 {
+	Invalid UMETA(Hidden),
 	Scalar,
 	Vector,
 	Texture
@@ -145,19 +146,78 @@ struct LIMENCORE_API FLimenMaterialParameter
 	template <typename T>
 	struct TAlwaysFalse : std::false_type {};
 	
-	explicit FLimenMaterialParameter() : Name(NAME_None), Type(ELimenMaterialParameterType::Scalar), Scalar(0.f), Vector(FLinearColor::Transparent), Texture(nullptr)
+	FLimenMaterialParameter() : Name(NAME_None), Type(ELimenMaterialParameterType::Scalar), Scalar(0.f),
+	                                     Vector(FLinearColor::Transparent), Texture(nullptr)
 	{
 	}
-	explicit FLimenMaterialParameter(const FName& InName, const ELimenMaterialParameterType InType = ELimenMaterialParameterType::Scalar) : Name(InName), Type(InType), Scalar(0.f), Vector(FLinearColor::Transparent), Texture(nullptr)
+	explicit FLimenMaterialParameter(const FName& InName,
+	                                 const ELimenMaterialParameterType InType = ELimenMaterialParameterType::Scalar) :
+		Name(InName), Type(InType), Scalar(0.f), Vector(FLinearColor::Transparent), Texture(nullptr)
 	{
 	}
 	template<typename T>
-	explicit FLimenMaterialParameter(const FName& InName, const ELimenMaterialParameterType InType = ELimenMaterialParameterType::Scalar, T Value = T(0)) : Name(InName), Type(InType), Scalar(0.f), Vector(FLinearColor::Transparent), Texture(nullptr)
+	explicit FLimenMaterialParameter(const FName& InName,
+	                                 const ELimenMaterialParameterType InType = ELimenMaterialParameterType::Scalar,
+	                                 T Value = T(0)) : Name(InName), Type(InType), Scalar(0.f),
+	                                                   Vector(FLinearColor::Transparent), Texture(nullptr)
 	{
 		Set(Value);
 	}
-	explicit FLimenMaterialParameter(const FLimenMaterialParameter& Other) : Type(Other.Type), Scalar(Other.Scalar), Vector(Other.Vector), Texture(Other.Texture.Get())
+	FLimenMaterialParameter(const FLimenMaterialParameter& Other) : Name(Other.Name), Type(Other.Type),
+	                                                                         Scalar(Other.Scalar), Vector(Other.Vector),
+	                                                                         Texture(Other.Texture.Get())
 	{
+	}
+	template<typename T>
+	explicit FLimenMaterialParameter(const FName& InName, const T& Value) : Name(InName), Type(GetParameterType<T>()),
+	                                                                        Scalar(0.f),
+	                                                                        Vector(FLinearColor::Transparent),
+	                                                                        Texture(nullptr)
+	{
+		Set(Value);
+	}
+	template<typename T>
+	explicit FLimenMaterialParameter(FName&& InName, T Value) : Name(MoveTemp(InName)), Type(GetParameterType<T>()),
+	                                                            Scalar(0.f), Vector(FLinearColor::Transparent),
+	                                                            Texture(nullptr)
+	{
+		Set(Value);
+	}
+	
+	bool operator==(const FLimenMaterialParameter& Other) const
+	{
+		return Name == Other.Name;
+	}
+	bool operator!=(const FLimenMaterialParameter& Other) const
+	{
+		return Name != Other.Name;
+	}
+	
+	template<typename T>
+	static consteval ELimenMaterialParameterType GetParameterType()
+	{
+		using DecayedT = std::decay_t<T>;
+		
+		if constexpr (TIsFloatingPoint<DecayedT>::Value)
+		{
+			return ELimenMaterialParameterType::Scalar;
+		}
+		else if constexpr (std::is_same_v<DecayedT, FLinearColor>	||
+						   std::is_same_v<DecayedT, FColor>			||
+						   std::is_same_v<DecayedT, FVector>		||
+						   std::is_same_v<DecayedT, FVector4>		)
+		{
+			return ELimenMaterialParameterType::Vector;
+		}
+		else if constexpr (std::is_same_v<DecayedT, UTexture*>)
+		{
+			return ELimenMaterialParameterType::Texture;
+		}
+		else
+		{
+			static_assert(TAlwaysFalse<T>::value, "Unhandled type!");
+			return ELimenMaterialParameterType::Invalid;
+		}
 	}
 	
 	template<typename T>
@@ -174,6 +234,13 @@ struct LIMENCORE_API FLimenMaterialParameter
 		{
 			ensureAlways(Type == ELimenMaterialParameterType::Vector);
 			Vector = Value;
+		}
+		else if constexpr (std::is_same_v<DecayedT, FColor>)
+		{
+			ensureAlways(Type == ELimenMaterialParameterType::Vector);
+
+			const FColor& AsColor = Value;
+			Vector = FLinearColor(AsColor);
 		}
 		else if constexpr (std::is_same_v<DecayedT, FVector>)
 		{
@@ -274,7 +341,7 @@ struct LIMENCORE_API FLimenMaterialParameter
 	}
 	void ApplyTo(UMaterialInstanceDynamic* Material) const
 	{
-		if (!IsValid(Material)) { return; }
+		if (!Material) { return; }
 		
 		switch (Type)
 		{
@@ -288,6 +355,10 @@ struct LIMENCORE_API FLimenMaterialParameter
 			
 		case ELimenMaterialParameterType::Texture:
 			Material->SetTextureParameterValue(Name, Texture);
+			break;
+		
+		default:
+			checkNoEntry()
 			break;
 		}
 	}
@@ -304,6 +375,10 @@ struct LIMENCORE_API FLimenMaterialParameter
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(EditConditionHides, EditCondition="Type == ELimenMaterialParameterType::Texture"))
 	TObjectPtr<UTexture> Texture;
 };
+FORCEINLINE uint32 GetTypeHash(const FLimenMaterialParameter& Value)
+{
+	return GetTypeHash(Value.Name);
+}
 
 UCLASS()
 class ULimenMaterialParameterHelper : public UBlueprintFunctionLibrary
@@ -317,4 +392,77 @@ public:
 	static FLimenMaterialParameter& SetValueAsVector(FLimenMaterialParameter& InParameter, FLinearColor Value);
 	UFUNCTION(BlueprintCallable, Category="Limen Material Parameter")
 	static FLimenMaterialParameter& SetValueAsTexture(FLimenMaterialParameter& InParameter, UTexture* Value);
+};
+
+USTRUCT(DisplayName="FMaterialParameterList", BlueprintType)
+struct LIMENCORE_API FLimenMaterialParameterList
+{
+	GENERATED_BODY()
+	
+	UPROPERTY(EditAnywhere)
+	TSet<FLimenMaterialParameter> Parameters;
+	
+	FLimenMaterialParameterList()
+	{
+	}
+	FLimenMaterialParameterList(const FLimenMaterialParameterList& Other)
+	{
+		Parameters = Other.Parameters;
+	}
+	FLimenMaterialParameterList(FLimenMaterialParameterList&& Other)
+	{
+		Parameters = MoveTemp(Other.Parameters);
+	}
+	
+	explicit FLimenMaterialParameterList(const FLimenMaterialParameter& Parameter)
+	{
+		Parameters.Add(Parameter);
+	}
+	explicit FLimenMaterialParameterList(FLimenMaterialParameter&& Parameter)
+	{
+		Parameters.Add(MoveTemp(Parameter));
+	}
+	
+	FLimenMaterialParameterList& operator=(const FLimenMaterialParameterList& Other)
+	{
+		Parameters = Other.Parameters;
+		return *this;
+	}
+	
+	FLimenMaterialParameterList& operator+=(const FLimenMaterialParameter& Parameter)
+	{
+		Parameters.Add(Parameter);
+		return *this;
+	}
+	FLimenMaterialParameterList& operator+=(FLimenMaterialParameter&& Parameter)
+	{
+		Parameters.Add(MoveTemp(Parameter));
+		return *this;
+	}
+	
+	FLimenMaterialParameterList& operator-=(const FLimenMaterialParameter& Parameter)
+	{
+		Parameters.Remove(Parameter);
+		return *this;
+	}
+	
+	FLimenMaterialParameterList& operator<<(const FLimenMaterialParameter& Parameter)
+	{
+		Parameters.Add(Parameter);
+		return *this;
+	}
+	FLimenMaterialParameterList& operator<<(FLimenMaterialParameter&& Parameter)
+	{
+		Parameters.Add(MoveTemp(Parameter));
+		return *this;
+	}
+	
+	void ApplyTo(UMaterialInstanceDynamic* Material) const
+	{
+		if (!Material) { return; }
+		for (const FLimenMaterialParameter& Param : Parameters)
+		{
+			Param.ApplyTo(Material);
+		}
+	}
 };
