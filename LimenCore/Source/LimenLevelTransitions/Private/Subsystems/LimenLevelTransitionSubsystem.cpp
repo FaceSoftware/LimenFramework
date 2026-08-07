@@ -263,11 +263,11 @@ void ULimenLevelTransitionSubsystem::HideLoadingScreen()
 
 bool ULimenLevelTransitionSubsystem::ShouldShowLoadingScreen() const
 {
-	bool bShouldShowLoadingScreen = false;
-	bShouldShowLoadingScreen |= SecondsShown < CurrentLoadingScreenSettings->GetMinimumDisplayTimeSeconds();
-	bShouldShowLoadingScreen |= bIsPreLoadingLevel;
-
-	if (bShouldShowLoadingScreen)
+	if (SecondsShown < CurrentLoadingScreenSettings->GetMinimumDisplayTimeSeconds())
+	{
+		return true;
+	}
+	if (bIsPreLoadingLevel)
 	{
 		return true;
 	}
