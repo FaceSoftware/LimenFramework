@@ -7,7 +7,7 @@
 #include "LimenPlayerControllerBase.generated.h"
 
 
-class ULimenMouseSensitivityComponent;
+class UDEPRECATED_LimenMouseSensitivityComponent;
 class ALimenBaseHUD;
 class ULimenMenuWidget;
 class ULimenNotificationComponent;
