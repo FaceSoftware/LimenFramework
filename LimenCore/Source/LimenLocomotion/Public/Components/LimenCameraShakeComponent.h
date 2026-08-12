@@ -39,7 +39,7 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UCameraShakeBase> CameraShakePtr;
 	
-	float GetSpeed() const;
+	TOptional<const float> GetSpeed() const;
 
 private:
 	UPROPERTY()

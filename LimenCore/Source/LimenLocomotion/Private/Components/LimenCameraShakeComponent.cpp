@@ -34,26 +34,29 @@ void ULimenCameraShakeComponent::BeginPlay()
 	IsActive() ? Activate(true) : Deactivate();
 }
 
-void ULimenCameraShakeComponent::TickComponent(float DeltaTime, ELevelTick TickType,
-															FActorComponentTickFunction* ThisTickFunction)
+void ULimenCameraShakeComponent::TickComponent(const float DeltaTime, const ELevelTick TickType,
+                                               FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
-	if (const float CurrentSpeed = GetSpeed(); !FMath::IsNaN(CurrentSpeed) && CameraShakePtr != nullptr && !FMath::IsNearlyEqual(CachedSpeed, CurrentSpeed))
+	if (const TOptional<const float> CurrentSpeed = GetSpeed(); CurrentSpeed.IsSet())
 	{
- 		float NewScale = CurrentSpeed * FastestSpeedScale.B / FastestSpeedScale.A;
-		if (NewScale > FastestSpeedScale.B)
-		{
-			NewScale = FastestSpeedScale.B;
-		}
-		else if (NewScale < SlowestSpeedScale.B)
-		{
-			NewScale = SlowestSpeedScale.B;
-		}
+		if (!FMath::IsNearlyEqual(CachedSpeed, *CurrentSpeed) && CameraShakePtr)
+		{		
+			float NewScale = *CurrentSpeed * FastestSpeedScale.B / FastestSpeedScale.A;
+			if (NewScale > FastestSpeedScale.B)
+			{
+				NewScale = FastestSpeedScale.B;
+			}
+			else if (NewScale < SlowestSpeedScale.B)
+			{
+				NewScale = SlowestSpeedScale.B;
+			}
 
-		FMinimalViewInfo Temp;
-		CameraShakePtr->ShakeScale = NewScale;
-		CachedSpeed = CurrentSpeed;
+			FMinimalViewInfo Temp;
+			CameraShakePtr->ShakeScale = NewScale;
+			CachedSpeed = *CurrentSpeed;
+		}
 	}
 }
 
@@ -103,11 +106,11 @@ void ULimenCameraShakeComponent::Deactivate()
 	Super::Deactivate();
 }
 
-float ULimenCameraShakeComponent::GetSpeed() const
+TOptional<const float> ULimenCameraShakeComponent::GetSpeed() const
 {
 	if (VelocityPtr == nullptr)
 	{
-		return NAN;
+		return TOptional<const float>();
 	}
 
 	return VelocityPtr->Length();
