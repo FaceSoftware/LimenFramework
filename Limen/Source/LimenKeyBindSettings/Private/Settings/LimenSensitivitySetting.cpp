@@ -5,7 +5,6 @@
 
 #include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
-#include "Components/LimenMouseSensitivityComponent.h"
 #include "Engine/LocalPlayer.h"
 #include "GameFramework/PlayerController.h"
 #include "Subsystems/LimenKeyBindSubsystem.h"
