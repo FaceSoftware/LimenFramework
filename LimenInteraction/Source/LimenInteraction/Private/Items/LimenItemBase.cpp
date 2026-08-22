@@ -72,7 +72,6 @@ void ALimenItemBase::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, PickUpState, Params);
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, ReplicatedItemActions, Params);
-	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, PrimaryItemAction, Params);
 }
 
 void ALimenItemBase::PostInitializeComponents()
@@ -95,13 +94,6 @@ void ALimenItemBase::PostInitializeComponents()
 			ReplicatedItemActions.MarkItemDirty(ReplicatedItemActions.Items[Index]);
 		}
 		
-		if (PrimaryItemActionClass)
-		{
-			PrimaryItemAction = NewObject<ULimenItemAction>(this, PrimaryItemActionClass);
-			PrimaryItemAction->SetupAction(this);
-		}
-		
-		MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, PrimaryItemAction, this)
 		MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, ReplicatedItemActions, this)
 	}
 }
@@ -146,11 +138,6 @@ TArray<ULimenItemAction*> ALimenItemBase::GetItemActions() const
 	}
 	
 	return Out;
-}
-
-ULimenItemAction* ALimenItemBase::GetPrimaryItemAction() const
-{
-	return PrimaryItemAction.Get();
 }
 
 AActor* ALimenItemBase::GetActor()
@@ -248,6 +235,11 @@ ULimenItemWidget* ALimenItemBase::GetItemWidget() const
 	return ItemWidget.Get();
 }
 
+FLimenItemBase_PickUpState ALimenItemBase::GetPickUpState() const
+{
+	return PickUpState;
+}
+
 void ALimenItemBase::Interact(AController* InController, APawn* InPawn)
 {
 	Super::Interact(InController, InPawn);
@@ -260,38 +252,16 @@ void ALimenItemBase::InteractionStopped(AController* InController, APawn* InPawn
 
 void ALimenItemBase::PickedUp(AController* InController, APawn* InPawn)
 {
-	if (HasAuthority()) { SetOwner(InPawn); }
-
 	for (ULimenInteractableComponent*& InteractableComponent : GetInteractableComponents<ULimenInteractableComponent>())
 	{
 		InteractableComponent->Deactivate();
-	}
-
-	if (FMath::IsNearlyZero(PickupAnimationTime))
-	{
-		RemoveFromGameplay();
-	}
-	else
-	{
-		PickUpAnimation(PickupAnimationTime);
-		GetWorld()->GetTimerManager().SetTimer(InteractAnimationTimerHandle,
-											   this, &ThisClass::RemoveFromGameplay,
-											   PickupAnimationTime, false);
 	}
 }
 
 void ALimenItemBase::Dropped(AController* InController, APawn* InPawn)
 {
-	if (HasAuthority()) { SetOwner(nullptr); }
-
 	for (ULimenInteractableComponent*& InteractableComponent : GetInteractableComponents<ULimenInteractableComponent>())
 	{
 		InteractableComponent->Activate(true);
 	}
-
-	AddToGameplay();
-}
-
-void ALimenItemBase::PickUpAnimation(const float AnimationTime)
-{
 }

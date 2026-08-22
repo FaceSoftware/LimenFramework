@@ -4,6 +4,10 @@
 #include "UObject/LimenReplicatedUObject.h"
 
 
+ULimenReplicatedUObject::ULimenReplicatedUObject()
+{
+}
+
 bool ULimenReplicatedUObject::IsSupportedForNetworking() const
 {
 	// return Super::IsSupportedForNetworking();
@@ -19,83 +23,45 @@ int32 ULimenReplicatedUObject::GetFunctionCallspace(UFunction* Function, FFrame*
 		return FunctionCallspace::Local;
 	}
 
-	bool bIsOnServer = false;
-	if (NetworkProxyActor.IsValid())
+	if (AActor* ProxyActor = GetNetworkProxyActor())
 	{
-		if (const UNetDriver* NetDriver = NetworkProxyActor->GetNetDriver())
-		{
-			bIsOnServer = NetDriver->IsServer();
-		}
+		// Let the proxy Actor (which has full NetDriver, Role, and Owner connection context) evaluate callspace
+		return ProxyActor->GetFunctionCallspace(Function, Stack);
 	}
 
-	// get the top most function
-	while (Function->GetSuperFunction() != nullptr)
-	{
-		Function = Function->GetSuperFunction();
-	}
-
-	// Multicast RPCs
-	if ((Function->FunctionFlags & FUNC_NetMulticast))
-	{
-		if (bIsOnServer)
-		{
-			// Server should execute locally and call remotely
-			return (FunctionCallspace::Local | FunctionCallspace::Remote);
-		}
-		else
-		{
-			return FunctionCallspace::Local;
-		}
-	}
-
-	// if we are the authority
-	if (bIsOnServer)
-	{
-		if (Function->FunctionFlags & FUNC_NetClient)
-		{
-			return FunctionCallspace::Remote;
-		}
-		else
-		{
-			return FunctionCallspace::Local;
-		}
-
-	}
-	// if we are not the authority
-	else
-	{
-		if (Function->FunctionFlags & FUNC_NetServer)
-		{
-			return FunctionCallspace::Remote;
-		}
-		else
-		{
-			// don't replicate
-			return FunctionCallspace::Local;
-		}
-	}
+	return FunctionCallspace::Local;
 }
 
 bool ULimenReplicatedUObject::CallRemoteFunction(UFunction* Function, void* Parameters, FOutParmRec* OutParms, FFrame* Stack)
 {
 	// return Super::CallRemoteFunction(Function, Parameters, OutParms, Stack);
 
-	if (!Function || !GetNetworkProxyActor())
+	if (!Function)
+	{
+		return false;
+	}
+	
+	AActor* ProxyActor = GetNetworkProxyActor();
+	if (!ProxyActor)
 	{
 		return false;
 	}
 
-	if (!NetworkProxyActor.IsValid())
-	{
-		return false;
-	}
-
-	UNetDriver* NetDriver = NetworkProxyActor->GetNetDriver();
+	UNetDriver* NetDriver = ProxyActor->GetNetDriver();
 	if (!NetDriver)
 	{
 		return false;
 	}
 
-	NetDriver->ProcessRemoteFunction(NetworkProxyActor.Get(), Function, Parameters, OutParms, Stack, this);
+	NetDriver->ProcessRemoteFunction(ProxyActor, Function, Parameters, OutParms, Stack, this);
 	return true;
+}
+
+AActor* ULimenReplicatedUObject::GetNetworkProxyActor() const
+{
+	if (!NetworkProxyActor.IsValid())
+	{
+		NetworkProxyActor = GetTypedOuter<AActor>();
+	}
+	return NetworkProxyActor.Get();
 }

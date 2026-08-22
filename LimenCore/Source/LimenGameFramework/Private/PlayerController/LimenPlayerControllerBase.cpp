@@ -40,32 +40,52 @@ ALimenPlayerControllerBase::ALimenPlayerControllerBase(const FObjectInitializer&
 	MousePitchMultiplier = 1.f;
 }
 
+void ALimenPlayerControllerBase::PostInitializeComponents()
+{
+	Super::PostInitializeComponents();
+	
+	if (IsLocalController())
+	{
+		if (ULimenLevelTransitionSubsystem* LevelTransitionHandler = GetGameInstance()->GetSubsystem<ULimenLevelTransitionSubsystem>(); LevelTransitionHandler != nullptr)
+		{
+			const FDelegateHandle Handle = LevelTransitionHandler->OnLoadingScreenVisibilityChanged.AddUObject(this, &ThisClass::LoadingScreenVisibilityChanged);
+			LoadingScreenVisibilityChangedDelegateHandle = Handle;
+			LoadingScreenVisibilityChanged(LevelTransitionHandler->IsLoadingScreenActive());
+		}
+		else
+		{
+			NotifyClientReady();
+		}
+		
+		if (HasAuthority() && LimenBaseHUD.IsValid() && GetPawn() == nullptr)
+		{
+			LimenBaseHUD->UpdateWidgets(this, GetPawn());
+			BindWidgetDelegates();
+		}
+	}
+}
+
 void ALimenPlayerControllerBase::SetPawn(APawn* InPawn)
 {
 	APawn* PrevPawn = GetPawn();
 
 	Super::SetPawn(InPawn);
 
-	if (PrevPawn) UnbindPawnDelegates(PrevPawn);
-
-	if (!InPawn) return;
-
-	BindPawnDelegates(InPawn);
-
-	if (!GetWorld()->bIsTearingDown && LimenBaseHUD.IsValid())
+	if (PrevPawn)
 	{
 		UnbindWidgetDelegates();
-		LimenBaseHUD->UpdateWidgets(this, InPawn);
-		BindWidgetDelegates();
+		UnbindPawnDelegates(PrevPawn);
 	}
 
-	if (!InPawn->HasActorBegunPlay())
+	if (InPawn)
 	{
-		InPawn->OnPawnBeginPlay.AddUObject(this, &ThisClass::CurrentPawnReadyInternal);
+		BindPawnDelegates(InPawn);
+		BindWidgetDelegates();
 	}
-	else
+	
+	if (!GetWorld()->bIsTearingDown && LimenBaseHUD.IsValid())
 	{
-		CurrentPawnReadyInternal(InPawn);
+		LimenBaseHUD->UpdateWidgets(this, InPawn);
 	}
 }
 
@@ -277,35 +297,9 @@ void ALimenPlayerControllerBase::AddPitchInput(const float Val)
 	Super::AddPitchInput(Val * MousePitchMultiplier);
 }
 
-void ALimenPlayerControllerBase::BeginPlay()
-{
-	Super::BeginPlay();
-
-	if (ULimenLevelTransitionSubsystem* LevelTransitionHandler = GetGameInstance()->GetSubsystem<ULimenLevelTransitionSubsystem>(); LevelTransitionHandler != nullptr)
-	{
-		const FDelegateHandle Handle = LevelTransitionHandler->OnLoadingScreenVisibilityChanged.AddUObject(this, &ThisClass::LoadingScreenVisibilityChanged);
-		LoadingScreenVisibilityChangedDelegateHandle = Handle;
-		LoadingScreenVisibilityChanged(LevelTransitionHandler->IsLoadingScreenActive());
-	}
-	else if (IsLocalController())
-	{
-		NotifyClientReady();
-	}
-
-	if (HasAuthority() && LimenBaseHUD.IsValid() && GetPawn() == nullptr)
-	{
-		LimenBaseHUD->UpdateWidgets(this, GetPawn());
-		BindWidgetDelegates();
-	}
-}
-
 void ALimenPlayerControllerBase::BindPawnDelegates(APawn* NewPawn)
 {
 	check(NewPawn)
-	if (NewPawn == GetPawn())
-	{
-		GetPawn()->OnPawnBeginPlay.RemoveAll(this);
-	}
 }
 
 void ALimenPlayerControllerBase::UnbindPawnDelegates(APawn* InPawn)
@@ -327,7 +321,10 @@ void ALimenPlayerControllerBase::LoadingScreenVisibilityChanged(const bool bIsVi
 		}
 		EnableInput(this);
 		
-		NotifyClientReady();
+		if (IsLocalController())
+		{
+			NotifyClientReady();
+		}
 	}
 }
 
@@ -346,30 +343,6 @@ void ALimenPlayerControllerBase::BindWidgetDelegates()
 
 void ALimenPlayerControllerBase::UnbindWidgetDelegates()
 {
-}
-
-void ALimenPlayerControllerBase::CurrentPawnReady()
-{
-	if (HasAuthority())
-	{
-		BindPawnDelegates(GetPawn());
-
-		if (!GetWorld()->bIsTearingDown && LimenBaseHUD.IsValid())
-		{
-			LimenBaseHUD->UpdateWidgets(this, GetPawn());
-			BindWidgetDelegates();
-		}
-	}
-}
-
-void ALimenPlayerControllerBase::CurrentPawnReadyInternal(APawn* InPawn)
-{
-	if (!IsValid(InPawn) || InPawn != GetPawn())
-	{
-		return;
-	}
-
-	CurrentPawnReady();
 }
 
 void ALimenPlayerControllerBase::Server_NotifyClientReady_Implementation()

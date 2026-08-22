@@ -57,6 +57,7 @@ public:
 	static ALimenPlayerControllerBase* GetLimenPlayerControllerBase(UObject* Caller, int32 PlayerIndex = 0);
 
 	explicit ALimenPlayerControllerBase(const FObjectInitializer& InObjectInitializer = FObjectInitializer::Get());
+	virtual void PostInitializeComponents() override;
 	virtual void SetPawn(APawn* InPawn) override;
 	virtual void ClientSetHUD_Implementation(TSubclassOf<AHUD> NewHUDClass) override;
 	virtual void OnRep_PlayerState() override;
@@ -89,14 +90,11 @@ public:
 
 protected:
 	TWeakObjectPtr<ALimenBaseHUD> LimenBaseHUD;
-	
-	virtual void BeginPlay() override;
 
 	virtual void BindPawnDelegates(APawn* NewPawn);
 	virtual void UnbindPawnDelegates(APawn* InPawn);
 	virtual void BindWidgetDelegates();
 	virtual void UnbindWidgetDelegates();
-	virtual void CurrentPawnReady();
 	virtual void LoadingScreenVisibilityChanged(const bool bIsVisible);
 	virtual void BlendViewTargetSet(AActor* NewViewTarget);
 	
@@ -111,8 +109,6 @@ private:
 
 	FTimerHandle ViewTargetTransitionTimerHandle;
 	FDelegateHandle LoadingScreenVisibilityChangedDelegateHandle;
-
-	void CurrentPawnReadyInternal(APawn* InPawn);
 	
 	UFUNCTION(Server, Reliable)
 	void Server_NotifyClientReady();

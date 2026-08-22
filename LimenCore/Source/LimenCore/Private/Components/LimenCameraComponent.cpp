@@ -67,15 +67,14 @@ void ULimenCameraComponent::BeginPlay()
 
 void ULimenCameraComponent::GetCameraView(float DeltaTime, FMinimalViewInfo& DesiredView)
 {
-	// Super::GetCameraView(DeltaTime, DesiredView)
-	
+	Super::GetCameraView(DeltaTime, DesiredView);
+		
 	if (IsXRHeadTrackedCamera())
 	{
 		HandleXRCamera(DeltaTime);
 	}
 
 	if (bUsePawnControlRotation)
-	{
 		const APawn* OwningPawn = Cast<APawn>(GetOwner());
 		const AController* OwningController = OwningPawn ? OwningPawn->GetController() : nullptr;
 		if (OwningController && OwningController->IsLocalPlayerController())
@@ -99,7 +98,6 @@ void ULimenCameraComponent::GetCameraView(float DeltaTime, FMinimalViewInfo& Des
 				CurrentTilt = TiltFunctionPtr(TiltStrength * AdjustedYawDelta);
 				FinalCameraRotation.Roll = CurrentTilt;
 			}
-
 			if (!FinalCameraRotation.Equals(TargetControlRotation))
 			{
 				SetWorldRotation(FinalCameraRotation);
@@ -117,29 +115,6 @@ void ULimenCameraComponent::GetCameraView(float DeltaTime, FMinimalViewInfo& Des
 		{
 			SetWorldRotation(Cam->LookatTrackingSettings.LastLookatTrackingRotation);
 		}
-	}
-	
-	if (bEnableDynamicDOF)
-	{			
-		PostProcessSettings.bOverride_DepthOfFieldFocalDistance = true;
-			
-		const float NewDistance = GetDOFLookAtDistance();
-		const float CurrentFrameDistance = FMath::FInterpTo(CachedDOFDistance, NewDistance, DeltaTime, InterpSpeed);
-		PostProcessSettings.DepthOfFieldFocalDistance = CurrentFrameDistance;
-		CachedDOFDistance = CurrentFrameDistance;
-	}
-
-	if (FieldOfView != TargetCameraFOV &&
-		!FMath::IsNearlyZero(CameraZoomInterpolationSpeed) &&
-		!FMath::IsNegativeOrNegativeZero(CameraZoomInterpolationSpeed))
-	{
-		FieldOfView = FMath::FInterpTo(FieldOfView, TargetCameraFOV, DeltaTime, CameraZoomInterpolationSpeed);
-	}
-	if (FirstPersonFieldOfView != TargetFirstPersonFOV &&
-		!FMath::IsNearlyZero(FirstPersonZoomInterpolationSpeed) &&
-		!FMath::IsNegativeOrNegativeZero(FirstPersonZoomInterpolationSpeed))
-	{
-		FirstPersonFieldOfView = FMath::FInterpTo(FirstPersonFieldOfView, TargetFirstPersonFOV, DeltaTime, FirstPersonZoomInterpolationSpeed);
 	}
 
 	if (bUseAdditiveOffset)

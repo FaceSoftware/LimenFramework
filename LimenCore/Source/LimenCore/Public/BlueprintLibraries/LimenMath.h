@@ -111,6 +111,48 @@ FORCEINLINE static FVector GetDirectionVector(const EDirection3D Direction)
 	return FVector::ZeroVector;
 }
 
+USTRUCT(meta = (HasNativeMake = "/Script/Engine.KismetMathLibrary.MakeRotator", HasNativeBreak = "/Script/Engine.KismetMathLibrary.BreakRotator"))
+struct FRotator_NetQuantize : public FRotator
+{
+	GENERATED_USTRUCT_BODY()
+
+	FRotator_NetQuantize() = default;
+
+	explicit inline FRotator_NetQuantize(EForceInit E)
+		: FRotator(E)
+	{}
+
+	inline FRotator_NetQuantize(double InPitch, double InYaw, double InRoll)
+		: FRotator(InPitch, InYaw, InRoll)
+	{}
+
+	inline FRotator_NetQuantize(const FRotator& InRot)
+		: FRotator(InRot)
+	{}
+
+	inline FRotator_NetQuantize(const FQuat& InQuat)
+		: FRotator(InQuat)
+	{}
+
+	// Custom 16-bit compressed NetSerializer (6 Bytes on wire)
+	bool NetSerialize(FArchive& Ar, class UPackageMap* Map, bool& bOutSuccess)
+	{
+		bOutSuccess = true;
+		SerializeCompressedShort(Ar);
+		return true;
+	}
+};
+
+template<>
+struct TStructOpsTypeTraits<FRotator_NetQuantize> : public TStructOpsTypeTraitsBase2<FRotator_NetQuantize>
+{
+	enum
+	{
+		WithNetSerializer = true,
+	};
+};
+
+
 /**
  * 
  */

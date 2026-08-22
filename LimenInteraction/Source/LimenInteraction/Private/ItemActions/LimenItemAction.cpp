@@ -16,7 +16,6 @@ void ULimenItemAction::SetupAction(ALimenItemBase* InItem)
 {
 	check(InItem != nullptr);
 	BoundItem = InItem;
-	SetNetworkProxyActor(BoundItem.Get());
 }
 
 void ULimenItemAction::ActivateAction(AController* InController, APawn* InPawn)

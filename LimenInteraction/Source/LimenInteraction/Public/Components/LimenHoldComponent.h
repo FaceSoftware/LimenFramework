@@ -52,11 +52,20 @@ public:
 	template<typename T>
 	FORCEINLINE T* GetActor() const
 	{
+		static_assert(TIsDerivedFrom<T, AActor>::Value);
 		return Cast<T>(GetActor());
+	}
+	
+	template<typename I>
+	FORCEINLINE TScriptInterface<I> GetInterface() const
+	{
+		static_assert(!TIsDerivedFrom<I, UObject>::Value, "T must be the actual interface class 'IInterface', not 'UInterface'");
+		return TScriptInterface<I>(GetActor());
 	}
 	template<typename T>
 	FORCEINLINE T* GetActorChecked() const
 	{
+		static_assert(TIsDerivedFrom<T, AActor>::Value);
 		return CastChecked<T>(GetActor());
 	}
 

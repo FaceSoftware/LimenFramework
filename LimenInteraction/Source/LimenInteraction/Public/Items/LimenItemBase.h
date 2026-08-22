@@ -109,7 +109,6 @@ public:
 	virtual const FText& GetDescription() const override;
 	virtual int32 GetItemQuantity() const override;
 	virtual TArray<ULimenItemAction*> GetItemActions() const override;
-	virtual ULimenItemAction* GetPrimaryItemAction() const override;
 	virtual AActor* GetActor() override;
 	virtual bool HasGameplayTag(const FGameplayTag& Test) const override;
 	virtual bool HasGameplayTag(const FNativeGameplayTag& Test) const override;
@@ -127,19 +126,17 @@ public:
 	void SetItemWidgetClass(const TSubclassOf<ULimenItemWidget>& InClass);
 	
 	ULimenItemWidget* GetItemWidget() const;
+	
+	FLimenItemBase_PickUpState GetPickUpState() const;
 
 protected:
 	UPROPERTY(EditAnywhere, Category="Item")
 	TSubclassOf<ULimenItemWidget> ItemWidgetClass;
 	UPROPERTY(EditDefaultsOnly, Category="Item")
 	FGameplayTagContainer ItemTags;
-	UPROPERTY(EditDefaultsOnly, Category="Item")
-	float PickupAnimationTime;
 	
 	UPROPERTY(EditDefaultsOnly, Category="Item|Item Actions")
 	TArray<TSubclassOf<ULimenItemAction>> ItemActionsClass;
-	UPROPERTY(EditDefaultsOnly, Category="Item|Item Actions")
-	TSubclassOf<ULimenItemAction> PrimaryItemActionClass;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Item|Item Parameters", meta=(ClampMin="1"))
 	int32 ItemQuantity;
@@ -155,7 +152,6 @@ protected:
 	
 	virtual void PickedUp(AController* InController, APawn* InPawn);
 	virtual void Dropped(AController* InController, APawn* InPawn);
-	virtual void PickUpAnimation(const float AnimationTime);
 	
 private:
 	UPROPERTY(ReplicatedUsing=OnRep_PickUpState)
@@ -163,10 +159,6 @@ private:
 	
 	UPROPERTY(Replicated)
 	FReplicatedItemActionList ReplicatedItemActions;
-	UPROPERTY(Replicated)
-	TObjectPtr<ULimenItemAction> PrimaryItemAction;
-	
-	FTimerHandle InteractAnimationTimerHandle;
 	
 	mutable TWeakObjectPtr<ULimenItemWidget> ItemWidget;
 

@@ -8,57 +8,64 @@ class ULimenReplicatedUObject;
 /**
  * 
  */
-class LIMENCORE_API FLimenReplicationUtils
+namespace Limen::Replication
 {
-public:
+	template<typename T>
+	struct TAlwaysFalse : std::false_type {};
+	
+	template<typename T>
+	FORCEINLINE static const AActor* GetOwnerActor(const T* InObject)
+	{
+		if (!InObject) { return nullptr; }
+
+		if constexpr (TIsDerivedFrom<T, AActor>::Value)
+		{
+			return InObject;
+		}
+		else if constexpr (TIsDerivedFrom<T, UActorComponent>::Value)
+		{
+			return InObject->GetOwner();
+		}
+		else if constexpr (TIsDerivedFrom<T, ULimenReplicatedUObject>::Value)
+		{
+			return InObject->GetNetworkProxyActor();
+		}
+		else
+		{
+			static_assert(TAlwaysFalse<T>::value, "Unsupported type passed to Replication helper.");
+			return nullptr;
+		}
+	}
+
+	template<typename T>
+	FORCEINLINE static bool IsAutonomousProxy(const T* InObject)
+	{
+		const AActor* Owner = GetOwnerActor(InObject);
+		return Owner && Owner->GetLocalRole() == ROLE_AutonomousProxy;
+	}
+
+	template<typename T>
+	FORCEINLINE static bool IsServerOrAutonomous(const T* InObject)
+	{
+		const AActor* Owner = GetOwnerActor(InObject);
+		if (!Owner) { return false; }
+
+		const ENetRole Role = Owner->GetLocalRole();
+		return (Role == ROLE_Authority || Role == ROLE_AutonomousProxy);
+	}
+	
 	template<typename T>
 	FORCEINLINE static bool ShouldCallServerRPC(const T* InObject)
 	{
-		if (!InObject) return false;
-
-		const AActor* Owner = nullptr;
-		if constexpr (TIsDerivedFrom<T, AActor>::Value)
-		{
-			Owner = InObject;
-		}
-		else if constexpr (TIsDerivedFrom<T, UActorComponent>::Value)
-		{
-			Owner = InObject->GetOwner();
-		}
-		else if constexpr (TIsDerivedFrom<T, ULimenReplicatedUObject>::Value)
-		{
-			Owner = InObject->GetNetworkProxyActor();
-		}
-		else
-		{
-			static_assert(false);
-		}
-		
+		const AActor* Owner = GetOwnerActor(InObject);		
 		return Owner ? Owner->GetLocalRole() != ROLE_Authority : false;
 	}
+	
 	template<typename T>
 	FORCEINLINE static bool ShouldPerformNetworkPrediction(const T* InObject)
 	{
-		if (!InObject) return false;
-
-		const AActor* Owner = nullptr;
-		if constexpr (TIsDerivedFrom<T, AActor>::Value)
-		{
-			Owner = InObject;
-		}
-		else if constexpr (TIsDerivedFrom<T, UActorComponent>::Value)
-		{
-			Owner = InObject->GetOwner();
-		}
-		else if constexpr (TIsDerivedFrom<T, ULimenReplicatedUObject>::Value)
-		{
-			Owner = InObject->GetNetworkProxyActor();
-		}
-		else
-		{
-			static_assert(false);
-		}
-		
+		const AActor* Owner = GetOwnerActor(InObject);		
+	
 		// Don't bother checking ShouldCallServerRPC because ROLE_AutonomousProxy implies no authority
 		return Owner ? Owner->GetLocalRole() == ROLE_AutonomousProxy : false;
 	}
@@ -72,8 +79,11 @@ public:
  * @param ServerRPCFunction The RPC wrapper for the AgnosticFunction
  */
 #define NETWORK_PREDICTION(AgnosticFunction, ServerRPCFunction) \
-	AgnosticFunction; \
-	if (FLimenReplicationUtils::ShouldPerformNetworkPrediction(this)) \
+	if (Limen::Replication::IsServerOrAutonomous(this)) \
 	{ \
-		ServerRPCFunction; \
+		AgnosticFunction; \
+		if (Limen::Replication::IsAutonomousProxy(this)) \
+		{ \
+			ServerRPCFunction; \
+		} \
 	} \

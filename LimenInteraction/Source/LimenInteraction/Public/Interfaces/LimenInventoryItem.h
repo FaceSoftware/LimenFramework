@@ -34,7 +34,6 @@ public:
 	virtual const FText& GetDisplayName() const = 0;
 	virtual const FText& GetDescription() const = 0;
 	virtual TArray<ULimenItemAction*> GetItemActions() const = 0;
-	virtual ULimenItemAction* GetPrimaryItemAction() const = 0;
 	virtual int32 GetItemQuantity() const = 0;
 	virtual bool HasGameplayTag(const FGameplayTag& Test) const = 0;
 	virtual bool HasGameplayTag(const FNativeGameplayTag& Test) const = 0;
