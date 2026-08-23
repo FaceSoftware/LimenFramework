@@ -18,7 +18,6 @@
 #include "Engine/NetDriver.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
-#include "Iris/ReplicationSystem/ReplicationSystem.h"
 #include "Kismet/GameplayStatics.h"
 #include "LogMacros/LimenLogMacros.h"
 #include "Perception/AIPerceptionSystem.h"
@@ -42,8 +41,6 @@ void ULimenWeaponFireMethod::ProcessFire(AController* InController, APawn* InPaw
 	check(InPawn)
 	check(InWeapon)
 	check(InShotsToSimulate > 0)
-	
-	SetNetworkProxyActor(InWeapon);
 }
 
 ULimenLineTraceFireMethod::ULimenLineTraceFireMethod() : Super(), FTickableGameObject(ETickableTickType::Never)
