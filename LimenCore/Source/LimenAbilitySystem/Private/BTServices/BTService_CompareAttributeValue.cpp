@@ -61,6 +61,9 @@ void UBTService_CompareAttributeValue::TickNode(UBehaviorTreeComponent& OwnerCom
 	case ELimenComparisonOperator::LessThanOrEqualTo:
 		bComparisonValue = CurrentValue <= ComparatorValue;
 		break;
+		
+	default:
+		break;
 	}
 
 	BlackboardComponent->SetValueAsBool(ComparisonResult.SelectedKeyName, bComparisonValue);
