@@ -75,6 +75,7 @@ void ULimenCameraComponent::GetCameraView(float DeltaTime, FMinimalViewInfo& Des
 	}
 
 	if (bUsePawnControlRotation)
+	{
 		const APawn* OwningPawn = Cast<APawn>(GetOwner());
 		const AController* OwningController = OwningPawn ? OwningPawn->GetController() : nullptr;
 		if (OwningController && OwningController->IsLocalPlayerController())
