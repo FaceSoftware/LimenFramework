@@ -137,7 +137,7 @@ public:
 	FIntVector2 GetItemGridSize() const
 	{
 		const FIntVector2 ItemSize = GridCell->GetDefinition()->Size;
-		return bRotate ? FLimenMath::SwizzleIntVector2(ItemSize) : ItemSize;
+		return bRotate ? Limen::Math::SwizzleIntVector2(ItemSize) : ItemSize;
 	}
 	const TArray<TScriptInterface<ILimenInventoryItem>>& GetBoundItems() const { return GridCell->PeekItems(); }
 	ULimenGridInventoryComponent* GetBoundInventoryComponent() const { return BoundInventoryComponent.Get(); }

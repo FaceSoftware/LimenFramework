@@ -15,6 +15,9 @@
 
 namespace Limen
 {
+	template<typename T>
+	struct TAlwaysFalse : std::false_type {};
+	
 	template<typename... TArgs>
 	class TLimenTickable
 	{

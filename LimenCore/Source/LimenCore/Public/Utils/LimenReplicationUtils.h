@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "LimenUtils.h"
 
 class ULimenReplicatedUObject;
 /**
@@ -10,9 +11,6 @@ class ULimenReplicatedUObject;
  */
 namespace Limen::Replication
 {
-	template<typename T>
-	struct TAlwaysFalse : std::false_type {};
-	
 	template<typename T>
 	FORCEINLINE static const AActor* GetOwnerActor(const T* InObject)
 	{

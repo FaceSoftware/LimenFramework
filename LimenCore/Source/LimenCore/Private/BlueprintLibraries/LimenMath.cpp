@@ -38,7 +38,7 @@ double ULimenMath::RoundToNearestDouble(const double Value, const uint8 NumDecim
 
 float ULimenMath::RoundToNearestFloat(const float Value, const uint8 NumDecimals)
 {
-	return FLimenMath::RoundToNearestDecimal(Value, NumDecimals);
+	return Limen::Math::RoundToNearestDecimal(Value, NumDecimals);
 }
 
 void ULimenMath::RotateActorAroundPoint(AActor* Actor, const FVector Point, const double DegreeRotation,

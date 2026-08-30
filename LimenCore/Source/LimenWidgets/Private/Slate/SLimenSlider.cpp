@@ -646,7 +646,7 @@ void SLimenSlider::SetValueInternal(const ELimenSliderInput InputType, const flo
 	{
 		const float NewClampedValue = FMath::Clamp(Value, Min, Max);
 		return bClampValueToDecimals
-			       ? FLimenMath::RoundToNearestDecimal(NewClampedValue, DecimalDigits.Get())
+			       ? Limen::Math::RoundToNearestDecimal(NewClampedValue, DecimalDigits.Get())
 			       : NewClampedValue;
 	}();
 	

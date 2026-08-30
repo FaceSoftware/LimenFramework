@@ -81,7 +81,7 @@ void FGridEntryDragDropOperation::OnDragged(const FDragDropEvent& DragDropEvent)
 TSharedPtr<SWidget> FGridEntryDragDropOperation::GetDefaultDecorator() const
 {	
 	FVector2D ImageSize = GridCellSize * FVector2D(GridCell->GetDefinition()->Size);
-	if (bRotate) { ImageSize = FLimenMath::SwizzleVector2(ImageSize); }
+	if (bRotate) { ImageSize = Limen::Math::SwizzleVector2(ImageSize); }
 	
 	return SNew(SBox)
 		.WidthOverride(ImageSize.X)
@@ -95,7 +95,7 @@ TSharedPtr<SWidget> FGridEntryDragDropOperation::GetDefaultDecorator() const
 FVector2D FGridEntryDragDropOperation::GetDecoratorPosition() const
 {
 	FVector2D ImageSize = GridCellSize * FVector2D(GridCell->GetDefinition()->Size);
-	if (bRotate) { ImageSize = FLimenMath::SwizzleVector2(ImageSize); }
+	if (bRotate) { ImageSize = Limen::Math::SwizzleVector2(ImageSize); }
 	return CursorPosition - ImageSize * 0.5f;
 }
 

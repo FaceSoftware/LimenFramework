@@ -151,7 +151,7 @@ void FGridInventoryCell::AddItem(const TScriptInterface<ILimenInventoryItem>& It
 FIntVector2 FGridInventoryCell::GetItemSize() const
 {
 	if (ParentCell) { return ParentCell->GetItemSize(); }
-	return bItemRotated ? FLimenMath::SwizzleIntVector2(GridItemDefinition.Size) : GridItemDefinition.Size;
+	return bItemRotated ? Limen::Math::SwizzleIntVector2(GridItemDefinition.Size) : GridItemDefinition.Size;
 }
 
 bool FGridInventoryCell::IsItemRotated() const
@@ -620,7 +620,7 @@ bool ULimenGridInventoryComponent::CanAddItemAt(const FItemScriptInterface& Item
 	if (ContainsItem(Item)) { return false; }
 	
 	const FGridItemDefinition& ItemDefinition = ItemDatabase->GetItemDefinitionChecked(Item);
-	const FIntVector2 ItemSize = bRotate ? FLimenMath::SwizzleIntVector2(ItemDefinition.Size) : ItemDefinition.Size;
+	const FIntVector2 ItemSize = bRotate ? Limen::Math::SwizzleIntVector2(ItemDefinition.Size) : ItemDefinition.Size;
 	if (!IsRegionValid(Coordinates, ItemSize)) { return false; }
 
 	for (int X = Coordinates.X; X < Coordinates.X + ItemSize.X; ++X)
@@ -968,7 +968,7 @@ bool ULimenGridInventoryComponent::AddItemInternal(const FItemScriptInterface& I
 	if (!CanAddItemAt(Item, Coordinates, bRotate)) { return false; }
 
 	const FGridItemDefinition ItemDefinition = ItemDatabase->GetItemDefinitionChecked(Item);
-	const FIntVector2 ItemSize = bRotate ? FLimenMath::SwizzleIntVector2(ItemDefinition.Size) : ItemDefinition.Size;
+	const FIntVector2 ItemSize = bRotate ? Limen::Math::SwizzleIntVector2(ItemDefinition.Size) : ItemDefinition.Size;
 	check(IsRegionValid(Coordinates, ItemSize))
 
 	const int32 ParentCellIndex = CoordinateToIndex(Coordinates);

@@ -5,6 +5,8 @@
 #include "CoreMinimal.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
 #include "PhysicsEngine/BodyInstance.h"
+#include "Utils/LimenUtils.h"
+#include "Math/MathFwd.h"
 #include "LimenMath.generated.h"
 
 
@@ -277,7 +279,7 @@ public:
 };
 
 
-namespace FLimenMath
+namespace Limen::Math
 {
 	FORCEINLINE bool IsNearlyEqualByULP(const FVector& A, const FVector& B, int32 Units = 4)
 	{
@@ -331,5 +333,63 @@ namespace FLimenMath
 		}
 		
 		return FMath::RandRange(Range.GetLowerBoundValue(), Range.GetUpperBoundValue());
+	}
+	
+	template<typename T>
+	FORCEINLINE T ClampAxis(const T& In, T Min, T Max)
+	{
+		if constexpr (std::is_same_v<T, FVector2D>)
+		{
+			FVector2D Result;
+			Result.X = FMath::Clamp(In.X, Min.X, Max.X);
+			Result.Y = FMath::Clamp(In.Y, Min.Y, Max.Y);
+			return Result;
+		}
+		else if constexpr (std::is_same_v<T, FIntVector2>)
+		{
+			FIntVector2 Result;
+			Result.X = FMath::Clamp(In.X, Min.X, Max.X);
+			Result.Y = FMath::Clamp(In.Y, Min.Y, Max.Y);
+			return Result;
+		}
+		else if constexpr (std::is_same_v<T, FVector>)
+		{
+			FVector Result;
+			Result.X = FMath::Clamp(In.X, Min.X, Max.X);
+			Result.Y = FMath::Clamp(In.Y, Min.Y, Max.Y);
+			Result.Z = FMath::Clamp(In.Z, Min.Z, Max.Z);
+			return Result;
+		}
+		else if constexpr (std::is_same_v<T, FIntVector>)
+		{
+			FIntVector Result;
+			Result.X = FMath::Clamp(In.X, Min.X, Max.X);
+			Result.Y = FMath::Clamp(In.Y, Min.Y, Max.Y);
+			Result.Z = FMath::Clamp(In.Z, Min.Z, Max.Z);
+			return Result;
+		}
+		else if constexpr (std::is_same_v<T, FVector4>)
+		{
+			FVector4 Result;
+			Result.X = FMath::Clamp(In.X, Min.X, Max.X);
+			Result.Y = FMath::Clamp(In.Y, Min.Y, Max.Y);
+			Result.Z = FMath::Clamp(In.Z, Min.Z, Max.Z);
+			Result.W = FMath::Clamp(In.W, Min.W, Max.W);
+			return Result;
+		}
+		else if constexpr (std::is_same_v<T, FIntVector4>)
+		{
+			FIntVector4 Result;
+			Result.X = FMath::Clamp(In.X, Min.X, Max.X);
+			Result.Y = FMath::Clamp(In.Y, Min.Y, Max.Y);
+			Result.Z = FMath::Clamp(In.Z, Min.Z, Max.Z);
+			Result.W = FMath::Clamp(In.W, Min.W, Max.W);
+			return Result;
+		}
+		else
+		{
+			static_assert(TAlwaysFalse<T>::value, "Unsupported type.");
+			return T();
+		}
 	}
 }
