@@ -3,6 +3,8 @@
 
 #include "Components/LimenFastScreenVisibilityChecker.h"
 
+#include "BlueprintLibraries/LimenCoreStatics.h"
+
 
 ULimenFastScreenVisibilityChecker::ULimenFastScreenVisibilityChecker(const FObjectInitializer& ObjectInitializer)
     : Super(ObjectInitializer)
@@ -10,10 +12,11 @@ ULimenFastScreenVisibilityChecker::ULimenFastScreenVisibilityChecker(const FObje
     PrimaryComponentTick.bCanEverTick = true;
     PrimaryComponentTick.TickInterval = 0.f;
     bAutoActivate = true;
-    bEnableDebug = false;
+    bDebugTrace = false;
     CollisionChannel = ECC_Visibility;
     MaxViewDistance = 0.f;
-    TraceResolution = 1.f;
+    TraceResolution = 0.05;
+	MaxTracesPerAxis = 32.f;
 }
 
 void ULimenFastScreenVisibilityChecker::TickComponent(float DeltaTime, enum ELevelTick TickType,
@@ -38,6 +41,10 @@ void ULimenFastScreenVisibilityChecker::TickComponent(float DeltaTime, enum ELev
 		const float MaxDistSq = (MaxViewDistance > 0.f) ? FMath::Square(MaxViewDistance) : 0.f;
 
 		FCollisionQueryParams BaseTraceParams(SCENE_QUERY_STAT(LimenScreenVisibility), false, GetOwner());
+		BaseTraceParams.bIgnoreBlocks = false;
+		BaseTraceParams.bIgnoreTouches = false;
+		BaseTraceParams.bTraceComplex = true;
+		BaseTraceParams.MobilityType = EQueryMobilityType::Any;
 		if (PlayerController.IsValid() && PlayerController->GetPawn())
 		{
 			BaseTraceParams.AddIgnoredActor(PlayerController->GetPawn());
@@ -68,53 +75,106 @@ void ULimenFastScreenVisibilityChecker::TickComponent(float DeltaTime, enum ELev
 				{
 					return true;
 				}
+				
+				// Project the 8 corners of ActorBounds into NDC [-1, 1]
+				const FVector Min = ActorBounds.Min;
+				const FVector Max = ActorBounds.Max;
+				const FVector Corners[8] = {
+					{ Min.X, Min.Y, Min.Z }, { Max.X, Min.Y, Min.Z },
+					{ Min.X, Max.Y, Min.Z }, { Max.X, Max.Y, Min.Z },
+					{ Min.X, Min.Y, Max.Z }, { Max.X, Min.Y, Max.Z },
+					{ Min.X, Max.Y, Max.Z }, { Max.X, Max.Y, Max.Z }
+				};
 
-				const FVector Center = ActorBounds.GetCenter();
-				const FVector Extent = ActorBounds.GetExtent();
+				float MinNdcX =  FLT_MAX, MaxNdcX = -FLT_MAX;
+				float MinNdcY =  FLT_MAX, MaxNdcY = -FLT_MAX;
+				float MaxRayDistSq = 0.f;
 
-				const float HalfWidth =
-					FMath::Abs(View.Right.X) * Extent.X +
-					FMath::Abs(View.Right.Y) * Extent.Y +
-					FMath::Abs(View.Right.Z) * Extent.Z;
+				for (const FVector& Corner : Corners)
+				{
+					const FVector Delta = Corner - View.Location;
+					MaxRayDistSq = FMath::Max(MaxRayDistSq, Delta.SizeSquared());
 
-				const float HalfHeight =
-					FMath::Abs(View.Up.X) * Extent.X +
-					FMath::Abs(View.Up.Y) * Extent.Y +
-					FMath::Abs(View.Up.Z) * Extent.Z;
+					// Clamp depth to a small positive value so corners behind the camera keep their side sign
+					const float SafeDepth = FMath::Max(FVector::DotProduct(Delta, View.Forward), 1.f);
+					const float NdcX = FVector::DotProduct(Delta, View.Right) / (SafeDepth * View.TanHalfHorizontalFOV);
+					const float NdcY = FVector::DotProduct(Delta, View.Up)    / (SafeDepth * View.TanHalfVerticalFOV);
 
-				constexpr int32 MaxTracesPerAxis = 8;
-				const int32 NumX = FMath::Clamp(FMath::CeilToInt((HalfWidth * 2.f) * TraceResolution), 1, MaxTracesPerAxis);
-				const int32 NumY = FMath::Clamp(FMath::CeilToInt((HalfHeight * 2.f) * TraceResolution), 1, MaxTracesPerAxis);
+					MinNdcX = FMath::Min(MinNdcX, NdcX);
+					MaxNdcX = FMath::Max(MaxNdcX, NdcX);
+					MinNdcY = FMath::Min(MinNdcY, NdcY);
+					MaxNdcY = FMath::Max(MaxNdcY, NdcY);
+				}
 
-				FCollisionQueryParams ActorTraceParams = BaseTraceParams;
-				ActorTraceParams.AddIgnoredActor(ActorRawPtr);
+				// Clamp to the actual visible view frustum [-1, 1]
+				MinNdcX = FMath::Clamp(MinNdcX, -1.f, 1.f);
+				MaxNdcX = FMath::Clamp(MaxNdcX, -1.f, 1.f);
+				MinNdcY = FMath::Clamp(MinNdcY, -1.f, 1.f);
+				MaxNdcY = FMath::Clamp(MaxNdcY, -1.f, 1.f);
+
+				// Trace far enough to reach the furthest corner of the box (clamped to MaxViewDistance if set)
+				float TraceDist = FMath::Sqrt(MaxRayDistSq);
+				if (MaxViewDistance > 0.f)
+				{
+					TraceDist = FMath::Min(TraceDist, MaxViewDistance);
+				}
+
+				// Projected size of the frustum-clamped silhouette in Unreal units (cm) at the actor's depth
+				const float CenterDepth = FMath::Max(FVector::DotProduct(ActorBounds.GetCenter() - View.Location, View.Forward), 1.f);
+				const float ProjWidth   = (MaxNdcX - MinNdcX) * CenterDepth * View.TanHalfHorizontalFOV;
+				const float ProjHeight  = (MaxNdcY - MinNdcY) * CenterDepth * View.TanHalfVerticalFOV;
+
+				const int32 NumX = FMath::Clamp(FMath::CeilToInt(ProjWidth  * TraceResolution), 1, MaxTracesPerAxis);
+				const int32 NumY = FMath::Clamp(FMath::CeilToInt(ProjHeight * TraceResolution), 1, MaxTracesPerAxis);
+				
+#if WITH_EDITOR
+				bool bIsCurrentlyVisible = false;
+#endif
 
 				for (int32 x = 0; x < NumX; ++x)
 				{
-					const float U = (NumX > 1) ? (-1.f + 2.f * (static_cast<float>(x) / (NumX - 1))) : 0.f;
+					const float NdcX = (NumX > 1)
+						? FMath::Lerp(MinNdcX, MaxNdcX, static_cast<float>(x) / (NumX - 1))
+						: (MinNdcX + MaxNdcX) * 0.5f;
 
 					for (int32 y = 0; y < NumY; ++y)
 					{
-						const float V = (NumY > 1) ? (-1.f + 2.f * (static_cast<float>(y) / (NumY - 1))) : 0.f;
+						const float NdcY = (NumY > 1)
+							? FMath::Lerp(MinNdcY, MaxNdcY, static_cast<float>(y) / (NumY - 1))
+							: (MinNdcY + MaxNdcY) * 0.5f;
 
-						const FVector TargetPoint = Center + (View.Right * (U * HalfWidth)) + (View.Up * (V * HalfHeight));
-						const bool bBlocked = World->LineTraceTestByChannel(View.Location, TargetPoint, ECC_Visibility, ActorTraceParams);
+						const FVector RayDir = (
+							View.Forward +
+							View.Right * (NdcX * View.TanHalfHorizontalFOV) +
+							View.Up    * (NdcY * View.TanHalfVerticalFOV)
+						).GetSafeNormal();
 
-						if (bEnableDebug)
+						const FVector TraceEnd = View.Location + RayDir * TraceDist;
+
+						FHitResult Hit;
+						World->LineTraceSingleByChannel(Hit, View.Location, TraceEnd, CollisionChannel, BaseTraceParams);
+						const bool bHitTarget = Hit.bBlockingHit && Hit.GetActor() == ActorRawPtr;
+
+#if WITH_EDITOR
+						bIsCurrentlyVisible |= bHitTarget;
+						if (bDebugTrace)
 						{
-							DrawDebugLine(World, View.Location, TargetPoint, bBlocked ? FColor::Red : FColor::Green, false, -1.f, 0, 1.f);
+							DrawDebugLine(World, View.Location, bHitTarget ? Hit.ImpactPoint : TraceEnd,
+								bHitTarget ? FColor::Green : FColor::Red, false, 0.f, 0, 1.f);
 						}
-
-						if (!bBlocked)
-						{
-							return true;
-						}
+#else
+						if (bHitTarget) { return true; }
+#endif
 					}
 				}
 
+#if WITH_EDITOR
+				return bIsCurrentlyVisible;
+#else
 				return false;
+#endif
 			}();
-
+			
 			bVisible = bCurrentVisibility;
 
 			if (bVisible != bPreviousVisibility)
@@ -122,7 +182,8 @@ void ULimenFastScreenVisibilityChecker::TickComponent(float DeltaTime, enum ELev
 				Notifies.Push({ .Actor = ActorRawPtr, .bVisible = bVisible });
 			}
 
-			if (bEnableDebug)
+#if WITH_EDITOR
+			if (bDebugTrace)
 			{
 				DrawDebugBox(
 					World,
@@ -130,16 +191,27 @@ void ULimenFastScreenVisibilityChecker::TickComponent(float DeltaTime, enum ELev
 					ActorBounds.GetExtent(),
 					bVisible ? FColor::Green : FColor::Red,
 					false,
-					-1.f,
+					0.f,
 					0,
 					2.f
 				);
 			}
 		}
+#endif
 
 		for (const auto& [Actor, bVisible] : Notifies)
 		{
-			if (IsValid(Actor)) { OnVisibilityUpdated.Broadcast(Actor, bVisible); }
+			if (IsValid(Actor))
+			{
+#if WITH_EDITOR
+				if (bDebugVisibility)
+				{
+					const FString ActorLog = FString::Printf(TEXT("Visibility updated for actor: %s, visible: %s"), *Actor->GetName(), bVisible ? TEXT("true") : TEXT("false"));
+					LimenLog(this, ActorLog, ELogType::Log, true, Actor->GetFName());
+				}
+#endif
+				OnVisibilityUpdated.Broadcast(Actor, bVisible);
+			}
 		}
 	}
 }
@@ -212,6 +284,9 @@ TOptional<ULimenFastScreenVisibilityChecker::FCameraView> ULimenFastScreenVisibi
 	View.Location = ViewInfoRef.Location;
 	View.Right = Right;
 	View.Up = Up;
+	View.Forward = Forward;
+	View.TanHalfHorizontalFOV = TanHalfHorizontalFOV;
+	View.TanHalfVerticalFOV = TanHalfVerticalFOV;
 	View.FrustumNormals[0] = Forward;
 	View.FrustumNormals[1] = Forward * TanHalfHorizontalFOV - Right;
 	View.FrustumNormals[2] = Forward * TanHalfHorizontalFOV + Right;

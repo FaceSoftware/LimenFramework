@@ -32,20 +32,34 @@ public:
 	void SetPlayerController(APlayerController* PC);
 
 protected:
+	/**
+	 * @brief Trace collision channel.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Screen Visibility Checker")
 	TEnumAsByte<ECollisionChannel> CollisionChannel;
 	/**
 	 * @brief Number of traces per 1 unit of the bounding box's projection into the view frustum.
 	 */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Screen Visibility Checker", meta=(ClampMin="0.001"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Screen Visibility Checker", meta=(ClampMin="0", ClampMax="1"))
 	float TraceResolution;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Screen Visibility Checker")
-	bool bEnableDebug;
 	/**
-	 * @brief Zero or negative means infinite.
+	 * @brief Maximum number of traces per axis.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Screen Visibility Checker", meta=(ClampMin="0", ClampMax="1"))
+	int32 MaxTracesPerAxis;
+	/**
+	 * @brief Points above this threshold will be skipped for checks. Zero or negative means infinite.
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Screen Visibility Checker", meta=(ClampMin="0"))
 	float MaxViewDistance;
+
+#if WITH_EDITORONLY_DATA
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Screen Visibility Checker")
+	bool bDebugTrace;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Screen Visibility Checker")
+	bool bDebugVisibility;
+#endif
 	
 	virtual bool ShouldActivate() const override;
 	
@@ -53,9 +67,12 @@ private:
 	struct FCameraView
 	{
 		FVector Location = FVector::ZeroVector;
+		FVector Forward = FVector::ForwardVector;
 		FVector Right = FVector::RightVector;
 		FVector Up = FVector::UpVector;
-		FVector FrustumNormals[5]; // [0] Forward, [1] Right, [2] Left, [3] Top, [4] Bottom
+		float TanHalfHorizontalFOV = 1.f;
+		float TanHalfVerticalFOV = 1.f;
+		FVector FrustumNormals[5];
 
 		bool IsBoxInFrustum(const FBox& Box) const
 		{
