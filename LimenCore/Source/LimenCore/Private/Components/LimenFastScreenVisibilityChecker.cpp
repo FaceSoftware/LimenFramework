@@ -15,8 +15,8 @@ ULimenFastScreenVisibilityChecker::ULimenFastScreenVisibilityChecker(const FObje
     bDebugTrace = false;
     CollisionChannel = ECC_Visibility;
     MaxViewDistance = 0.f;
-    TraceResolution = 0.05;
-	MaxTracesPerAxis = 32.f;
+    TraceResolution = 0.05f;
+	MaxTracesPerAxis = 16.f;
 }
 
 void ULimenFastScreenVisibilityChecker::TickComponent(float DeltaTime, enum ELevelTick TickType,

@@ -45,7 +45,7 @@ protected:
 	/**
 	 * @brief Maximum number of traces per axis.
 	 */
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Screen Visibility Checker", meta=(ClampMin="0", ClampMax="1"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Screen Visibility Checker", meta=(ClampMin="1"))
 	int32 MaxTracesPerAxis;
 	/**
 	 * @brief Points above this threshold will be skipped for checks. Zero or negative means infinite.
