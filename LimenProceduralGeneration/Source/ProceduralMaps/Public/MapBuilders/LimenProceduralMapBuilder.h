@@ -112,7 +112,7 @@ public:
 protected:
 	typedef TFunction<void(bool, ULimenProceduralMap*)> FMapBuildCallback;
 	
-	UPROPERTY(EditDefaultsOnly, Category="Maps")
+	UPROPERTY(EditDefaultsOnly, Category="Map Builder")
 	TArray<FProceduralMapGroup> MapCollections;
 	
 	virtual void BeginPlay() override;
