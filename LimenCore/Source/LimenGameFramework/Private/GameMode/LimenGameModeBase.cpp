@@ -5,7 +5,6 @@
 
 #include "EngineUtils.h"
 #include "Actors/LimenGameplayManager.h"
-#include "BlueprintLibraries/LimenCoreStatics.h"
 #include "Engine/LevelStreaming.h"
 #include "GameState/LimenGameStateBase.h"
 #include "HUD/LimenBaseHUD.h"
@@ -169,13 +168,22 @@ void ALimenGameModeBase::SpawnManagers()
 {
 	for (auto& ManagerSoftClassPtr : ManagersClassList)
 	{
-		checkf(!ManagerSoftClassPtr.IsNull(), TEXT("Invalid manager class"))
+		if (!ensureAlwaysMsgf(!ManagerSoftClassPtr.IsNull(), TEXT("Null manager class")))
+		{
+			continue;
+		}
 
-		auto* ManagerClass = ManagerSoftClassPtr.LoadSynchronous();
-		check(IsValid(ManagerClass))
+		TSubclassOf<ALimenGameplayManager> ManagerClass = ManagerSoftClassPtr.LoadSynchronous();
+		if (!ensureAlwaysMsgf(ManagerClass, TEXT("Invalid manager class")))
+		{
+			continue;
+		}
 
 		auto* ManagerInstance = GetWorld()->SpawnActor<ALimenGameplayManager>(ManagerClass);
-		checkf(IsValid(ManagerInstance), TEXT("Failed to spawn Manager of class %s"), *ManagerClass->GetName())
+		if (!ensureAlwaysMsgf(IsValid(ManagerInstance), TEXT("Failed to spawn Manager of class %s"), *ManagerClass->GetName()))
+		{
+			continue;
+		}
 		
 		ManagerInstance->BindGameMode(this);
 		ManagersList.Add(ManagerClass, TWeakObjectPtr(ManagerInstance));

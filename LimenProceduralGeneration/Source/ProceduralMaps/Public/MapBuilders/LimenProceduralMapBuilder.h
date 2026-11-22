@@ -127,6 +127,8 @@ protected:
 	virtual void MapBeginUnload(const FGuid& MapId);
 	virtual void MapFinishUnload(const FGuid& MapId);
 	
+	virtual void MapManagerCreated(const FGuid& MapId, ALimenProceduralMapManager* MapManager);
+	
 	virtual void MapEntered(const FGuid& MapId);
 	virtual void MapComplete(const FGuid& MapId);
 	
@@ -179,6 +181,6 @@ private:
 	
 	void AlgorithmFinish(bool bSuccess, const FGuid& MapId, ULimenProceduralMap* Map);
 	
-	virtual void StartBuildingMap(const FGuid& MapId, const FMapBuildCallback& FinishCallback);
-	virtual void StartDestroyingMap(const FGuid& MapId, const FMapBuildCallback& FinishCallback);
+	virtual void StartBuildingMap(const FGuid& MapId, const FMapBuildCallback& FinishCallback) PURE_VIRTUAL(ALimenProceduralMapBuilder::StartBuildingMap);
+	virtual void StartDestroyingMap(const FGuid& MapId, const FMapBuildCallback& FinishCallback) PURE_VIRTUAL(ALimenProceduralMapBuilder::StartDestroyingMap);
 };

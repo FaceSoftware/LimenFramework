@@ -95,7 +95,8 @@ public:
 	
 protected:
 	UPROPERTY(EditDefaultsOnly, Category="Classes")
-	TArray<TSoftClassPtr<ALimenGameplayManager>> ManagersClassList;
+	TSet<TSoftClassPtr<ALimenGameplayManager>> ManagersClassList;
+	
 	UPROPERTY(EditDefaultsOnly, Category="Level Streaming")
 	bool bFullyFlushLevelStreamingAtStart;
 	
