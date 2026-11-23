@@ -300,7 +300,7 @@ void ALimenProceduralMapBuilder::MapBeginUnload(const FGuid& MapId)
 
 void ALimenProceduralMapBuilder::MapFinishUnload(const FGuid& MapId)
 {
-	check(IsMapLoaded(MapId));
+	check(!IsMapLoaded(MapId));
 }
 
 void ALimenProceduralMapBuilder::MapManagerCreated(const FGuid& MapId, ALimenProceduralMapManager* MapManager)
