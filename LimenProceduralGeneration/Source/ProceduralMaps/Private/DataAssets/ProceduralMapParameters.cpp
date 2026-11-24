@@ -16,8 +16,3 @@ TSubclassOf<ULimenMapAlgorithm> UProceduralMapParameters::GetGenerationAlgorithm
 {
 	return ULimenMapAlgorithm::StaticClass();
 }
-
-bool UProceduralMapParameters::ValidateParameters() const
-{
-	return true;
-}

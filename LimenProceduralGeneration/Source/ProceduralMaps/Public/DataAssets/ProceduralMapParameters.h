@@ -18,7 +18,6 @@ class PROCEDURALMAPS_API UProceduralMapParameters : public UDataAsset
 	GENERATED_BODY()
 
 public:
-	virtual bool ValidateParameters() const;
 	virtual TSubclassOf<ALimenProceduralMapManager> GetManagerClass() const;
 	virtual TSubclassOf<ULimenMapAlgorithm> GetGenerationAlgorithm() const;
 

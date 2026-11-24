@@ -7,6 +7,7 @@
 #include "Engine/World.h"
 #include "MapBuildAlgorithms/LimenMapAlgorithm.h"
 #include "Maps/LimenProceduralMap.h"
+#include "Misc/DataValidation.h"
 
 
 ALimenProceduralMapBuilder::ALimenProceduralMapBuilder(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
@@ -326,7 +327,10 @@ void ALimenProceduralMapBuilder::LoadMap_Internal(const FGuid& MapId)
 	
 	UProceduralMapParameters* Parameters = Group->GroupMaps[MapIndex].LoadSynchronous();
 	check(Parameters)
-	check(Parameters->ValidateParameters());
+#if WITH_EDITOR
+	FDataValidationContext Context;
+	check(Parameters->IsDataValid(Context) != EDataValidationResult::Invalid);
+#endif
 
 	const TSubclassOf<ULimenMapAlgorithm> AlgorithmClass = Parameters->GetGenerationAlgorithm();
 	check(AlgorithmClass);

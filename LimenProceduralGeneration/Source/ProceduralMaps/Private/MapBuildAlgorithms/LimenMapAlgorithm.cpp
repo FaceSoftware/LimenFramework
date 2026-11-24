@@ -8,6 +8,7 @@
 #include "HAL/RunnableThread.h"
 #include "LogMacros/LimenLogMacros.h"
 #include "Maps/LimenProceduralMap.h"
+#include "Misc/DataValidation.h"
 
 
 ULimenMapAlgorithm::ULimenMapAlgorithm() : Super()
@@ -63,13 +64,14 @@ bool ULimenMapAlgorithm::Init()
 {
 #if WITH_EDITOR
 
-	checkf(GeneratedMapId.IsValid(), TEXT("Map id is invalid!"));
-	checkf(GeneratedMapParameters->ValidateParameters(), TEXT("Map parameters are invalid"));
+	checkf(GeneratedMapId.IsValid(), TEXT("Map id is invalid!"));	
+	FDataValidationContext Context;
+	ensureAlwaysMsgf(GeneratedMapParameters->IsDataValid(Context) != EDataValidationResult::Invalid, TEXT("Map parameters are invalid"));
 	return true;
 
 #else
 
-	return GeneratedMapId.IsValid() && GeneratedMapParameters->ValidateParameters();
+	return GeneratedMapId.IsValid();
 
 #endif
 }
