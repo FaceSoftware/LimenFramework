@@ -12,15 +12,17 @@ ULimenFastScreenVisibilityChecker::ULimenFastScreenVisibilityChecker(const FObje
     PrimaryComponentTick.bCanEverTick = true;
     PrimaryComponentTick.TickInterval = 0.f;
     bAutoActivate = true;
-    bDebugTrace = false;
-    CollisionChannel = ECC_Visibility;
+#if WITH_EDITOR
+	bDebugTrace = false;
+#endif
+	CollisionChannel = ECC_Visibility;
     MaxViewDistance = 0.f;
     TraceResolution = 0.05f;
 	MaxTracesPerAxis = 16.f;
 }
 
 void ULimenFastScreenVisibilityChecker::TickComponent(float DeltaTime, enum ELevelTick TickType,
-	FActorComponentTickFunction* ThisTickFunction)
+                                                      FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
@@ -75,19 +77,19 @@ void ULimenFastScreenVisibilityChecker::TickComponent(float DeltaTime, enum ELev
 				{
 					return true;
 				}
-				
+
 				// Project the 8 corners of ActorBounds into NDC [-1, 1]
 				const FVector Min = ActorBounds.Min;
 				const FVector Max = ActorBounds.Max;
 				const FVector Corners[8] = {
-					{ Min.X, Min.Y, Min.Z }, { Max.X, Min.Y, Min.Z },
-					{ Min.X, Max.Y, Min.Z }, { Max.X, Max.Y, Min.Z },
-					{ Min.X, Min.Y, Max.Z }, { Max.X, Min.Y, Max.Z },
-					{ Min.X, Max.Y, Max.Z }, { Max.X, Max.Y, Max.Z }
+					{Min.X, Min.Y, Min.Z}, {Max.X, Min.Y, Min.Z},
+					{Min.X, Max.Y, Min.Z}, {Max.X, Max.Y, Min.Z},
+					{Min.X, Min.Y, Max.Z}, {Max.X, Min.Y, Max.Z},
+					{Min.X, Max.Y, Max.Z}, {Max.X, Max.Y, Max.Z}
 				};
 
-				float MinNdcX =  FLT_MAX, MaxNdcX = -FLT_MAX;
-				float MinNdcY =  FLT_MAX, MaxNdcY = -FLT_MAX;
+				float MinNdcX = FLT_MAX, MaxNdcX = -FLT_MAX;
+				float MinNdcY = FLT_MAX, MaxNdcY = -FLT_MAX;
 				float MaxRayDistSq = 0.f;
 
 				for (const FVector& Corner : Corners)
@@ -98,7 +100,7 @@ void ULimenFastScreenVisibilityChecker::TickComponent(float DeltaTime, enum ELev
 					// Clamp depth to a small positive value so corners behind the camera keep their side sign
 					const float SafeDepth = FMath::Max(FVector::DotProduct(Delta, View.Forward), 1.f);
 					const float NdcX = FVector::DotProduct(Delta, View.Right) / (SafeDepth * View.TanHalfHorizontalFOV);
-					const float NdcY = FVector::DotProduct(Delta, View.Up)    / (SafeDepth * View.TanHalfVerticalFOV);
+					const float NdcY = FVector::DotProduct(Delta, View.Up) / (SafeDepth * View.TanHalfVerticalFOV);
 
 					MinNdcX = FMath::Min(MinNdcX, NdcX);
 					MaxNdcX = FMath::Max(MaxNdcX, NdcX);
@@ -120,13 +122,14 @@ void ULimenFastScreenVisibilityChecker::TickComponent(float DeltaTime, enum ELev
 				}
 
 				// Projected size of the frustum-clamped silhouette in Unreal units (cm) at the actor's depth
-				const float CenterDepth = FMath::Max(FVector::DotProduct(ActorBounds.GetCenter() - View.Location, View.Forward), 1.f);
-				const float ProjWidth   = (MaxNdcX - MinNdcX) * CenterDepth * View.TanHalfHorizontalFOV;
-				const float ProjHeight  = (MaxNdcY - MinNdcY) * CenterDepth * View.TanHalfVerticalFOV;
+				const float CenterDepth = FMath::Max(
+					FVector::DotProduct(ActorBounds.GetCenter() - View.Location, View.Forward), 1.f);
+				const float ProjWidth = (MaxNdcX - MinNdcX) * CenterDepth * View.TanHalfHorizontalFOV;
+				const float ProjHeight = (MaxNdcY - MinNdcY) * CenterDepth * View.TanHalfVerticalFOV;
 
-				const int32 NumX = FMath::Clamp(FMath::CeilToInt(ProjWidth  * TraceResolution), 1, MaxTracesPerAxis);
+				const int32 NumX = FMath::Clamp(FMath::CeilToInt(ProjWidth * TraceResolution), 1, MaxTracesPerAxis);
 				const int32 NumY = FMath::Clamp(FMath::CeilToInt(ProjHeight * TraceResolution), 1, MaxTracesPerAxis);
-				
+
 #if WITH_EDITOR
 				bool bIsCurrentlyVisible = false;
 #endif
@@ -134,25 +137,26 @@ void ULimenFastScreenVisibilityChecker::TickComponent(float DeltaTime, enum ELev
 				for (int32 x = 0; x < NumX; ++x)
 				{
 					const float NdcX = (NumX > 1)
-						? FMath::Lerp(MinNdcX, MaxNdcX, static_cast<float>(x) / (NumX - 1))
-						: (MinNdcX + MaxNdcX) * 0.5f;
+						                   ? FMath::Lerp(MinNdcX, MaxNdcX, static_cast<float>(x) / (NumX - 1))
+						                   : (MinNdcX + MaxNdcX) * 0.5f;
 
 					for (int32 y = 0; y < NumY; ++y)
 					{
 						const float NdcY = (NumY > 1)
-							? FMath::Lerp(MinNdcY, MaxNdcY, static_cast<float>(y) / (NumY - 1))
-							: (MinNdcY + MaxNdcY) * 0.5f;
+							                   ? FMath::Lerp(MinNdcY, MaxNdcY, static_cast<float>(y) / (NumY - 1))
+							                   : (MinNdcY + MaxNdcY) * 0.5f;
 
 						const FVector RayDir = (
 							View.Forward +
 							View.Right * (NdcX * View.TanHalfHorizontalFOV) +
-							View.Up    * (NdcY * View.TanHalfVerticalFOV)
+							View.Up * (NdcY * View.TanHalfVerticalFOV)
 						).GetSafeNormal();
 
 						const FVector TraceEnd = View.Location + RayDir * TraceDist;
 
 						FHitResult Hit;
-						World->LineTraceSingleByChannel(Hit, View.Location, TraceEnd, CollisionChannel, BaseTraceParams);
+						World->LineTraceSingleByChannel(Hit, View.Location, TraceEnd, CollisionChannel,
+						                                BaseTraceParams);
 						const bool bHitTarget = Hit.bBlockingHit && Hit.GetActor() == ActorRawPtr;
 
 #if WITH_EDITOR
@@ -160,7 +164,7 @@ void ULimenFastScreenVisibilityChecker::TickComponent(float DeltaTime, enum ELev
 						if (bDebugTrace)
 						{
 							DrawDebugLine(World, View.Location, bHitTarget ? Hit.ImpactPoint : TraceEnd,
-								bHitTarget ? FColor::Green : FColor::Red, false, 0.f, 0, 1.f);
+							              bHitTarget ? FColor::Green : FColor::Red, false, 0.f, 0, 1.f);
 						}
 #else
 						if (bHitTarget) { return true; }
@@ -174,12 +178,12 @@ void ULimenFastScreenVisibilityChecker::TickComponent(float DeltaTime, enum ELev
 				return false;
 #endif
 			}();
-			
+
 			bVisible = bCurrentVisibility;
 
 			if (bVisible != bPreviousVisibility)
 			{
-				Notifies.Push({ .Actor = ActorRawPtr, .bVisible = bVisible });
+				Notifies.Push({.Actor = ActorRawPtr, .bVisible = bVisible});
 			}
 
 #if WITH_EDITOR
@@ -196,8 +200,8 @@ void ULimenFastScreenVisibilityChecker::TickComponent(float DeltaTime, enum ELev
 					2.f
 				);
 			}
-		}
 #endif
+		}
 
 		for (const auto& [Actor, bVisible] : Notifies)
 		{
@@ -206,7 +210,9 @@ void ULimenFastScreenVisibilityChecker::TickComponent(float DeltaTime, enum ELev
 #if WITH_EDITOR
 				if (bDebugVisibility)
 				{
-					const FString ActorLog = FString::Printf(TEXT("Visibility updated for actor: %s, visible: %s"), *Actor->GetName(), bVisible ? TEXT("true") : TEXT("false"));
+					const FString ActorLog = FString::Printf(
+						TEXT("Visibility updated for actor: %s, visible: %s"), *Actor->GetName(),
+						bVisible ? TEXT("true") : TEXT("false"));
 					LimenLog(this, ActorLog, ELogType::Log, true, Actor->GetFName());
 				}
 #endif

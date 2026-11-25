@@ -94,9 +94,6 @@ private:
 	uint32 TotalPSOs;
 	uint32 PSOsLeft;
 
-	void EnableAudio();
-	void DisableAudio();
-
 	UFUNCTION()
 	void LoadingScreenVisibilityChanged(const bool bIsVisible);
 	UFUNCTION()

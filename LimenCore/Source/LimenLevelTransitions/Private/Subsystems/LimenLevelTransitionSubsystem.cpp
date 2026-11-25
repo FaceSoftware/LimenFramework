@@ -16,21 +16,24 @@
 #include "Objects/LimenLoadingScreenParameters.h"
 
 
-class FLimenLoadingScreenInputPreProcessor final : public IInputProcessor
+namespace
 {
-public:
-	virtual void Tick(const float DeltaTime, FSlateApplication& SlateApp, TSharedRef<ICursor> Cursor) override {}
-	virtual bool HandleKeyDownEvent(FSlateApplication& SlateApp, const FKeyEvent& InKeyEvent) override { return false; }
-	virtual bool HandleKeyUpEvent(FSlateApplication& SlateApp, const FKeyEvent& InKeyEvent) override { return false; }
-	virtual bool HandleAnalogInputEvent(FSlateApplication& SlateApp, const FAnalogInputEvent& InAnalogInputEvent) override { return false; }
-	virtual bool HandleMouseMoveEvent(FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override { return false; }
-	virtual bool HandleMouseButtonDownEvent( FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override { return false; }
-	virtual bool HandleMouseButtonUpEvent( FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override { return false; }
-	virtual bool HandleMouseButtonDoubleClickEvent(FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override { return false; }
-	virtual bool HandleMouseWheelOrGestureEvent(FSlateApplication& SlateApp, const FPointerEvent& InWheelEvent, const FPointerEvent* InGestureEvent) override { return false; }
-	virtual bool HandleMotionDetectedEvent(FSlateApplication& SlateApp, const FMotionEvent& MotionEvent) override { return false; }
-	virtual const TCHAR* GetDebugName() const override { return TEXT("FLimenLoadingScreenInputPreProcessor"); }
-};
+	class FLimenLoadingScreenInputPreProcessor final : public IInputProcessor
+	{
+	public:
+		virtual void Tick(const float DeltaTime, FSlateApplication& SlateApp, TSharedRef<ICursor> Cursor) override {}
+		virtual bool HandleKeyDownEvent(FSlateApplication& SlateApp, const FKeyEvent& InKeyEvent) override { return false; }
+		virtual bool HandleKeyUpEvent(FSlateApplication& SlateApp, const FKeyEvent& InKeyEvent) override { return false; }
+		virtual bool HandleAnalogInputEvent(FSlateApplication& SlateApp, const FAnalogInputEvent& InAnalogInputEvent) override { return false; }
+		virtual bool HandleMouseMoveEvent(FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override { return false; }
+		virtual bool HandleMouseButtonDownEvent( FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override { return false; }
+		virtual bool HandleMouseButtonUpEvent( FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override { return false; }
+		virtual bool HandleMouseButtonDoubleClickEvent(FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override { return false; }
+		virtual bool HandleMouseWheelOrGestureEvent(FSlateApplication& SlateApp, const FPointerEvent& InWheelEvent, const FPointerEvent* InGestureEvent) override { return false; }
+		virtual bool HandleMotionDetectedEvent(FSlateApplication& SlateApp, const FMotionEvent& MotionEvent) override { return false; }
+		virtual const TCHAR* GetDebugName() const override { return TEXT("FLimenLoadingScreenInputPreProcessor"); }
+	};
+}
 
 ULimenLevelTransitionSubsystem::ULimenLevelTransitionSubsystem() : Super(), FTickableGameObject(ETickableTickType::Never)
 {
@@ -229,7 +232,6 @@ void ULimenLevelTransitionSubsystem::DisplayLoadingScreen()
 	
 	ChangePerformanceSettings(true);
 	BlockInput();
-	DisableAudio();
 
 #if !WITH_EDITOR
 	if (!FShaderPipelineCache::IsBatchingPaused())
@@ -255,7 +257,6 @@ void ULimenLevelTransitionSubsystem::HideLoadingScreen()
 	}
 
 	UnblockInput();
-	EnableAudio();
 
 	CurrentLoadingScreenSettings.Reset();
 	OnPSOBatchingUpdated.Broadcast(1.f, FShaderPipelineCache::NumPrecompilesRemaining());
@@ -372,23 +373,6 @@ void ULimenLevelTransitionSubsystem::ChangePerformanceSettings(const bool bEnabl
 		{
 			WorldSettings->bHighPriorityLoadingLocal = bEnablingLoadingScreen;
 		}
-	}
-}
-
-void ULimenLevelTransitionSubsystem::EnableAudio()
-{
-	if (APlayerController* PC = GetWorld()->GetFirstPlayerController(); PC != nullptr)
-	{
-		PC->ClearAudioListenerOverride();
-	}
-}
-
-void ULimenLevelTransitionSubsystem::DisableAudio()
-{
-	const FVector& SilentLocation = GetDefault<ULimenLoadingScreenSettings>()->SilentLocation;
-	if (APlayerController* PC = GetWorld()->GetFirstPlayerController(); PC != nullptr)
-	{
-		PC->SetAudioListenerOverride(nullptr, SilentLocation, FRotator::ZeroRotator);
 	}
 }
 
