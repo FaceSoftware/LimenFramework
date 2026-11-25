@@ -82,17 +82,7 @@ void ULimenSelectionSetting::StoreAppliedValueFromCurrentValue()
 void ULimenSelectionSetting::SetDefaultValueImplementation()
 {
 	// Super::SetDefaultValueImplementation();
-
-	if (const FSelectionSettingEntry* DefaultValuePtr = PossibleSelections.FindByKey(DefaultSelectionId);
-		UNLIKELY(!DefaultValuePtr))
-	{
-		LimenLog(this, FString::Printf(TEXT("Unable to find value with id '%s'"),
-			*DefaultSelectionId.ToString()));
-	}
-	else
-	{
-		SetNewValue(*DefaultValuePtr);
-	}
+	CurrentSelection = DefaultSelectionId;
 }
 
 ULimenToggleSetting::ULimenToggleSetting()

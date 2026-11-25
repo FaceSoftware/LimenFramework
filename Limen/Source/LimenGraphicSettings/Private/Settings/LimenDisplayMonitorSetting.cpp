@@ -57,13 +57,13 @@ void ULimenDisplayMonitorSetting::SetDefaults()
 	for (const FMonitorInfo& Monitor : DisplayMetrics.MonitorInfo)
 	{
 		FSelectionSettingEntry Entry;
-		Entry.Id = FName(Monitor.Name);
+		Entry.Id = FName(Monitor.ID);
 		Entry.SettingEntryDisplayText = FText::FromString(Monitor.FriendlyName);
 		
 		if (Monitor.bIsPrimary)
 		{
 			Entry.SettingEntryDescriptionText = PrimaryMonitorDescriptionTextFormat;
-			DefaultSelectionId = FName(Entry.Id);
+			DefaultSelectionId = Entry.Id;
 		}
 		else
 		{
@@ -93,7 +93,7 @@ void ULimenDisplayMonitorSetting::ApplySettingImplementation(const bool bUserReq
 
 		const FMonitorInfo* TargetMonitorPtr = DisplayMetrics.MonitorInfo.FindByPredicate([&] (const FMonitorInfo& Test)
 		{
-			return Test.Name == TargetMonitorId;
+			return Test.ID == TargetMonitorId;
 		});
 	
 		checkf(TargetMonitorPtr, InvalidSelectionApplyAttemptMessage)

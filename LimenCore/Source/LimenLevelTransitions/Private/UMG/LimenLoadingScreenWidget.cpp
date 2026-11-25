@@ -31,10 +31,6 @@ void ULimenLoadingScreenWidget::NativeConstruct()
 	if (auto* LevelTransition = GetGameInstance()->GetSubsystem<ULimenLevelTransitionSubsystem>())
 	{
 		LevelTransition->OnPSOBatchingUpdated.AddUObject(this, &ThisClass::PSOBatchingUpdated);
-		
-		const int32 Total = LevelTransition->GetTotalPSOs();
-		const int32 Left = LevelTransition->GetPSOsLeft();
-		PSOBatchingUpdated(Total, Left);
 	}
 }
 

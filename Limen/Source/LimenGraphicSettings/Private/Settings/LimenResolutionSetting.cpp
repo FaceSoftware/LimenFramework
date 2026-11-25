@@ -210,13 +210,6 @@ void ULimenResolutionSetting::RepopulateResolutions()
 {
 	PossibleSelections.Empty();
 	
-	const FIntPoint DesktopResolution = GEngine->GetGameUserSettings()->GetDesktopResolution();
-	const FString FormattedSystemResolution = FormatResolution(DesktopResolution.X, DesktopResolution.Y);
-	
-	FSelectionSettingEntry DefaultEntry;
-	DefaultEntry.Id = FName(FormattedSystemResolution);
-	DefaultEntry.SettingEntryDisplayText = FText::AsCultureInvariant(FormattedSystemResolution);
-	
 	if (FScreenResolutionArray SupportedResolutions; GDynamicRHI->RHIGetAvailableResolutions(SupportedResolutions, true))
 	{
 		for (FScreenResolutionRHI& SupportedResolution : SupportedResolutions)
@@ -228,13 +221,20 @@ void ULimenResolutionSetting::RepopulateResolutions()
 			Entry.SettingEntryDisplayText = FText::AsCultureInvariant(FormattedResolution);
 			PossibleSelections.Push(Entry);
 		}
+		DefaultSelectionId = PossibleSelections.Last().Id;
 	}
 	else
 	{
-		PossibleSelections.Push(DefaultEntry);
-	}
+		const FIntPoint DesktopResolution = GEngine->GetGameUserSettings()->GetDesktopResolution();
+		const FString FormattedSystemResolution = FormatResolution(DesktopResolution.X, DesktopResolution.Y);
 	
-	DefaultSelectionId = DefaultEntry.Id;
+		FSelectionSettingEntry DefaultEntry;
+		DefaultEntry.Id = FName(FormattedSystemResolution);
+		DefaultEntry.SettingEntryDisplayText = FText::AsCultureInvariant(FormattedSystemResolution);
+		
+		PossibleSelections.Push(DefaultEntry);
+		DefaultSelectionId = DefaultEntry.Id;
+	}
 }
 
 FText ULimenResolutionSetting::FormatModalText(const float SecondsRemaining) const

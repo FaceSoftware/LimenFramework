@@ -79,7 +79,7 @@ class LIMENMODULARSETTINGS_API ULimenSelectionSetting : public ULimenSetting, pu
 	GENERATED_BODY()
 
 public:	
-	ULimenSelectionSetting();;
+	ULimenSelectionSetting();
 	
 	bool SetNewValue(const FName& ValueId); 
 	
