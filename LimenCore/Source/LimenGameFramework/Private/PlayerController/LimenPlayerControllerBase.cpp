@@ -46,17 +46,6 @@ void ALimenPlayerControllerBase::PostInitializeComponents()
 	
 	if (IsLocalController())
 	{
-		if (ULimenLevelTransitionSubsystem* LevelTransitionHandler = GetGameInstance()->GetSubsystem<ULimenLevelTransitionSubsystem>(); LevelTransitionHandler != nullptr)
-		{
-			const FDelegateHandle Handle = LevelTransitionHandler->OnLoadingScreenVisibilityChanged.AddUObject(this, &ThisClass::LoadingScreenVisibilityChanged);
-			LoadingScreenVisibilityChangedDelegateHandle = Handle;
-			LoadingScreenVisibilityChanged(LevelTransitionHandler->IsLoadingScreenActive());
-		}
-		else
-		{
-			NotifyClientReady();
-		}
-		
 		if (HasAuthority() && LimenBaseHUD.IsValid() && GetPawn() == nullptr)
 		{
 			LimenBaseHUD->UpdateWidgets(this, GetPawn());
@@ -307,27 +296,6 @@ void ALimenPlayerControllerBase::UnbindPawnDelegates(APawn* InPawn)
 	check(InPawn)
 }
 
-void ALimenPlayerControllerBase::LoadingScreenVisibilityChanged(const bool bIsVisible)
-{
-	if (bIsVisible)
-	{
-		DisableInput(this);
-	}
-	else // Is hidden
-	{
-		if (ULimenLevelTransitionSubsystem* LevelTransitionHandler = GetGameInstance()->GetSubsystem<ULimenLevelTransitionSubsystem>(); LevelTransitionHandler != nullptr)
-		{
-			LevelTransitionHandler->OnLoadingScreenVisibilityChanged.Remove(LoadingScreenVisibilityChangedDelegateHandle);
-		}
-		EnableInput(this);
-		
-		if (IsLocalController())
-		{
-			NotifyClientReady();
-		}
-	}
-}
-
 void ALimenPlayerControllerBase::BlendViewTargetSet(AActor* NewViewTarget)
 {
 }
@@ -343,21 +311,4 @@ void ALimenPlayerControllerBase::BindWidgetDelegates()
 
 void ALimenPlayerControllerBase::UnbindWidgetDelegates()
 {
-}
-
-void ALimenPlayerControllerBase::Server_NotifyClientReady_Implementation()
-{
-	OnClientReady.Broadcast(this);
-}
-
-void ALimenPlayerControllerBase::NotifyClientReady()
-{
-	check(IsLocalController())
-	
-	if (!HasAuthority())
-	{
-		Server_NotifyClientReady();
-	}
-	
-	OnClientReady.Broadcast(this);
 }

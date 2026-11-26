@@ -59,6 +59,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Limen|Widgets")
 	void HideWidgetWithCallback(FLimenBlueprintWidgetHidden OnWidgetHidden);
 	void HideWidget(const FLimenWidgetHidden& OnWidgetHidden);
+	virtual void RemoveFromParent() override;
+	virtual void InstantlyRemoveFromParent();
 	
 	void ToggleWidgetVisibility();
 	UFUNCTION(BlueprintCallable, Category="Limen|Widgets")
@@ -66,9 +68,6 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Limen|Widgets")
 	virtual bool IsHiding() const;
 	bool IsAnimating() const;
-
-	UFUNCTION(BlueprintCallable, Category="Limen|Widget")
-	void DestroyWidget(const bool bWaitForHideAnimation = true);
 
 	ESlateVisibility GetDefaultVisibleState() const;
 	ESlateVisibility GetDefaultHiddenState() const;

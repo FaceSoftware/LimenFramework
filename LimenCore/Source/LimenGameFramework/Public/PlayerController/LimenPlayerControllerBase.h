@@ -49,7 +49,6 @@ public:
 	DECLARE_MULTICAST_DELEGATE_OneParam(FLimenPlayerControllerDelegate, ALimenPlayerControllerBase*);
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FPauseRequestDelegate, ALimenPlayerControllerBase*, const EPauseReason);
 	
-	FLimenPlayerControllerDelegate OnClientReady;
 	FLimenPlayerControllerDelegate OnUnPauseRequested;
 	FPauseRequestDelegate OnPauseRequested;
 
@@ -95,7 +94,6 @@ protected:
 	virtual void UnbindPawnDelegates(APawn* InPawn);
 	virtual void BindWidgetDelegates();
 	virtual void UnbindWidgetDelegates();
-	virtual void LoadingScreenVisibilityChanged(const bool bIsVisible);
 	virtual void BlendViewTargetSet(AActor* NewViewTarget);
 	
 	void SetCurrentInputMode(const ELimenInputMode InInputMode);
@@ -109,8 +107,4 @@ private:
 
 	FTimerHandle ViewTargetTransitionTimerHandle;
 	FDelegateHandle LoadingScreenVisibilityChangedDelegateHandle;
-	
-	UFUNCTION(Server, Reliable)
-	void Server_NotifyClientReady();
-	void NotifyClientReady();
 };

@@ -28,9 +28,12 @@ void ULimenLoadingScreenWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
 
-	if (auto* LevelTransition = GetGameInstance()->GetSubsystem<ULimenLevelTransitionSubsystem>())
+	if (GetGameInstance())
 	{
-		LevelTransition->OnPSOBatchingUpdated.AddUObject(this, &ThisClass::PSOBatchingUpdated);
+		if (auto* LevelTransition = GetGameInstance()->GetSubsystem<ULimenLevelTransitionSubsystem>())
+		{
+			LevelTransition->OnPSOProgressUpdated.AddUObject(this, &ThisClass::PSOBatchingUpdated);
+		}
 	}
 }
 
@@ -38,9 +41,12 @@ void ULimenLoadingScreenWidget::NativeDestruct()
 {
 	Super::NativeDestruct();
 
-	if (auto* LevelTransition = GetGameInstance()->GetSubsystem<ULimenLevelTransitionSubsystem>())
+	if (GetGameInstance())
 	{
-		LevelTransition->OnPSOBatchingUpdated.AddUObject(this, &ThisClass::PSOBatchingUpdated);
+		if (auto* LevelTransition = GetGameInstance()->GetSubsystem<ULimenLevelTransitionSubsystem>())
+		{
+			LevelTransition->OnPSOProgressUpdated.AddUObject(this, &ThisClass::PSOBatchingUpdated);
+		}
 	}
 }
 

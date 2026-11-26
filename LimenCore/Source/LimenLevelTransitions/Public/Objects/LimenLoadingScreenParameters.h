@@ -24,7 +24,7 @@ public:
 	UPROPERTY(EditDefaultsOnly)
 	float PostCompleteDisplayTime = 0.f;
 	
-	TSubclassOf<UUserWidget> GetLoadingScreenWidgetClass() const
+	TSubclassOf<ULimenLoadingScreenWidget> GetLoadingScreenWidgetClass() const
 	{
 		return LoadingScreenWidget.LoadSynchronous();
 	}

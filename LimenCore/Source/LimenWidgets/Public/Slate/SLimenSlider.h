@@ -126,6 +126,8 @@ public:
 	void SetUserCanEditValue(bool bCanEdit);
 	bool UserCanEditValue() const;
 	virtual float GetStepSize() const;
+	void SetSmoothInterpSliderToValue(bool bValue);
+	bool SmoothInterpSliderToValue() const;
 	
 protected:
 	virtual void OnHover(const FGeometry& InGeometry, const FPointerEvent& Event);

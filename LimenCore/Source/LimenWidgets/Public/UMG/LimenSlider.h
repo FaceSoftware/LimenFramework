@@ -138,6 +138,10 @@ public:
 	bool UserCanEditValue() const;
 	UFUNCTION(BlueprintCallable)
 	virtual float GetStepSize() const;
+	UFUNCTION(BlueprintCallable)
+	void SetSmoothInterpSliderToValue(bool bValue);
+	UFUNCTION(BlueprintCallable)
+	bool SmoothInterpSliderToValue() const;
 
 protected:
 	/**

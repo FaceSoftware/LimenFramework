@@ -91,8 +91,6 @@ public:
 	}
 	void RegisterActorWithManager(AActor* Actor, const FGameplayTag& Id);
 	
-	const TSet<TWeakObjectPtr<ALimenPlayerControllerBase>>& GetReadyPlayers() const;
-	
 protected:
 	UPROPERTY(EditDefaultsOnly, Category="Classes")
 	TSet<TSoftClassPtr<ALimenGameplayManager>> ManagersClassList;
@@ -104,14 +102,12 @@ protected:
 	virtual void InitSeamlessTravelPlayer(AController* NewController) override;
 	
 	virtual void InitialLevelStreamingComplete();
-	virtual void ClientReady(ALimenPlayerControllerBase* PlayerController);
 	virtual void TickGameState(AGameStateBase* InGameState, float DeltaSeconds);
 	virtual void TickPlayerState(APlayerState* InPlayerState, float DeltaSeconds);
 
 private:
 	TMap<TSubclassOf<ALimenGameplayManager>, TWeakObjectPtr<ALimenGameplayManager>> ManagersList;
 	TWeakObjectPtr<ALimenGameStateBase> LimenGameState;
-	TSet<TWeakObjectPtr<ALimenPlayerControllerBase>> ReadyPlayers;
 	
 	virtual void SetupManuallyPlacedManagers();
 	virtual void SpawnManagers();

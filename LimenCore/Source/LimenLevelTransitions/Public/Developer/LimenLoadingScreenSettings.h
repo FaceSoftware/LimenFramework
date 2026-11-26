@@ -7,6 +7,7 @@
 #include "Subsystems/LimenGlobalRandomStreamSubsystem.h"
 #include "LimenLoadingScreenSettings.generated.h"
 
+class ULimenLoadingScreenBackend;
 class ULimenLoadingScreenParameters;
 /**
  * 
@@ -17,6 +18,8 @@ class LIMENLEVELTRANSITIONS_API ULimenLoadingScreenSettings : public UDeveloperS
 	GENERATED_BODY()
 
 public:	
+	UPROPERTY(EditAnywhere, Config)
+	TSoftClassPtr<ULimenLoadingScreenBackend> LoadingScreenBackend = ULimenMoviePlayerLoadingScreenBackend::StaticClass();
 	UPROPERTY(EditAnywhere, Config)
 	TMap<TSoftObjectPtr<UWorld>, TSoftObjectPtr<ULimenLoadingScreenParameters>> LoadingScreens;
 	UPROPERTY(EditAnywhere, Config)

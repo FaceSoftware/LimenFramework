@@ -128,7 +128,7 @@ protected:
 		if (InWidget)
 		{
 			RemoveWidgetFromList(InWidget);
-			InWidget->DestroyWidget(false);
+			InWidget->InstantlyRemoveFromParent();
 		}
 	}
 	template<typename T>

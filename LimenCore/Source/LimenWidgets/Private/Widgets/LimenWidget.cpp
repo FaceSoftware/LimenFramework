@@ -131,6 +131,23 @@ void ULimenWidget::HideWidget(const FLimenWidgetHidden& OnWidgetHidden)
 	CurrentDelegate = OnWidgetHidden;
 }
 
+void ULimenWidget::RemoveFromParent()
+{
+	TWeakObjectPtr WeakThis(this);
+	HideWidget(FLimenWidgetHidden::CreateLambda([WeakThis]
+	{
+		if (WeakThis.IsValid())
+		{
+			WeakThis->Super::RemoveFromParent();
+		}
+	}));
+}
+
+void ULimenWidget::InstantlyRemoveFromParent()
+{
+	Super::RemoveFromParent();
+}
+
 void ULimenWidget::ToggleWidgetVisibility()
 {
 	if (IsShowing())
@@ -156,18 +173,6 @@ bool ULimenWidget::IsHiding() const
 bool ULimenWidget::IsAnimating() const
 {
 	return bIsAnimating;
-}
-
-void ULimenWidget::DestroyWidget(const bool bWaitForHideAnimation)
-{
-	if (!bWaitForHideAnimation)
-	{
-		DestroyWidgetInternal();
-		return;
-	}
-
-	OnLimenAnimationFinished.AddUObject(this, &ThisClass::DestroyWidgetInternal);
-	HideWidget();
 }
 
 void ULimenWidget::SetWidgetLevel(const int32 NewLevel)

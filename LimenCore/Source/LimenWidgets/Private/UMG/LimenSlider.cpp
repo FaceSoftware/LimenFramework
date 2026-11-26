@@ -173,6 +173,20 @@ float ULimenSlider::GetStepSize() const
 	return NAN;
 }
 
+void ULimenSlider::SetSmoothInterpSliderToValue(bool bValue)
+{
+	bSmoothInterpSliderToValue = bValue;
+	if (Slider)
+	{
+		Slider->SetSmoothInterpSliderToValue(bSmoothInterpSliderToValue);
+	}
+}
+
+bool ULimenSlider::SmoothInterpSliderToValue() const
+{
+	return bSmoothInterpSliderToValue;
+}
+
 TSharedRef<SWidget> ULimenSlider::RebuildWidget()
 {
 	// return Super::RebuildWidget();

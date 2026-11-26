@@ -29,6 +29,7 @@ public class LimenLevelTransitions : ModuleRules
                 "UMG",
                 "RenderCore",
                 "EnhancedInput",
+                "MoviePlayer",
                 
                 "LimenCore",
                 "LimenWidgets",

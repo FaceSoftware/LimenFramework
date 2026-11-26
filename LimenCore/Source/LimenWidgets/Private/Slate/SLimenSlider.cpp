@@ -6,7 +6,6 @@
 #include "SlateOptMacros.h"
 #include "BlueprintLibraries/LimenCoreStatics.h"
 #include "BlueprintLibraries/LimenMath.h"
-#include "Components/HorizontalBox.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Slate/SMouseDetector.h"
 #include "Widgets/SOverlay.h"
@@ -391,6 +390,16 @@ float SLimenSlider::GetStepSize() const
 	return FMath::Pow(10.0f, -static_cast<float>(DecimalDigits.Get()));
 }
 
+void SLimenSlider::SetSmoothInterpSliderToValue(bool bValue)
+{
+	bSmoothInterpSliderToValue = bValue;
+}
+
+bool SLimenSlider::SmoothInterpSliderToValue() const
+{
+	return bSmoothInterpSliderToValue;
+}
+
 void SLimenSlider::OnHover(const FGeometry& InGeometry, const FPointerEvent& Event)
 {
 	bIsHovering = true;
@@ -655,12 +664,6 @@ void SLimenSlider::SetValueInternal(const ELimenSliderInput InputType, const flo
 		CurrentSanitizedSliderValue = SanitizedValue;
 		CurrentActualSliderValue = Value;
 		
-		if (SliderImage.IsValid())
-		{
-			InterpSliderData.CurrentFillPercent = PreviousValue;
-			RegisterActiveTimer(0.f, FWidgetActiveTimerDelegate::CreateSP(this, &SLimenSlider::TickSmoothInterpSliderValue));
-		}
-		
 		ValueChanged(LastInputType, GetValue());
 		if (bShouldBroadcast)
 		{
@@ -673,6 +676,15 @@ void SLimenSlider::SetValueInternal(const ELimenSliderInput InputType, const flo
 				BroadcastValueSetTimerHandle = RegisterActiveTimer(
 					0.f, FDelegate::CreateSP(this, &SLimenSlider::SafeBroadcastValueSet));
 			}
+		}
+	}
+		
+	if (SliderImage.IsValid())
+	{
+		InterpSliderData.CurrentFillPercent = PreviousValue;
+		if (TickSmoothInterpSliderValue(0.f, 0.f) == EActiveTimerReturnType::Continue)
+		{
+			RegisterActiveTimer(0.f, FWidgetActiveTimerDelegate::CreateSP(this, &SLimenSlider::TickSmoothInterpSliderValue));
 		}
 	}
 	

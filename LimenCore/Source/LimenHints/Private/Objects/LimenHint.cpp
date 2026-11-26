@@ -110,7 +110,7 @@ void ULimenHint::HideHint()
 	HideHintInternal(true);
 }
 
-void ULimenHint::HideHintInternal(const bool bDestroyWidget)
+void ULimenHint::HideHintInternal(const bool bReleaseWidget)
 {
 	if (HintWidgetInstance == nullptr)
 	{
@@ -119,10 +119,9 @@ void ULimenHint::HideHintInternal(const bool bDestroyWidget)
 
 	OnHintDismissed.Broadcast();
 
-	if (bDestroyWidget)
+	if (bReleaseWidget)
 	{
-		HintWidgetInstance->DestroyWidget(true);
-		HintWidgetInstance = nullptr;
+		HintWidgetInstance->RemoveFromParent();
 	}
 	else
 	{
