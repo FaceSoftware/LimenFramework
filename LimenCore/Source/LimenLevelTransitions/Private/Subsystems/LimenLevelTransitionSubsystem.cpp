@@ -5,7 +5,7 @@
 
 #include "Developer/LimenLoadingScreenSettings.h"
 #include "Framework/Application/SlateApplication.h"
-#include "Objects/LimenLoadingScreenBackend.h"
+#include "Objects/LimenLoadingScreenLiaison.h"
 
 
 ULimenLevelTransitionSubsystem::ULimenLevelTransitionSubsystem() : Super()
@@ -22,14 +22,14 @@ bool ULimenLevelTransitionSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 	auto* Settings = GetDefault<ULimenLoadingScreenSettings>();
 	check(Settings)
 	
-	if (Settings->LoadingScreenBackend.IsNull())
+	if (Settings->LoadingScreenLiaison.IsNull())
 	{
 		// Class not set
 		return false;
 	}
-	if (Settings->LoadingScreenBackend.LoadSynchronous() == nullptr)
+	if (Settings->LoadingScreenLiaison.LoadSynchronous() == nullptr)
 	{
-		// Class is invalid, corrupted state, etc. Triggered by hot reload, removing classes, etc.
+		// Class is invalid, corrupted state, etc. Triggered by hot reload, removing/renaming classes, etc.
 		return false;
 	}
 	
@@ -55,18 +55,23 @@ void ULimenLevelTransitionSubsystem::Initialize(FSubsystemCollectionBase& Collec
 	auto* Settings = GetDefault<ULimenLoadingScreenSettings>();
 	check(Settings)
 
-	const UClass* BackendClass = Settings->LoadingScreenBackend.LoadSynchronous();
-	auto* BackendPtr = NewObject<ULimenLoadingScreenBackend>(this, BackendClass, NAME_None, RF_Transient);
+	const UClass* BackendClass = Settings->LoadingScreenLiaison.LoadSynchronous();
+	auto* BackendPtr = NewObject<ULimenLoadingScreenLiaison>(this, BackendClass, NAME_None, RF_Transient);
 	Backend = TStrongObjectPtr(BackendPtr);
 	
-	PSOProgressHandle = Backend->GetPSOProgressDelegate().AddUObject(this, &ThisClass::BackendPSOProgressNotify);
-	
-	Backend->Initialize(&LoadingScreens, &DefaultLoadingScreen);
+	if (Backend.IsValid())
+	{
+		PSOProgressHandle = Backend->GetPSOProgressDelegate().AddUObject(this, &ThisClass::BackendPSOProgressNotify);
+		LoadingCompletedHandle = Backend->GetLoadingCompletedDelegate().AddUObject(this, &ThisClass::BackendLoadingCompletedNotify);
+		
+		Backend->Initialize(&LoadingScreens, &DefaultLoadingScreen);
+	}
 }
 
 void ULimenLevelTransitionSubsystem::Deinitialize()
 {
 	Backend->GetPSOProgressDelegate().Remove(PSOProgressHandle);
+	Backend->GetLoadingCompletedDelegate().Remove(LoadingCompletedHandle);
 	Backend->Deinitialize();
 	Backend.Reset();
 	
@@ -88,7 +93,17 @@ int32 ULimenLevelTransitionSubsystem::GetTotalPSOs() const
 	return Backend->GetTotalPSOs();
 }
 
+const ULimenLoadingScreenParameters* ULimenLevelTransitionSubsystem::GetCurrentLoadingScreenParameters() const
+{
+	return Backend->GetCurrentLoadingScreenParameters();
+}
+
 void ULimenLevelTransitionSubsystem::BackendPSOProgressNotify(int32 Total, int32 Remaining)
 {
 	OnPSOProgressUpdated.Broadcast(Total, Remaining);
+}
+
+void ULimenLevelTransitionSubsystem::BackendLoadingCompletedNotify()
+{
+	OnLoadingCompleted.Broadcast();
 }

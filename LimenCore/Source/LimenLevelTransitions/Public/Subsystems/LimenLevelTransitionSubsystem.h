@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
-#include "Objects/LimenLoadingScreenBackend.h"
+#include "Objects/LimenLoadingScreenLiaison.h"
 #include "LimenLevelTransitionSubsystem.generated.h"
 
 
@@ -17,7 +17,8 @@ class LIMENLEVELTRANSITIONS_API ULimenLevelTransitionSubsystem : public UGameIns
 
 
 public:
-	ULimenLoadingScreenBackend::FPSOProgress OnPSOProgressUpdated;
+	ULimenLoadingScreenLiaison::FPSOProgress OnPSOProgressUpdated;
+	ULimenLoadingScreenLiaison::FLoadingCompleted OnLoadingCompleted;
 
 	ULimenLevelTransitionSubsystem();
 	
@@ -33,15 +34,19 @@ public:
 	int32 GetPSOsLeft() const;
 	UFUNCTION(BlueprintCallable, Category="Limen|Level Transition Subsystem")
 	int32 GetTotalPSOs() const;
+	UFUNCTION(BlueprintCallable, Category="Limen|Level Transition Subsystem")
+	const ULimenLoadingScreenParameters* GetCurrentLoadingScreenParameters() const;
 
 protected:
 	virtual void BackendPSOProgressNotify(int32 Total, int32 Remaining);
+	virtual void BackendLoadingCompletedNotify();
 
 private:
-	TStrongObjectPtr<ULimenLoadingScreenBackend> Backend;
+	TStrongObjectPtr<ULimenLoadingScreenLiaison> Backend;
 	
 	TMap<TSoftObjectPtr<UWorld>, TSoftObjectPtr<ULimenLoadingScreenParameters>> LoadingScreens;
 	TSoftObjectPtr<ULimenLoadingScreenParameters> DefaultLoadingScreen;
 	
 	FDelegateHandle PSOProgressHandle;
+	FDelegateHandle LoadingCompletedHandle;
 };

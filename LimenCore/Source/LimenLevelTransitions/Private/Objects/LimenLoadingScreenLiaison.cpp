@@ -1,7 +1,7 @@
 ﻿// Copyright FaceSoftware. All rights reserved.
 
 
-#include "Objects/LimenLoadingScreenBackend.h"
+#include "Objects/LimenLoadingScreenLiaison.h"
 
 #include "ShaderPipelineCache.h"
 #include "Framework/Application/IInputProcessor.h"
@@ -29,11 +29,11 @@ namespace
 	};
 }
 
-ULimenLyraLikeLoadingScreenBackend::ULimenLyraLikeLoadingScreenBackend() : FTickableGameObject(ETickableTickType::Never)
+ULimenLyraLikeLoadingScreenLiaison::ULimenLyraLikeLoadingScreenLiaison() : FTickableGameObject(ETickableTickType::Never)
 {
 }
 
-void ULimenLyraLikeLoadingScreenBackend::Initialize(
+void ULimenLyraLikeLoadingScreenLiaison::Initialize(
 	TMap<TSoftObjectPtr<UWorld>, TSoftObjectPtr<ULimenLoadingScreenParameters>>* InLoadingScreenData,
 	TSoftObjectPtr<ULimenLoadingScreenParameters>* InDefaultLoadingScreen)
 {
@@ -48,7 +48,7 @@ void ULimenLyraLikeLoadingScreenBackend::Initialize(
 	SetTickableTickType(ETickableTickType::Conditional);
 }
 
-void ULimenLyraLikeLoadingScreenBackend::Deinitialize()
+void ULimenLyraLikeLoadingScreenLiaison::Deinitialize()
 {
 	Super::Deinitialize();
 	
@@ -58,71 +58,83 @@ void ULimenLyraLikeLoadingScreenBackend::Deinitialize()
 	FCoreUObjectDelegates::PostLoadMapWithWorld.RemoveAll(this);
 }
 
-bool ULimenLyraLikeLoadingScreenBackend::IsLoadingScreenActive() const
+bool ULimenLyraLikeLoadingScreenLiaison::IsLoadingScreenActive() const
 {
 	// return Super::IsLoadingScreenActive();
 	return LoadingScreenWidget.IsValid() && LoadingScreenWidget->IsVisible();
 }
 
-int32 ULimenLyraLikeLoadingScreenBackend::GetRemainingPSOs() const
+int32 ULimenLyraLikeLoadingScreenLiaison::GetRemainingPSOs() const
 {
 	// return Super::GetPSOsLeft();
 	return Cache.PSOsLeft;
 }
 
-int32 ULimenLyraLikeLoadingScreenBackend::GetTotalPSOs() const
+int32 ULimenLyraLikeLoadingScreenLiaison::GetTotalPSOs() const
 {
 	// return Super::GetTotalPSOs();
 	return Cache.TotalPSOs;
 }
 
-ULimenLoadingScreenBackend::FPSOProgress& ULimenLyraLikeLoadingScreenBackend::GetPSOProgressDelegate()
+ULimenLoadingScreenLiaison::FPSOProgress& ULimenLyraLikeLoadingScreenLiaison::GetPSOProgressDelegate()
 {
 	// return Super::GetPSOProgressDelegate();
 	return OnPSOProgressUpdated;
 }
 
-bool ULimenLyraLikeLoadingScreenBackend::IsTickableWhenPaused() const
+ULimenLoadingScreenLiaison::FLoadingCompleted& ULimenLyraLikeLoadingScreenLiaison::GetLoadingCompletedDelegate()
+{
+	// return Super::GetLoadingCompletedDelegate();
+	return OnLoadingCompleted;
+}
+
+const ULimenLoadingScreenParameters* ULimenLyraLikeLoadingScreenLiaison::GetCurrentLoadingScreenParameters() const
+{
+	// return Super::GetCurrentLoadingScreenParameters();
+	return CurrentLoadingScreenSettings.Get();
+}
+
+bool ULimenLyraLikeLoadingScreenLiaison::IsTickableWhenPaused() const
 {
 	// return FTickableGameObject::IsTickableWhenPaused();
 	return true;
 }
 
-bool ULimenLyraLikeLoadingScreenBackend::IsTickableInEditor() const
+bool ULimenLyraLikeLoadingScreenLiaison::IsTickableInEditor() const
 {
 	// return FTickableGameObject::IsTickableInEditor();
 	return false;
 }
 
-UWorld* ULimenLyraLikeLoadingScreenBackend::GetTickableGameObjectWorld() const
+UWorld* ULimenLyraLikeLoadingScreenLiaison::GetTickableGameObjectWorld() const
 {
 	// return FTickableGameObject::GetTickableGameObjectWorld();
 	return GetWorld();
 }
 
-void ULimenLyraLikeLoadingScreenBackend::Tick(float DeltaTime)
+void ULimenLyraLikeLoadingScreenLiaison::Tick(float DeltaTime)
 {
 	TickLoadingScreen(DeltaTime);
 }
 
-ETickableTickType ULimenLyraLikeLoadingScreenBackend::GetTickableTickType() const
+ETickableTickType ULimenLyraLikeLoadingScreenLiaison::GetTickableTickType() const
 {
 	// return FTickableGameObject::GetTickableTickType();
 	return ETickableTickType::Conditional;
 }
 
-bool ULimenLyraLikeLoadingScreenBackend::IsTickable() const
+bool ULimenLyraLikeLoadingScreenLiaison::IsTickable() const
 {
 	// return FTickableGameObject::IsTickable();
 	return IsLoadingScreenActive();
 }
 
-TStatId ULimenLyraLikeLoadingScreenBackend::GetStatId() const
+TStatId ULimenLyraLikeLoadingScreenLiaison::GetStatId() const
 {
 	RETURN_QUICK_DECLARE_CYCLE_STAT(ULimenLyraLikeLoadingScreenBackend, STATGROUP_Tickables);
 }
 
-void ULimenLyraLikeLoadingScreenBackend::TickLoadingScreen(float DeltaTime)
+void ULimenLyraLikeLoadingScreenLiaison::TickLoadingScreen(float DeltaTime)
 {
 	if (!CurrentLoadingScreenSettings.IsValid())
 	{
@@ -171,7 +183,7 @@ void ULimenLyraLikeLoadingScreenBackend::TickLoadingScreen(float DeltaTime)
 	}
 }
 
-void ULimenLyraLikeLoadingScreenBackend::HandlePreLoadMap(const FWorldContext& WorldContext, const FString& MapName)
+void ULimenLyraLikeLoadingScreenLiaison::HandlePreLoadMap(const FWorldContext& WorldContext, const FString& MapName)
 {
 	for (const TTuple<TSoftObjectPtr<UWorld>, TSoftObjectPtr<ULimenLoadingScreenParameters>>& MapLoadingScreen : *LoadingScreenData)
 	{
@@ -199,14 +211,14 @@ void ULimenLyraLikeLoadingScreenBackend::HandlePreLoadMap(const FWorldContext& W
 	}
 }
 
-void ULimenLyraLikeLoadingScreenBackend::HandlePostLoadMap(UWorld* World)
+void ULimenLyraLikeLoadingScreenLiaison::HandlePostLoadMap(UWorld* World)
 {
 	Cache.bIsPreLoadingLevel = false;
 	CurrentLoadingScreenSettings.Reset();
 	GEngine->ForceGarbageCollection(true);
 }
 
-void ULimenLyraLikeLoadingScreenBackend::DisplayLoadingScreen()
+void ULimenLyraLikeLoadingScreenLiaison::DisplayLoadingScreen()
 {
 	if (!CurrentLoadingScreenSettings.IsValid()) { return; }
 	
@@ -233,7 +245,7 @@ void ULimenLyraLikeLoadingScreenBackend::DisplayLoadingScreen()
 #endif
 }
 
-void ULimenLyraLikeLoadingScreenBackend::HideLoadingScreen()
+void ULimenLyraLikeLoadingScreenLiaison::HideLoadingScreen()
 {	
 	Cache.bIsLoadingScreenNotifiedToHide = true;
 	if (LoadingScreenWidget.IsValid())
@@ -243,7 +255,7 @@ void ULimenLyraLikeLoadingScreenBackend::HideLoadingScreen()
 	}
 }
 
-bool ULimenLyraLikeLoadingScreenBackend::ShouldShowLoadingScreen() const
+bool ULimenLyraLikeLoadingScreenLiaison::ShouldShowLoadingScreen() const
 {
 	if (Cache.SecondsShown < CurrentLoadingScreenSettings->GetMinimumDisplayTimeSeconds())
 	{
@@ -279,7 +291,7 @@ bool ULimenLyraLikeLoadingScreenBackend::ShouldShowLoadingScreen() const
 	return false;
 }
 
-void ULimenLyraLikeLoadingScreenBackend::BlockInput()
+void ULimenLyraLikeLoadingScreenLiaison::BlockInput()
 {
 	if (!InputPreProcessor.IsValid())
 	{
@@ -290,7 +302,7 @@ void ULimenLyraLikeLoadingScreenBackend::BlockInput()
 	FSlateApplication::Get().RegisterInputPreProcessor(InputPreProcessor, 0);
 }
 
-void ULimenLyraLikeLoadingScreenBackend::UnblockInput()
+void ULimenLyraLikeLoadingScreenLiaison::UnblockInput()
 {
 	if (InputPreProcessor.IsValid())
 	{
@@ -298,7 +310,7 @@ void ULimenLyraLikeLoadingScreenBackend::UnblockInput()
 	}
 }
 
-void ULimenLyraLikeLoadingScreenBackend::ChangePerformanceSettings(bool bEnablingLoadingScreen) const
+void ULimenLyraLikeLoadingScreenLiaison::ChangePerformanceSettings(bool bEnablingLoadingScreen) const
 {
 	const UGameInstance* GameInstance = GetWorld()->GetGameInstance();
 	UGameViewportClient* GameViewportClient = GameInstance->GetGameViewportClient();
@@ -314,11 +326,57 @@ void ULimenLyraLikeLoadingScreenBackend::ChangePerformanceSettings(bool bEnablin
 	}
 }
 
-ULimenMoviePlayerLoadingScreenBackend::ULimenMoviePlayerLoadingScreenBackend()
+ULimenMoviePlayerLoadingScreenLiaison::FSkipInputProcessor::FSkipInputProcessor(TSet<FKey> InKeysToDismiss, TFunction<void()> InOnSkipRequested)
+	: KeysToDismiss(MoveTemp(InKeysToDismiss)), OnSkipRequested(MoveTemp(InOnSkipRequested))
 {
 }
 
-void ULimenMoviePlayerLoadingScreenBackend::Initialize(
+
+void ULimenMoviePlayerLoadingScreenLiaison::FSkipInputProcessor::Tick(const float DeltaTime, FSlateApplication& SlateApp,
+	TSharedRef<ICursor> Cursor)
+{
+}
+
+bool ULimenMoviePlayerLoadingScreenLiaison::FSkipInputProcessor::HandleKeyDownEvent(FSlateApplication& SlateApp,
+	const FKeyEvent& InKeyEvent)
+{	
+	if (!InKeyEvent.IsRepeat())
+	{
+		const FKey Key = InKeyEvent.GetKey(); 
+		return ProcessKey(Key);
+	}
+	
+	return IInputProcessor::HandleKeyDownEvent(SlateApp, InKeyEvent);
+}
+
+bool ULimenMoviePlayerLoadingScreenLiaison::FSkipInputProcessor::HandleMouseButtonDownEvent(FSlateApplication& SlateApp,
+	const FPointerEvent& MouseEvent)
+{
+	if (!MouseEvent.IsRepeat())
+	{
+		const FKey Key = MouseEvent.GetEffectingButton(); 
+		return ProcessKey(Key);
+	}
+	
+	return IInputProcessor::HandleMouseButtonDownEvent(SlateApp, MouseEvent);
+}
+
+bool ULimenMoviePlayerLoadingScreenLiaison::FSkipInputProcessor::ProcessKey(const FKey& InKey)
+{
+	if ((KeysToDismiss.IsEmpty() || KeysToDismiss.Contains(InKey)) && OnSkipRequested)
+	{
+		OnSkipRequested();
+		return true;
+	}
+	
+	return false;
+}
+
+ULimenMoviePlayerLoadingScreenLiaison::ULimenMoviePlayerLoadingScreenLiaison()
+{
+}
+
+void ULimenMoviePlayerLoadingScreenLiaison::Initialize(
 	TMap<TSoftObjectPtr<UWorld>, TSoftObjectPtr<ULimenLoadingScreenParameters>>* InLoadingScreenData,
 	TSoftObjectPtr<ULimenLoadingScreenParameters>* InDefaultLoadingScreen)
 {
@@ -346,56 +404,98 @@ void ULimenMoviePlayerLoadingScreenBackend::Initialize(
 	}
 }
 
-void ULimenMoviePlayerLoadingScreenBackend::Deinitialize()
+void ULimenMoviePlayerLoadingScreenLiaison::Deinitialize()
 {
 	// Super::Deinitialize();
 	
 	if (IsMoviePlayerEnabled())
 	{
+		if (FSlateApplication::IsInitialized())
+		{
+			FSlateApplication::Get().OnPreTick().Remove(Cache.SlatePreTickHandle);
+			FSlateApplication::Get().UnregisterInputPreProcessor(Cache.SkipInputProcessor);
+		}
+		
+		Cache.SkipInputProcessor.Reset();
+		
 		GetMoviePlayer()->OnMoviePlaybackStarted().Remove(Cache.MoviePlaybackStartedHandle);
 		GetMoviePlayer()->OnMoviePlaybackFinished().Remove(Cache.MoviePlaybackFinishedHandle);
 		
 		FCoreUObjectDelegates::PreLoadMapWithContext.Remove(Cache.PreLoadMapWithContextHandle);
-		FCoreUObjectDelegates::PostLoadMapWithWorld.Remove(Cache.PostLoadMapWithWorldHandle);
-		
-		if (FSlateApplication::IsInitialized())
-		{
-			FSlateApplication::Get().OnPreTick().Remove(Cache.SlatePreTickHandle);
-		}
 	}
 }
 
-bool ULimenMoviePlayerLoadingScreenBackend::IsLoadingScreenActive() const
+bool ULimenMoviePlayerLoadingScreenLiaison::IsLoadingScreenActive() const
 {
 	return Cache.bIsActive;
 }
 
-int32 ULimenMoviePlayerLoadingScreenBackend::GetRemainingPSOs() const
+int32 ULimenMoviePlayerLoadingScreenLiaison::GetRemainingPSOs() const
 {
 	return static_cast<int32>(IsMoviePlayerEnabled() ? Cache.RemainingPSOs : 0u);
 }
 
-int32 ULimenMoviePlayerLoadingScreenBackend::GetTotalPSOs() const
+int32 ULimenMoviePlayerLoadingScreenLiaison::GetTotalPSOs() const
 {
 	return static_cast<int32>(IsMoviePlayerEnabled() ? Cache.TotalPSOs : 0u);
 }
 
-ULimenLoadingScreenBackend::FPSOProgress& ULimenMoviePlayerLoadingScreenBackend::GetPSOProgressDelegate()
+ULimenLoadingScreenLiaison::FPSOProgress& ULimenMoviePlayerLoadingScreenLiaison::GetPSOProgressDelegate()
 {
 	// return Super::GetPSOProgressDelegate();
 	return OnPSOProgressUpdated;
 }
 
-void ULimenMoviePlayerLoadingScreenBackend::HandleMoviePlaybackStarted()
+ULimenLoadingScreenLiaison::FLoadingCompleted& ULimenMoviePlayerLoadingScreenLiaison::GetLoadingCompletedDelegate()
+{
+	// return Super::GetLoadingCompletedDelegate();
+	return OnLoadingCompleted;
+}
+
+const ULimenLoadingScreenParameters* ULimenMoviePlayerLoadingScreenLiaison::GetCurrentLoadingScreenParameters() const
+{
+	// return Super::GetCurrentLoadingScreenParameters();
+	return CurrentLoadingScreenSettings.Get();
+}
+
+void ULimenMoviePlayerLoadingScreenLiaison::HandleMoviePlaybackStarted()
 {
 	Cache.bIsActive = true;
 	Cache.bSignaledPSOsDone = false;
+	Cache.bLoadingScreenHiding = false;
+	Cache.StartTime = FPlatformTime::Seconds();
+	++Cache.TransitionId;
+	
+	if (CurrentLoadingScreenSettings.IsValid() && CurrentLoadingScreenSettings->CanEverBeDismissed())
+	{
+		const TSet<FKey>& KeysToSkip = CurrentLoadingScreenSettings->GetKeysToDismiss();
+		
+		TWeakObjectPtr WeakThis(this);
+		Cache.SkipInputProcessor = MakeShared<FSkipInputProcessor>(KeysToSkip, [WeakThis]
+		{
+			if (WeakThis.IsValid())
+			{
+				WeakThis->HandleSkipRequested();
+			}
+		});
+		if (FSlateApplication::IsInitialized())
+		{
+			FSlateApplication::Get().RegisterInputPreProcessor(Cache.SkipInputProcessor, 0);
+		}
+	}
 }
 
-void ULimenMoviePlayerLoadingScreenBackend::HandleMoviePlaybackFinished()
+void ULimenMoviePlayerLoadingScreenLiaison::HandleMoviePlaybackFinished()
 {
+	if (FSlateApplication::IsInitialized() && Cache.SkipInputProcessor.IsValid())
+	{
+		FSlateApplication::Get().UnregisterInputPreProcessor(Cache.SkipInputProcessor);
+	}
+	
 	Cache.bIsActive = false;
 	Cache.bSignaledPSOsDone = false;
+	Cache.bLoadingScreenHiding = false;
+	Cache.SkipInputProcessor.Reset();
 
 #if !WITH_EDITOR
 	if (!FShaderPipelineCache::IsBatchingPaused())
@@ -408,11 +508,12 @@ void ULimenMoviePlayerLoadingScreenBackend::HandleMoviePlaybackFinished()
 	CurrentLoadingScreenSettings.Reset();
 }
 
-void ULimenMoviePlayerLoadingScreenBackend::HandlePreLoadMap(const FWorldContext& WorldContext, const FString& MapName)
+void ULimenMoviePlayerLoadingScreenLiaison::HandlePreLoadMap(const FWorldContext& WorldContext, const FString& MapName)
 {
 	CurrentLoadingScreenSettings.Reset();
-	
-	for (const TTuple<TSoftObjectPtr<UWorld>, TSoftObjectPtr<ULimenLoadingScreenParameters>>& MapLoadingScreen : *LoadingScreenData)
+	LoadingScreenWidget.Reset();
+
+	for (const auto& MapLoadingScreen : *LoadingScreenData)
 	{
 		if (MapName.Contains(MapLoadingScreen.Key.GetLongPackageName()) &&
 			MapName.Contains(MapLoadingScreen.Key.GetAssetName()))
@@ -421,24 +522,21 @@ void ULimenMoviePlayerLoadingScreenBackend::HandlePreLoadMap(const FWorldContext
 			break;
 		}
 	}
-	
+
 	if (!CurrentLoadingScreenSettings.IsValid())
 	{
 		CurrentLoadingScreenSettings = TStrongObjectPtr(DefaultLoadingScreen->LoadSynchronous());
 	}
-	if (!CurrentLoadingScreenSettings.IsValid()) { return; }
-	
-	const TSubclassOf<ULimenLoadingScreenWidget> WidgetClass = CurrentLoadingScreenSettings->GetLoadingScreenWidgetClass();
-	if (!WidgetClass)
+	if (!ensureAlwaysMsgf(CurrentLoadingScreenSettings.IsValid(), TEXT("Loading screen settings were not valid")))
 	{
-		CurrentLoadingScreenSettings.Reset();
 		return;
 	}
 	
-	check(!LoadingScreenWidget.IsValid())
-	
-	UUserWidget* Instance = UUserWidget::CreateWidgetInstance(*WorldContext.OwningGameInstance, WidgetClass, NAME_None);
-	LoadingScreenWidget = TStrongObjectPtr(CastChecked<ULimenLoadingScreenWidget>(Instance));
+	if (const TSubclassOf<ULimenLoadingScreenWidget> WidgetClass = CurrentLoadingScreenSettings->GetLoadingScreenWidgetClass())
+	{
+		UUserWidget* Instance = UUserWidget::CreateWidgetInstance(*WorldContext.OwningGameInstance, WidgetClass, NAME_None);
+		LoadingScreenWidget = TStrongObjectPtr(CastChecked<ULimenLoadingScreenWidget>(Instance));
+	}
 	
 #if !WITH_EDITOR
 	if (!FShaderPipelineCache::IsBatchingPaused())
@@ -452,8 +550,8 @@ void ULimenMoviePlayerLoadingScreenBackend::HandlePreLoadMap(const FWorldContext
 #endif
 
 	FLoadingScreenAttributes Attributes;
-	Attributes.WidgetLoadingScreen = LoadingScreenWidget->TakeWidget();
-	Attributes.MinimumLoadingScreenDisplayTime = FMath::Max(0.0f, CurrentLoadingScreenSettings->GetMinimumDisplayTimeSeconds());
+	Attributes.WidgetLoadingScreen = LoadingScreenWidget.IsValid() ? LoadingScreenWidget->TakeWidget() : TSharedPtr<SWidget>();
+	Attributes.MinimumLoadingScreenDisplayTime = 0.f;
 	Attributes.bAutoCompleteWhenLoadingCompletes = false;
 	Attributes.bWaitForManualStop = true;
 	Attributes.bAllowEngineTick = false;
@@ -463,14 +561,14 @@ void ULimenMoviePlayerLoadingScreenBackend::HandlePreLoadMap(const FWorldContext
 	GetMoviePlayer()->SetupLoadingScreen(Attributes);
 }
 
-void ULimenMoviePlayerLoadingScreenBackend::SlatePreTick(float DeltaTime)
+void ULimenMoviePlayerLoadingScreenLiaison::SlatePreTick(float DeltaTime)
 {
 	TickLoadingScreen(DeltaTime);
 }
 
-void ULimenMoviePlayerLoadingScreenBackend::TickLoadingScreen(float DeltaTime)
+void ULimenMoviePlayerLoadingScreenLiaison::TickLoadingScreen(float DeltaTime)
 {
-	if (!Cache.bIsActive || Cache.bSignaledPSOsDone || !IsInGameThread())
+	if (!Cache.bIsActive || Cache.bLoadingScreenHiding || !IsInGameThread())
 	{
 		return;
 	}
@@ -483,43 +581,115 @@ void ULimenMoviePlayerLoadingScreenBackend::TickLoadingScreen(float DeltaTime)
 		return;
 	}
 
+	// Phase 1: Drain bundled PSOs (only runs until Remaining == 0)
+	if (!Cache.bSignaledPSOsDone)
+	{
 #if !WITH_EDITOR
-	if (FShaderPipelineCache::IsBatchingPaused())
-	{
-		FShaderPipelineCache::ResumeBatching();
-	}
-
-	// bAllowEngineTick == false skips GEngine->Tick(), so drive FTickableObjectRenderThread manually
-	ENQUEUE_RENDER_COMMAND(TickPSOCacheDuringMoviePlayer)(
-		[](FRHICommandListImmediate& RHICmdList)
+		if (FShaderPipelineCache::IsBatchingPaused())
 		{
-			TickRenderingTickables(RHICmdList);
-		});
-
-	const uint32 PreviousRemaining = Cache.RemainingPSOs;
-	const uint32 CurrentRemaining = FShaderPipelineCache::NumPrecompilesRemaining();
-	
-	if (PreviousRemaining != CurrentRemaining)
-	{
-		Cache.RemainingPSOs = CurrentRemaining;
-		if (CurrentRemaining > static_cast<uint32>(Cache.TotalPSOs))
-		{
-			Cache.TotalPSOs = CurrentRemaining;
+			FShaderPipelineCache::ResumeBatching();
 		}
-		
-		Cache.RemainingPSOs = CurrentRemaining;
-		OnPSOProgressUpdated.Broadcast(Cache.TotalPSOs, CurrentRemaining);
+
+		// bAllowEngineTick == false skips GEngine->Tick(), so drive FTickableObjectRenderThread manually
+		ENQUEUE_RENDER_COMMAND(TickPSOCacheDuringMoviePlayer)(
+			[](FRHICommandListImmediate& RHICmdList)
+			{
+				TickRenderingTickables(RHICmdList);
+			});
+
+		const uint32 PreviousRemaining = Cache.RemainingPSOs;
+		const uint32 CurrentRemaining = FShaderPipelineCache::NumPrecompilesRemaining();
+		if (PreviousRemaining != CurrentRemaining)
+		{
+			Cache.RemainingPSOs = CurrentRemaining;
+			if (CurrentRemaining > Cache.TotalPSOs)
+			{
+				Cache.TotalPSOs = CurrentRemaining;
+			}
+			OnPSOProgressUpdated.Broadcast(Cache.TotalPSOs, CurrentRemaining);
+		}
+
+		if (CurrentRemaining > 0)
+		{
+			return;
+		}
+#endif
+
+		Cache.bSignaledPSOsDone = true;
+		OnLoadingCompleted.Broadcast();
 	}
-	if (CurrentRemaining > 0)
+
+	// Phase 2: Wait for MinimumDisplayTime (Timed / Dismissable) or hold indefinitely (Persistent)
+	if (!CurrentLoadingScreenSettings.IsValid())
+	{
+		BeginHideAndComplete();
+		return;
+	}
+
+	if (CurrentLoadingScreenSettings->GetLoadingScreenBehaviour() == ELimenLoadingScreenBehaviour::Persistent)
 	{
 		return;
 	}
-#endif
 
-	Cache.bSignaledPSOsDone = true;
+	const float MinDisplayTime = FMath::Max(0.0f, CurrentLoadingScreenSettings->GetMinimumDisplayTimeSeconds());
+	const float HideAnimDuration = LoadingScreenWidget.IsValid()
+		? FMath::Max(0.0f, LoadingScreenWidget->GetHideAnimationDuration())
+		: 0.0f;
 
-	// Use ForceCompletion(), NOT StopMovie():
-	// StopMovie() zeroes LastPlayTime and cuts off MinimumLoadingScreenDisplayTime.
-	// ForceCompletion() sets bUserCalledFinish = true while preserving LastPlayTime.
-	MoviePlayer->ForceCompletion();
+	// Start hiding early enough that the hide animation finishes right as MinDisplayTime elapses
+	const double TargetHideStartTime = FMath::Max(0.0, static_cast<double>(MinDisplayTime - HideAnimDuration));
+	const double Elapsed = FPlatformTime::Seconds() - Cache.StartTime;
+	if (Elapsed >= TargetHideStartTime)
+	{
+		BeginHideAndComplete();
+	}
+}
+
+void ULimenMoviePlayerLoadingScreenLiaison::HandleSkipRequested()
+{
+	if (!Cache.bIsActive || !Cache.bSignaledPSOsDone || Cache.bLoadingScreenHiding || !IsInGameThread())
+	{
+		return;
+	}
+
+	BeginHideAndComplete();
+}
+
+void ULimenMoviePlayerLoadingScreenLiaison::BeginHideAndComplete()
+{
+	if (Cache.bLoadingScreenHiding) { return; }
+	
+	Cache.bLoadingScreenHiding = true;
+
+	auto CompleteMoviePlayer = []
+	{
+		if (IsMoviePlayerEnabled())
+		{
+			IGameMoviePlayer* MoviePlayer = GetMoviePlayer();
+			MoviePlayer->StopMovie();
+			MoviePlayer->ForceCompletion();
+		}
+	};
+
+	if (LoadingScreenWidget.IsValid())
+	{
+		const uint32 ActiveTransitionId = Cache.TransitionId;
+		TWeakObjectPtr WeakThis(this);
+
+		LoadingScreenWidget->HideWidget(FLimenWidgetHidden::CreateLambda(
+			[WeakThis, ActiveTransitionId, CompleteMoviePlayer]
+			{
+				if (!WeakThis.IsValid() || !WeakThis->Cache.bIsActive || WeakThis->Cache.TransitionId != ActiveTransitionId)
+				{
+					return;
+				}
+
+				CompleteMoviePlayer();
+			}
+		), true);
+	}
+	else
+	{
+		CompleteMoviePlayer();
+	}
 }

@@ -7,7 +7,7 @@
 #include "Subsystems/LimenGlobalRandomStreamSubsystem.h"
 #include "LimenLoadingScreenSettings.generated.h"
 
-class ULimenLoadingScreenBackend;
+class ULimenLoadingScreenLiaison;
 class ULimenLoadingScreenParameters;
 /**
  * 
@@ -19,14 +19,11 @@ class LIMENLEVELTRANSITIONS_API ULimenLoadingScreenSettings : public UDeveloperS
 
 public:	
 	UPROPERTY(EditAnywhere, Config)
-	TSoftClassPtr<ULimenLoadingScreenBackend> LoadingScreenBackend = ULimenMoviePlayerLoadingScreenBackend::StaticClass();
+	TSoftClassPtr<ULimenLoadingScreenLiaison> LoadingScreenLiaison = ULimenMoviePlayerLoadingScreenLiaison::StaticClass();
 	UPROPERTY(EditAnywhere, Config)
 	TMap<TSoftObjectPtr<UWorld>, TSoftObjectPtr<ULimenLoadingScreenParameters>> LoadingScreens;
 	UPROPERTY(EditAnywhere, Config)
 	TSoftObjectPtr<ULimenLoadingScreenParameters> DefaultLoadingScreen;
-
-	UPROPERTY(EditAnywhere, Config)
-	TArray<FText> Hints;
 
 #if WITH_EDITORONLY_DATA
 	
@@ -42,31 +39,6 @@ public:
 #if WITH_EDITOR
 		bDisplayLoadingScreenInEditor = true;
 #endif
-	}
-	
-	UFUNCTION(BlueprintCallable, Category="Limen|Level Transitions|Hints", meta=(ExpandBoolAsExecs="ReturnValue"))
-	static UPARAM(DisplayName="Success") bool GetRandomHint(FText& OutHint)
-	{
-		const auto* HintsSettings = GetDefault<ULimenLoadingScreenSettings>();
-		if (HintsSettings->Hints.IsEmpty())
-		{
-			return false;
-		}
-		
-		if (!OutHint.IsEmpty())
-		{
-			OutHint = FText::FromString(TEXT(""));
-		}
-		
-		auto* RandomInstanceSubsystem = ULimenGlobalRandomStreamSubsystem::Get();
-		if (RandomInstanceSubsystem == nullptr)
-		{
-			return false;
-		}
-		const uint32 Max = HintsSettings->Hints.Num() - 1;
-		const uint32 RandomIndex = RandomInstanceSubsystem->RandomIntRange(Max, 0);
-		OutHint = HintsSettings->Hints[RandomIndex];
-		return true;
 	}
 
 #if WITH_EDITOR

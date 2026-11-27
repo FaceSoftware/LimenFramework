@@ -16,7 +16,7 @@ class LIMENLEVELTRANSITIONS_API ULimenLoadingScreenWidget : public ULimenWidget
 {
 	GENERATED_BODY()
 
-public:
+public:	
 	explicit ULimenLoadingScreenWidget(const FObjectInitializer& ObjectInitializer);
 	
 	virtual bool IsShowing() const override;
@@ -27,6 +27,7 @@ protected:
 	virtual void NativeDestruct() override;
 	
 	virtual void PSOBatchingUpdated(const int32 Total, const int32 Left);
+	virtual void LoadingCompleted();
 	
 private:
 	/**

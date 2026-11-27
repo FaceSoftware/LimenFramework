@@ -33,6 +33,7 @@ void ULimenLoadingScreenWidget::NativeConstruct()
 		if (auto* LevelTransition = GetGameInstance()->GetSubsystem<ULimenLevelTransitionSubsystem>())
 		{
 			LevelTransition->OnPSOProgressUpdated.AddUObject(this, &ThisClass::PSOBatchingUpdated);
+			LevelTransition->OnLoadingCompleted.AddUObject(this, &ThisClass::LoadingCompleted);
 		}
 	}
 }
@@ -51,6 +52,10 @@ void ULimenLoadingScreenWidget::NativeDestruct()
 }
 
 void ULimenLoadingScreenWidget::PSOBatchingUpdated(const int32 Total, const int32 Left)
+{
+}
+
+void ULimenLoadingScreenWidget::LoadingCompleted()
 {
 }
 

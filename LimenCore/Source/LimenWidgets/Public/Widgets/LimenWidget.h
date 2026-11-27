@@ -51,14 +51,18 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Limen|Widgets")
 	bool ShowWidget(bool bSkipAnimation = false);
 	UFUNCTION(BlueprintCallable, Category="Limen|Widgets")
+	float GetShowAnimationDuration() const;
+	UFUNCTION(BlueprintCallable, Category="Limen|Widgets")
 	bool ForceShowWidget(bool bSkipAnimation = false);
 	UFUNCTION(BlueprintCallable, Category="Limen|Widgets")
-	bool HideWidget(bool bSkipAnimation = false);
+	bool HideWidget(bool bSkipAnimation = false, bool bForce = false);
+	UFUNCTION(BlueprintCallable, Category="Limen|Widgets")
+	float GetHideAnimationDuration() const;
 	UFUNCTION(BlueprintCallable, Category="Limen|Widgets")
 	bool ForceHideWidget(bool bSkipAnimation = false);
 	UFUNCTION(BlueprintCallable, Category="Limen|Widgets")
 	void HideWidgetWithCallback(FLimenBlueprintWidgetHidden OnWidgetHidden);
-	void HideWidget(const FLimenWidgetHidden& OnWidgetHidden);
+	void HideWidget(const FLimenWidgetHidden& OnWidgetHidden, bool bForce = false);
 	virtual void RemoveFromParent() override;
 	virtual void InstantlyRemoveFromParent();
 	

@@ -3,20 +3,22 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Framework/Application/IInputProcessor.h"
 #include "UObject/Object.h"
-#include "LimenLoadingScreenBackend.generated.h"
+#include "LimenLoadingScreenLiaison.generated.h"
 
 
 class ULimenLoadingScreenWidget;
 class ULimenLoadingScreenParameters;
 
 UCLASS(Abstract)
-class LIMENLEVELTRANSITIONS_API ULimenLoadingScreenBackend : public UObject
+class LIMENLEVELTRANSITIONS_API ULimenLoadingScreenLiaison : public UObject
 {
 	GENERATED_BODY()
 	
 public:
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FPSOProgress, int32 /* Total */, int32 /* Remaining */);
+	DECLARE_MULTICAST_DELEGATE(FLoadingCompleted);
 	
 	virtual void Initialize(TMap<TSoftObjectPtr<UWorld>, TSoftObjectPtr<ULimenLoadingScreenParameters>>* InLoadingScreenData, TSoftObjectPtr<ULimenLoadingScreenParameters>* InDefaultLoadingScreen) PURE_VIRTUAL()
 	virtual void Deinitialize() PURE_VIRTUAL()
@@ -25,15 +27,17 @@ public:
 	virtual int32 GetRemainingPSOs() const PURE_VIRTUAL(ULimenLoadingScreenBackend::GetRemainingPSOs, return 0; )
 	virtual int32 GetTotalPSOs() const PURE_VIRTUAL(ULimenLoadingScreenBackend::GetTotalPSOs, return 0; )
 	virtual FPSOProgress& GetPSOProgressDelegate() PURE_VIRTUAL(ULimenLoadingScreenBackend::GetPSOProgressDelegate, static FPSOProgress Temp; return Temp; )
+	virtual FLoadingCompleted& GetLoadingCompletedDelegate() PURE_VIRTUAL(ULimenLoadingScreenBackend::GetLoadingCompletedDelegate, static FLoadingCompleted Temp; return Temp; )
+	virtual const ULimenLoadingScreenParameters* GetCurrentLoadingScreenParameters() const PURE_VIRTUAL(ULimenLoadingScreenBackend::GetCurrentLoadingScreenParameters, return nullptr; )
 };
 
 UCLASS()
-class ULimenLyraLikeLoadingScreenBackend : public ULimenLoadingScreenBackend, public FTickableGameObject
+class ULimenLyraLikeLoadingScreenLiaison : public ULimenLoadingScreenLiaison, public FTickableGameObject
 {
 	GENERATED_BODY()
 
 public:
-	ULimenLyraLikeLoadingScreenBackend();
+	ULimenLyraLikeLoadingScreenLiaison();
 	
 	virtual void Initialize(TMap<TSoftObjectPtr<UWorld>, TSoftObjectPtr<ULimenLoadingScreenParameters>>* InLoadingScreenData, TSoftObjectPtr<ULimenLoadingScreenParameters>* InDefaultLoadingScreen) override;
 	virtual void Deinitialize() override;
@@ -41,6 +45,8 @@ public:
 	virtual int32 GetRemainingPSOs() const override;
 	virtual int32 GetTotalPSOs() const override;
 	virtual FPSOProgress& GetPSOProgressDelegate() override;
+	virtual FLoadingCompleted& GetLoadingCompletedDelegate() override;
+	virtual const ULimenLoadingScreenParameters* GetCurrentLoadingScreenParameters() const override;
 	
 	virtual bool IsTickableWhenPaused() const override;
 	virtual bool IsTickableInEditor() const override;
@@ -60,6 +66,7 @@ private:
 	TWeakObjectPtr<ULimenLoadingScreenWidget> LoadingScreenWidget;
 	
 	FPSOProgress OnPSOProgressUpdated;
+	FLoadingCompleted OnLoadingCompleted;
 	
 	TSharedPtr<IInputProcessor> InputPreProcessor;
 	
@@ -93,12 +100,29 @@ private:
 };
 
 UCLASS()
-class ULimenMoviePlayerLoadingScreenBackend : public ULimenLoadingScreenBackend
+class ULimenMoviePlayerLoadingScreenLiaison : public ULimenLoadingScreenLiaison
 {
 	GENERATED_BODY()
+	
+	class FSkipInputProcessor final : public IInputProcessor
+	{
+	public:
+		explicit FSkipInputProcessor(TSet<FKey> InKeysToDismiss, TFunction<void()> InOnSkipRequested);
+
+		virtual void Tick(const float DeltaTime, FSlateApplication& SlateApp, TSharedRef<ICursor> Cursor) override;
+		virtual bool HandleKeyDownEvent(FSlateApplication& SlateApp, const FKeyEvent& InKeyEvent) override;
+		virtual bool HandleMouseButtonDownEvent(FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override;
+		virtual const TCHAR* GetDebugName() const override { return TEXT("ULimenMoviePlayerLoadingScreenLiaison::FSkipInputProcessor"); }
+
+	private:
+		TSet<FKey> KeysToDismiss;
+		TFunction<void()> OnSkipRequested;
+		
+		bool ProcessKey(const FKey& InKey);
+	};
 
 public:
-	ULimenMoviePlayerLoadingScreenBackend();
+	ULimenMoviePlayerLoadingScreenLiaison();
 	
 	virtual void Initialize(TMap<TSoftObjectPtr<UWorld>, TSoftObjectPtr<ULimenLoadingScreenParameters>>* InLoadingScreenData, TSoftObjectPtr<ULimenLoadingScreenParameters>* InDefaultLoadingScreen) override;
 	virtual void Deinitialize() override;
@@ -106,6 +130,8 @@ public:
 	virtual int32 GetRemainingPSOs() const override;
 	virtual int32 GetTotalPSOs() const override;
 	virtual FPSOProgress& GetPSOProgressDelegate() override;
+	virtual FLoadingCompleted& GetLoadingCompletedDelegate() override;
+	virtual const ULimenLoadingScreenParameters* GetCurrentLoadingScreenParameters() const override;
 	
 private:
 	TMap<TSoftObjectPtr<UWorld>, TSoftObjectPtr<ULimenLoadingScreenParameters>>* LoadingScreenData;
@@ -115,6 +141,7 @@ private:
 	TStrongObjectPtr<ULimenLoadingScreenWidget> LoadingScreenWidget;
 	
 	FPSOProgress OnPSOProgressUpdated;
+	FLoadingCompleted OnLoadingCompleted;
 	
 	mutable struct FCache
 	{
@@ -126,11 +153,17 @@ private:
 		
 		FDelegateHandle SlatePreTickHandle;
 		
-		uint32 TotalPSOs;
-		uint32 RemainingPSOs;
+		uint32 TotalPSOs = 0;
+		uint32 RemainingPSOs = 0;
+		uint32 TransitionId = 0;
 		
-		uint8 bIsActive : 1;
-		uint8 bSignaledPSOsDone : 1;
+		double StartTime = 0.0;
+		
+		uint8 bIsActive : 1 = false;
+		uint8 bSignaledPSOsDone : 1 = false;
+		uint8 bLoadingScreenHiding : 1 = false;
+		
+		TSharedPtr<FSkipInputProcessor> SkipInputProcessor;
 	}
 	Cache;
 	
@@ -142,4 +175,7 @@ private:
 	void SlatePreTick(float DeltaTime);
 	
 	void TickLoadingScreen(float DeltaTime);
+	
+	void HandleSkipRequested();
+	void BeginHideAndComplete();
 };

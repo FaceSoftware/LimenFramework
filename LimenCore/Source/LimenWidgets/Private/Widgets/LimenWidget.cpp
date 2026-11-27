@@ -4,6 +4,7 @@
 #include "Widgets/LimenWidget.h"
 
 #include "Animation/UMGSequencePlayer.h"
+#include "Animation/WidgetAnimation.h"
 #include "Blueprint/WidgetTree.h"
 #include "LogMacros/LimenLogMacros.h"
 
@@ -66,31 +67,44 @@ bool ULimenWidget::ShowWidget(const bool bSkipAnimation)
 	return true;
 }
 
+float ULimenWidget::GetShowAnimationDuration() const
+{
+	return ShowAnimation ? ShowAnimation->GetEndTime() : 0.f;
+}
+
 bool ULimenWidget::ForceShowWidget(bool bSkipAnimation)
 {
 	StopHideAnimationWithFlush();
 	return ShowWidget(bSkipAnimation);
 }
 
-bool ULimenWidget::HideWidget(const bool bSkipAnimation)
+bool ULimenWidget::HideWidget(const bool bSkipAnimation, const bool bForce)
 {
-	if (bIsAnimating || IsHiding()) { return false; }
-	
-	WidgetHidden();
-	OnLimenVisibilityChanged.Broadcast(false);
-	
-	if (!bSkipAnimation && HideAnimation)
+	if (bForce || (!bIsAnimating && !IsHiding()))
 	{
-		bIsAnimating = true;
-		HideAnimationHandle = PlayAnimation(HideAnimation.Get(), 0.f, 1, EUMGSequencePlayMode::Forward, 1.f, false);
-		HideAnimationHandle.GetAnimationState()->GetOnWidgetAnimationFinished().AddUObject(this, &ThisClass::HideAnimationFinished);
+		WidgetHidden();
+		OnLimenVisibilityChanged.Broadcast(false);
+		
+		if (!bSkipAnimation && HideAnimation)
+		{
+			bIsAnimating = true;
+			HideAnimationHandle = PlayAnimation(HideAnimation.Get(), 0.f, 1, EUMGSequencePlayMode::Forward, 1.f, false);
+			HideAnimationHandle.GetAnimationState()->GetOnWidgetAnimationFinished().AddUObject(this, &ThisClass::HideAnimationFinished);
+		}
+		else
+		{
+			HideAnimationFinished();
+		}
+		
+		return true;
 	}
-	else
-	{
-		HideAnimationFinished();
-	}
+	
+	return false;
+}
 
-	return true;
+float ULimenWidget::GetHideAnimationDuration() const
+{
+	return HideAnimation ? HideAnimation->GetEndTime() : 0.f;
 }
 
 bool ULimenWidget::ForceHideWidget(bool bSkipAnimation)
@@ -115,9 +129,9 @@ void ULimenWidget::HideWidgetWithCallback(FLimenBlueprintWidgetHidden OnWidgetHi
 	CurrentBlueprintDelegate = OnWidgetHidden;
 }
 
-void ULimenWidget::HideWidget(const FLimenWidgetHidden& OnWidgetHidden)
+void ULimenWidget::HideWidget(const FLimenWidgetHidden& OnWidgetHidden, const bool bForce)
 {
-	if (!IsShowing() || !HideAnimation)
+	if (!bForce && !IsShowing() || !HideAnimation)
 	{
 		if (OnWidgetHidden.IsBound())
 		{
@@ -127,7 +141,7 @@ void ULimenWidget::HideWidget(const FLimenWidgetHidden& OnWidgetHidden)
 		return;
 	}
 
-	HideWidget();
+	HideWidget(false, bForce);
 	CurrentDelegate = OnWidgetHidden;
 }
 
