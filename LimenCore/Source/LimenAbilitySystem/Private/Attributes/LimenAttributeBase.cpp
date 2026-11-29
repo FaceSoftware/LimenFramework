@@ -151,9 +151,7 @@ void ULimenAttributeBase::Initialize(AActor* InOwner)
 	check(InOwner != nullptr);
 	Owner = InOwner;
 	OwnerAbilityComponent = Owner->GetComponentByClass<ULimenAbilityComponent>();
-	SetCurrentValueAs(InitialValue);
-	SetTickableTickType(ETickableTickType::Conditional);
-	bIsInitialized = true;
+	Initialize();
 }
 
 void ULimenAttributeBase::Deinitialize(AActor* InOwner)
@@ -163,6 +161,7 @@ void ULimenAttributeBase::Deinitialize(AActor* InOwner)
 void ULimenAttributeBase::Initialize()
 {
 	SetCurrentValueAs(InitialValue);
+	SetTickableTickType(ETickableTickType::Conditional);
 	bIsInitialized = true;
 }
 
@@ -182,13 +181,15 @@ void ULimenAttributeBase::Tick(float DeltaTime)
 #endif
 
 	check(HasAuthority())
-	check(RechargeRate != 0.f)
 	
-	if (!GetWorld()->GetTimerManager().IsTimerActive(RechargeDelayTimer))
+	if (RechargeRate > UE_SMALL_NUMBER)
 	{
-		bIsBeingUpdatedByRecharge = true;
-		Recharge(DeltaTime);
-		bIsBeingUpdatedByRecharge = false;
+		if (!GetWorld()->GetTimerManager().IsTimerActive(RechargeDelayTimer))
+		{
+			bIsBeingUpdatedByRecharge = true;
+			Recharge(DeltaTime);
+			bIsBeingUpdatedByRecharge = false;
+		}
 	}
 }
 
@@ -199,7 +200,7 @@ ETickableTickType ULimenAttributeBase::GetTickableTickType() const
 
 bool ULimenAttributeBase::IsTickable() const
 {
-	return !HasAnyFlags(RF_ClassDefaultObject) && HasAuthority() && !bIsFrozen && RechargeRate != 0.f;
+	return !HasAnyFlags(RF_ClassDefaultObject) && HasAuthority();
 }
 
 TStatId ULimenAttributeBase::GetStatId() const
