@@ -25,11 +25,13 @@ public:
 
 protected:
 	/** 
-	 * @brief The asset implementing the Blendable Interface used to apply post-process effects based on the current
+	 * @brief The asset implementing the Blendable Interface used to apply the post-process effect based on the current
 	 * toggle state. 
 	 */
 	UPROPERTY(EditAnywhere, Category="Blendable Setting", meta=(AllowedClasses="/Script/Engine.BlendableInterface"))
 	TObjectPtr<UObject> BlendableAsset;
+	
+	virtual void ApplySettingImplementation(const bool bUserRequest) override;
 	
 	
 private:

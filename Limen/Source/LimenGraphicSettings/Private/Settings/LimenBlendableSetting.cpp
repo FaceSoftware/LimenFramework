@@ -32,6 +32,11 @@ bool ULimenBlendableSetting::ShouldReApplyOnPlayerControllerChange() const
 	return true;
 }
 
+void ULimenBlendableSetting::ApplySettingImplementation(const bool bUserRequest)
+{
+	// Super::ApplySettingImplementation(bUserRequest);
+}
+
 void ULimenBlendableSetting::PostProcessSettingEvaluate(FPostProcessSettings& Settings)
 {
 #if WITH_EDITOR

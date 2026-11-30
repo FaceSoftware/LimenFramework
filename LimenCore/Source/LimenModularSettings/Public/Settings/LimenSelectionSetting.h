@@ -150,11 +150,6 @@ protected:
 	 */
 	UPROPERTY(EditAnywhere, Category="Toggle Setting", meta=(AllowPrivateAccess=true))
 	FSelectionSettingEntry DisabledEntry;
-	/**
-	 * @brief Determines whether the toggle setting defaults to an enabled state.
-	 */
-	UPROPERTY(EditAnywhere, Category="Toggle Setting")
-	bool bEnabledByDefault;
 	
 	void SetEnabledEntryDescription(const FText& InText);
 	void SetEnabledEntryDescription(const FString& InTextString);

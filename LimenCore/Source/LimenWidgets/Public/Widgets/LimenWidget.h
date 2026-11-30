@@ -16,6 +16,7 @@
 DECLARE_MULTICAST_DELEGATE_OneParam(FLimenWidgetVisibilityChanged, const bool /* bIsVisible */);
 DECLARE_DYNAMIC_DELEGATE(FLimenBlueprintWidgetHidden);
 DECLARE_DELEGATE(FLimenWidgetHidden);
+DECLARE_DELEGATE(FLimenWidgetShown);
 
 UCLASS(Abstract, Blueprintable, BlueprintType)
 class LIMENWIDGETS_API ULimenWidget : public UUserWidget
@@ -50,6 +51,7 @@ public:
 	
 	UFUNCTION(BlueprintCallable, Category="Limen|Widgets")
 	bool ShowWidget(bool bSkipAnimation = false);
+	void ShowWidget(const FLimenWidgetShown& OnWidgetShown);
 	UFUNCTION(BlueprintCallable, Category="Limen|Widgets")
 	float GetShowAnimationDuration() const;
 	UFUNCTION(BlueprintCallable, Category="Limen|Widgets")
@@ -123,7 +125,8 @@ private:
 	void HideAllChildren();
 
 	FLimenBlueprintWidgetHidden CurrentBlueprintDelegate;
-	FLimenWidgetHidden CurrentDelegate;
+	FLimenWidgetHidden CurrentHiddenDelegate;
+	FLimenWidgetShown CurrentShownDelegate;
 	UFUNCTION()
 	void WidgetAnimationEnd_Internal(const bool bVisible);
 	UFUNCTION()

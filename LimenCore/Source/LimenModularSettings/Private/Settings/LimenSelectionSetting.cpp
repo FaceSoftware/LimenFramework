@@ -93,7 +93,7 @@ ULimenToggleSetting::ULimenToggleSetting()
 	DisabledEntry = FSelectionSettingEntry(LOCTEXT("ToggleSettingDisabled", "Disabled"), LOCTEXT("ToggleSettingDisabledDescription", "Disables this setting."));
 	PossibleSelections.Push(DisabledEntry);
 	
-	DefaultSelectionId = bEnabledByDefault ? EnabledEntry.Id : DisabledEntry.Id;
+	DefaultSelectionId = EnabledEntry.Id;
 }
 
 bool ULimenToggleSetting::IsEnabled() const
