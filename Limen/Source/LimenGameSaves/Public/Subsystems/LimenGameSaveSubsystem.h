@@ -92,12 +92,9 @@ private:
 	static const FString SaveDataName;
 	static const FString GameSaveDataFolder;
 	
-	UPROPERTY()
-	TObjectPtr<UWorld> World;
-	UPROPERTY()
-	TObjectPtr<ULimenGameSaveData> CurrentGameSaveData;
-	UPROPERTY()
-	TObjectPtr<ULimenSaveSubsystem> SaveSubsystem;
+	TWeakObjectPtr<UWorld> World;
+	TStrongObjectPtr<ULimenGameSaveData> CurrentGameSaveData;
+	TWeakObjectPtr<ULimenSaveSubsystem> SaveSubsystem;
 
 	bool bHasLoadedGameData;
 	bool bShouldLoadGameOnMapChange;

@@ -81,16 +81,12 @@ void ULimenGameSaveSubsystem::SaveCurrentGame(UWorld* InWorld)
 	}
 	check(IsValid(World.Get()));
 	
-	if (CurrentGameSaveData != nullptr)
-	{
-		CurrentGameSaveData->ConditionalBeginDestroy();
-		CurrentGameSaveData = nullptr;
-	}
+	CurrentGameSaveData.Reset();
 
-	CurrentGameSaveData = NewObject<ULimenGameSaveData>();
+	CurrentGameSaveData = TStrongObjectPtr(NewObject<ULimenGameSaveData>());
 	CurrentGameSaveData->GameLevelIndex = ULimenLevelsDeveloperSettings::GetGameLevelIndex(World.Get());
 
-	if (!InitializeHandlersForSaving() || CurrentGameSaveData->GameLevelIndex == INDEX_NONE)
+	if (!InitializeHandlersForSaving())
 	{
 		DisplaySaveErrorModal();
 		return;
@@ -222,7 +218,7 @@ void ULimenGameSaveSubsystem::LoadToCurrentSaveData()
 	CurrentSaveState = ESaveState::Loading;
 	OnGameSaveStateChanged.Broadcast(CurrentSaveState);
 
-	CurrentGameSaveData = SaveSubsystem->LoadData<ULimenGameSaveData>(GameSaveDataFolder / SaveDataName);
+	CurrentGameSaveData = TStrongObjectPtr(SaveSubsystem->LoadData<ULimenGameSaveData>(GameSaveDataFolder / SaveDataName));
 
 	CurrentSaveState = ESaveState::LoadingComplete;
 	OnGameSaveStateChanged.Broadcast(CurrentSaveState);
