@@ -392,4 +392,11 @@ namespace Limen::Math
 			return T();
 		}
 	}
+	
+	template<typename T>
+	FORCEINLINE T Clamp(const T& Value, const TRange<T>& Range)
+	{
+		static_assert(TIsArithmetic<T>::value, "Unsupported type.");
+		return FMath::Clamp<T>(Value, Range.GetLowerBoundValue(), Range.GetUpperBoundValue());
+	}
 }
