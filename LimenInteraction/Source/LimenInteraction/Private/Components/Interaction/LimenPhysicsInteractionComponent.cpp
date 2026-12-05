@@ -28,6 +28,8 @@ ULimenPhysicsInteractionComponent::ULimenPhysicsInteractionComponent()
 void ULimenPhysicsInteractionComponent::SetupInteraction()
 {
 	Super::SetupInteraction();
+	if (!IsValid(GetOwner()) || !GetWorld()) { return; }
+	if (PhysicsHandle.IsValid()) { PhysicsHandle->DestroyComponent(); }
 
 	PhysicsHandle = NewObject<UPhysicsHandleComponent>(GetOwner());
 	PhysicsHandle->InterpolationSpeed = InterpolationSpeed;
@@ -47,11 +49,34 @@ void ULimenPhysicsInteractionComponent::SetupInteraction()
 	TraceResponseParams = FCollisionResponseParams(ECR_Block);
 }
 
+void ULimenPhysicsInteractionComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	Super::EndPlay(EndPlayReason);
+	if (PhysicsHandle.IsValid())
+	{
+		PhysicsHandle->ReleaseComponent();
+		PhysicsHandle->DestroyComponent();
+		PhysicsHandle.Reset();
+	}
+}
+
 void ULimenPhysicsInteractionComponent::UpdateInteraction(const float DeltaTime)
 {
-	Super::UpdateInteraction(DeltaTime);
-
-	if (!GetOwner()) return;
+	SetCurrentInteractable(nullptr);
+	if (!IsValid(GetOwner()) || !GetWorld()) { return; }
+	UPrimitiveComponent* GrabbedComponent = PhysicsHandle.IsValid() ? PhysicsHandle->GetGrabbedComponent() : nullptr;
+	if (IsValid(GrabbedComponent) && IsValid(GrabbedComponent->GetOwner()) && !GrabbedComponent->GetOwner()->IsActorBeingDestroyed() && GrabbedComponent->IsActive())
+	{
+		SetCurrentInteractable(Cast<ULimenInteractableComponent>(GrabbedComponent));
+		if (GetInteractionPawn())
+		{
+			FVector EyesLocation;
+			FRotator EyesRotation;
+			GetInteractionPawn()->GetActorEyesViewPoint(EyesLocation, EyesRotation);
+			PhysicsHandle->SetTargetLocation(EyesLocation + EyesRotation.Vector() * GrabLocation.Length());
+		}
+		return;
+	}
 
 	FVector Location;
 	FRotator Rotation;
@@ -64,7 +89,11 @@ void ULimenPhysicsInteractionComponent::UpdateInteraction(const float DeltaTime)
 	
 	if (OutHit.bBlockingHit)
 	{
-		SetCurrentInteractable(Cast<ULimenInteractableComponent>(OutHit.GetComponent()));
+		auto* Component = Cast<ULimenInteractableComponent>(OutHit.GetComponent());
+		if (IsValid(Component) && Component->IsActive() && IsValid(Component->GetOwner()) && !Component->GetOwner()->IsActorBeingDestroyed())
+		{
+			SetCurrentInteractable(Component);
+		}
 	}
 	else
 	{
@@ -79,7 +108,7 @@ void ULimenPhysicsInteractionComponent::UpdateInteraction(const float DeltaTime)
 
 		const FVector TargetLocation = EyesLocation + EyesRotation.Vector() * GrabLocation.Length();
 		// const FRotator TargetRotation = EyesRotation;
-		if (PhysicsHandle->GetGrabbedComponent())
+		if (PhysicsHandle.IsValid() && PhysicsHandle->GetGrabbedComponent())
 		{
 			PhysicsHandle->SetTargetLocation(TargetLocation);
 		}
@@ -95,11 +124,12 @@ void ULimenPhysicsInteractionComponent::UpdateInteraction(const float DeltaTime)
 
 void ULimenPhysicsInteractionComponent::Interacted(ULimenInteractableComponent* Component)
 {
-	if (!Component) return;
-	if (!Component->AllowPhysicsInteraction()) return;
-	if (!Component->IsSimulatingPhysics()) return;
-	if (!GetInteractionPawn()) { return; }
-	if (!GetInteractionController()) { return; }
+	if (!IsValid(Component) || !PhysicsHandle.IsValid() || !Component->AllowPhysicsInteraction() ||
+		!Component->IsSimulatingPhysics() || !GetInteractionPawn() || !GetInteractionController())
+	{
+		Super::Interacted(Component);
+		return;
+	}
 
 	FVector EyesLocation;
 	FRotator EyesRotation;
@@ -130,11 +160,11 @@ void ULimenPhysicsInteractionComponent::InteractionStopped(ULimenInteractableCom
 	Super::InteractionStopped(Component);
 
 	TraceQueryParams.ClearIgnoredSourceObjects();
-	TraceQueryParams.AddIgnoredSourceObject(GetOwner());
+	if (IsValid(GetOwner())) { TraceQueryParams.AddIgnoredSourceObject(GetOwner()); }
 	SetCurrentInteractable(nullptr);
 
 	GrabLocation = FVector::ZeroVector;
 	GrabRotation = FRotator::ZeroRotator;
 
-	PhysicsHandle->ReleaseComponent();
+	if (PhysicsHandle.IsValid()) { PhysicsHandle->ReleaseComponent(); }
 }

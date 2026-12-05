@@ -26,7 +26,8 @@ struct FExposureSenseEvent
 	
 	bool IsValid() const
 	{
-		return Magnitude != FAISystem::InvalidRange && EventLocation != FAISystem::InvalidLocation;
+		return FMath::IsFinite(Magnitude) && !EventLocation.ContainsNaN()
+			&& Magnitude != FAISystem::InvalidRange && EventLocation != FAISystem::InvalidLocation;
 	}
 
 	explicit operator bool() const
@@ -57,5 +58,6 @@ protected:
 	virtual float Update() override;
 	
 private:
+	friend struct FLimenAITestAccess;
 	TArray<FExposureSenseEvent> RegisteredEvents;
 };

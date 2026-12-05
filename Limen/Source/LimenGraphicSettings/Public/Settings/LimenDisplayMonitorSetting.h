@@ -7,6 +7,8 @@
 #include "LimenDisplayMonitorSetting.generated.h"
 
 class ULimenWindowModeSetting;
+struct FDisplayMetrics;
+struct FMonitorInfo;
 /**
  * 
  */
@@ -19,6 +21,7 @@ public:
 	ULimenDisplayMonitorSetting();
 	virtual bool CanEdit() const override;
 	virtual void SetDefaults() override;
+	virtual void PostDataLoaded() override;
 
 protected:
 	UPROPERTY(EditAnywhere, Category="Display Monitor Setting")
@@ -35,6 +38,10 @@ protected:
 	virtual void ApplySettingImplementation(const bool bUserRequest) override;
 	
 private:
+	friend struct FLimenDisplayMonitorTestAccess;
+	static const FMonitorInfo* ResolveMonitor(const FDisplayMetrics& DisplayMetrics, FName MonitorId);
+	static bool CanMoveGameWindow();
+
 	TWeakObjectPtr<ULimenWindowModeSetting> WindowModeSetting;
 	bool bCanEditOverride;
 	

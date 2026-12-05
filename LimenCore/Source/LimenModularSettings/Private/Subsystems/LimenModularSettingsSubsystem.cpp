@@ -90,6 +90,7 @@ void ULimenModularSettingsSubsystem::ResetAllToDefault()
 void ULimenModularSettingsSubsystem::ResetSettingToDefault(const TSubclassOf<ULimenSetting>& Class)
 {
 	auto* const& Setting = GetItem<ULimenSetting>(Class);
+	if (!Setting) { return; }
 	Setting->SetDefaultValue();
 	Setting->ApplySetting();
 }

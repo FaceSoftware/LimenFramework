@@ -12,8 +12,15 @@ ALimenFlashlight::ALimenFlashlight()
 	PrimaryActorTick.bCanEverTick = true;
 
 	Light = CreateDefaultSubobject<USpotLightComponent>(TEXT("Light"));
-	Light->SetupAttachment(GetRootComponent());
 	check(Light);
+	if (GetRootComponent())
+	{
+		Light->SetupAttachment(GetRootComponent());
+	}
+	else
+	{
+		SetRootComponent(Light);
+	}
 
 	ConeTrace = CreateDefaultSubobject<ULimenConeTraceComponent>(TEXT("ConeTrace"));
 	check(ConeTrace);
@@ -24,6 +31,12 @@ void ALimenFlashlight::BeginPlay()
 	Super::BeginPlay();
 	
 	ConeTrace->OnConeCollisionUpdate.AddDynamic(this, &ThisClass::OnActorLitUpdate);
+}
+
+void ALimenFlashlight::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	Super::EndPlay(EndPlayReason);
+	ConeTrace->OnConeCollisionUpdate.RemoveDynamic(this, &ThisClass::OnActorLitUpdate);
 }
 
 void ALimenFlashlight::Tick(float DeltaSeconds)

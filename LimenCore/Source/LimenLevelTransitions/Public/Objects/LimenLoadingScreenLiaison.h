@@ -19,6 +19,7 @@ class LIMENLEVELTRANSITIONS_API ULimenLoadingScreenLiaison : public UObject
 public:
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FPSOProgress, int32 /* Total */, int32 /* Remaining */);
 	DECLARE_MULTICAST_DELEGATE(FLoadingCompleted);
+	virtual UWorld* GetWorld() const override;
 	
 	virtual void Initialize(TMap<TSoftObjectPtr<UWorld>, TSoftObjectPtr<ULimenLoadingScreenParameters>>* InLoadingScreenData, TSoftObjectPtr<ULimenLoadingScreenParameters>* InDefaultLoadingScreen) PURE_VIRTUAL()
 	virtual void Deinitialize() PURE_VIRTUAL()
@@ -59,6 +60,8 @@ public:
 protected:
 	
 private:
+	friend struct FLimenLevelTransitionTestAccess;
+
 	TMap<TSoftObjectPtr<UWorld>, TSoftObjectPtr<ULimenLoadingScreenParameters>>* LoadingScreenData;
 	TSoftObjectPtr<ULimenLoadingScreenParameters>* DefaultLoadingScreen;
 	
@@ -81,7 +84,7 @@ private:
 		uint8 bIsPreLoadingLevel : 1;
 		uint8 bIsLoadingScreenNotifiedToHide : 1;
 	}
-	Cache;
+	Cache{};
 	
 	void TickLoadingScreen(float DeltaTime);
 	
@@ -134,6 +137,8 @@ public:
 	virtual const ULimenLoadingScreenParameters* GetCurrentLoadingScreenParameters() const override;
 	
 private:
+	friend struct FLimenLevelTransitionTestAccess;
+
 	TMap<TSoftObjectPtr<UWorld>, TSoftObjectPtr<ULimenLoadingScreenParameters>>* LoadingScreenData;
 	TSoftObjectPtr<ULimenLoadingScreenParameters>* DefaultLoadingScreen;
 	

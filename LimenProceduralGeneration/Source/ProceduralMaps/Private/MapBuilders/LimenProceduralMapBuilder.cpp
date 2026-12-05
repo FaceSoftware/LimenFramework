@@ -44,7 +44,7 @@ void ALimenProceduralMapBuilder::ClearMapCollection()
 
 FGuid ALimenProceduralMapBuilder::LoadMap(const FName GroupName, const int32 Index)
 {
-	check(DoesMapExist(GroupName, Index));
+	if (bEndingPlay || !DoesMapExist(GroupName, Index)) { return FGuid(); }
 
 	const FGuid MapId = FGuid::NewGuid();
 
@@ -59,10 +59,17 @@ FGuid ALimenProceduralMapBuilder::LoadMap(const FName GroupName, const int32 Ind
 
 void ALimenProceduralMapBuilder::BuildMap(const FGuid& MapId)
 {
-	check(IsMapLoaded(MapId))
-	check(!IsMapBuilt(MapId))
+	FMapInstance* Instance = MapInstances.Find(MapId);
+	if (bEndingPlay || !Instance || !Instance->bIsLoaded || Instance->bIsBuilt ||
+		Instance->BuildOperation.IsValid() || Instance->DestroyOperation.IsValid()) { return; }
+	Instance->BuildOperation = FGuid::NewGuid();
 	
 	MapBeginBuild(MapId, GetMapData(MapId));
+	if (bEndingPlay || !GetMapManager(MapId))
+	{
+		if (FMapInstance* Current = MapInstances.Find(MapId)) { Current->BuildOperation.Invalidate(); }
+		return;
+	}
 	GetOnMapBeginBuild().Broadcast(MapId);
 	
 	BuildMap_Internal(MapId);
@@ -70,7 +77,10 @@ void ALimenProceduralMapBuilder::BuildMap(const FGuid& MapId)
 
 void ALimenProceduralMapBuilder::DestroyMap(const FGuid& MapId)
 {
-	check(IsMapBuilt(MapId))
+	FMapInstance* Instance = MapInstances.Find(MapId);
+	if (bEndingPlay || !Instance || !Instance->bIsBuilt ||
+		Instance->BuildOperation.IsValid() || Instance->DestroyOperation.IsValid()) { return; }
+	Instance->DestroyOperation = FGuid::NewGuid();
 
 	MapBeginDestroy(MapId, GetMapData(MapId));
 	GetOnMapBeginDestroy().Broadcast(MapId);
@@ -80,7 +90,9 @@ void ALimenProceduralMapBuilder::DestroyMap(const FGuid& MapId)
 
 void ALimenProceduralMapBuilder::UnloadMap(const FGuid& MapId)
 {
-	check(IsMapLoaded(MapId));
+	const FMapInstance* Instance = MapInstances.Find(MapId);
+	if (bEndingPlay || !Instance || !Instance->bIsLoaded || Instance->bIsBuilt ||
+		Instance->BuildOperation.IsValid() || Instance->DestroyOperation.IsValid()) { return; }
 	
 	MapBeginUnload(MapId);
 	GetOnMapBeginUnload().Broadcast(MapId);
@@ -119,7 +131,7 @@ int32 ALimenProceduralMapBuilder::GetCollectionMapCount(const FName& CollectionN
 		return Group.GroupName == CollectionName;
 	});
 	
-	return TargetGroup->GroupMaps.Num();
+	return TargetGroup ? TargetGroup->GroupMaps.Num() : 0;
 }
 
 TArray<TWeakObjectPtr<ULimenProceduralMap>> ALimenProceduralMapBuilder::GetLoadedMapsData() const
@@ -212,9 +224,15 @@ void ALimenProceduralMapBuilder::BeginPlay()
 
 void ALimenProceduralMapBuilder::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	MapInstances.Empty();
-	
+	bEndingPlay = true;
 	AlgorithmFinishDelegate.Unbind();
+	TMap<FGuid, FMapInstance> RetiredInstances = MoveTemp(MapInstances);
+	MapInstances.Empty();
+	for (auto& Map : RetiredInstances)
+	{
+		if (Map.Value.MapAlgorithm.IsValid()) { Map.Value.MapAlgorithm->CancelGeneration(); }
+		if (Map.Value.MapManager.IsValid()) { Map.Value.MapManager->Destroy(); }
+	}
 
 	Super::EndPlay(EndPlayReason);
 }
@@ -258,22 +276,30 @@ void ALimenProceduralMapBuilder::MapFinishBuild(const FGuid& MapId, ULimenProced
 	if (LIKELY(MapManager))
 	{
 		TWeakObjectPtr WeakThis(this);
-		MapManager->GetMapEnteredDelegate().AddLambda([WeakThis, MapId]
+		TWeakObjectPtr WeakManager(MapManager);
+		MapManager->GetMapEnteredDelegate().AddLambda([WeakThis, WeakManager, MapId]
 		{
-			if (!WeakThis.IsValid()) { WeakThis->MapEntered(MapId); }
+			if (WeakThis.IsValid() && !WeakThis->bEndingPlay && WeakManager.IsValid() &&
+				WeakThis->IsMapBuilt(MapId) && WeakThis->GetMapManager(MapId) == WeakManager.Get())
+			{
+				WeakThis->MapEntered(MapId);
+			}
 		});
-		MapManager->GetMapCompleteDelegate().AddLambda([WeakThis, MapId]
+		MapManager->GetMapCompleteDelegate().AddLambda([WeakThis, WeakManager, MapId]
 		{
-			if (!WeakThis.IsValid()) { WeakThis->MapComplete(MapId); }
+			if (WeakThis.IsValid() && !WeakThis->bEndingPlay && WeakManager.IsValid() &&
+				WeakThis->IsMapBuilt(MapId) && WeakThis->GetMapManager(MapId) == WeakManager.Get())
+			{
+				WeakThis->MapComplete(MapId);
+			}
 		});
-		
-		MapManager->MapBuilt(Map);
 	}
 	
 	MapsBuilt++;
 
 	FMapInstance& InstanceRef = MapInstances.FindChecked(MapId);
 	InstanceRef.bIsBuilt = true;
+	if (MapManager) { MapManager->MapBuilt(Map); }
 }
 
 void ALimenProceduralMapBuilder::MapBeginDestroy(const FGuid& MapId, ULimenProceduralMap* Map)
@@ -288,10 +314,8 @@ void ALimenProceduralMapBuilder::MapFinishDestroy(const FGuid& MapId, ULimenProc
 	FMapInstance& Instance = MapInstances.FindChecked(MapId);
 	Instance.bIsBuilt = false;
 
-	// For some reason this check is hit, so the map manager was promoted to a strong object ptr
-	check(Instance.MapManager.IsValid())
-	Instance.MapManager->Destroy();
-	Instance.MapManager.Reset();
+	TStrongObjectPtr<ALimenProceduralMapManager> RetiredManager = MoveTemp(Instance.MapManager);
+	if (RetiredManager.IsValid()) { RetiredManager->Destroy(); }
 }
 
 void ALimenProceduralMapBuilder::MapBeginUnload(const FGuid& MapId)
@@ -326,14 +350,27 @@ void ALimenProceduralMapBuilder::LoadMap_Internal(const FGuid& MapId)
 	check(Group)
 	
 	UProceduralMapParameters* Parameters = Group->GroupMaps[MapIndex].LoadSynchronous();
-	check(Parameters)
+	if (!IsValid(Parameters))
+	{
+		AlgorithmFinish(false, MapId, nullptr);
+		return;
+	}
 #if WITH_EDITOR
 	FDataValidationContext Context;
-	check(Parameters->IsDataValid(Context) != EDataValidationResult::Invalid);
+	if (Parameters->IsDataValid(Context) == EDataValidationResult::Invalid)
+	{
+		AlgorithmFinish(false, MapId, nullptr);
+		return;
+	}
 #endif
 
 	const TSubclassOf<ULimenMapAlgorithm> AlgorithmClass = Parameters->GetGenerationAlgorithm();
-	check(AlgorithmClass);
+	if (!AlgorithmClass || AlgorithmClass == ULimenMapAlgorithm::StaticClass() ||
+		AlgorithmClass->HasAnyClassFlags(CLASS_Abstract | CLASS_Deprecated | CLASS_NewerVersionExists))
+	{
+		AlgorithmFinish(false, MapId, nullptr);
+		return;
+	}
 	
 	ULimenMapAlgorithm* Algorithm = NewObject<ULimenMapAlgorithm>(this, AlgorithmClass);
 	check(Algorithm)
@@ -346,28 +383,57 @@ void ALimenProceduralMapBuilder::LoadMap_Internal(const FGuid& MapId)
 
 void ALimenProceduralMapBuilder::BuildMap_Internal(const FGuid& MapId)
 {
+	const FMapInstance* Instance = MapInstances.Find(MapId);
+	if (bEndingPlay || !Instance || !Instance->BuildOperation.IsValid()) { return; }
+	const FGuid Operation = Instance->BuildOperation;
 	TWeakObjectPtr WeakThis = this;
-	StartBuildingMap(MapId, [WeakThis, MapId] (const bool bSuccess,
+	StartBuildingMap(MapId, [WeakThis, MapId, Operation] (const bool bSuccess,
 										   ULimenProceduralMap* Map)
 	{
-		if (!WeakThis.IsValid() || !bSuccess) { return; }
+		if (!WeakThis.IsValid() || WeakThis->bEndingPlay) { return; }
+		FMapInstance* Current = WeakThis->MapInstances.Find(MapId);
+		if (!Current || Current->BuildOperation != Operation || Current->bIsBuilt) { return; }
+		if (!bSuccess || !IsValid(Map))
+		{
+			Current->BuildOperation.Invalidate();
+			TStrongObjectPtr<ALimenProceduralMapManager> FailedManager = MoveTemp(Current->MapManager);
+			if (FailedManager.IsValid()) { FailedManager->Destroy(); }
+			return;
+		}
 		
 		WeakThis->MapFinishBuild(MapId, Map);
+		if (!WeakThis.IsValid()) { return; }
+		Current = WeakThis->MapInstances.Find(MapId);
+		if (WeakThis->bEndingPlay || !Current || Current->BuildOperation != Operation) { return; }
+		Current->BuildOperation.Invalidate();
 		WeakThis->GetOnMapFinishBuild().Broadcast(MapId);
 	});
 }
 
 void ALimenProceduralMapBuilder::DestroyMap_Internal(const FGuid& MapId)
 {
-	check(IsMapBuilt(MapId));
+	const FMapInstance* Instance = MapInstances.Find(MapId);
+	if (bEndingPlay || !Instance || !Instance->DestroyOperation.IsValid()) { return; }
+	const FGuid Operation = Instance->DestroyOperation;
 
 	TWeakObjectPtr WeakThis = this;
-	StartDestroyingMap(MapId, [WeakThis, MapId] (const bool bSuccess,
+	StartDestroyingMap(MapId, [WeakThis, MapId, Operation] (const bool bSuccess,
 										   ULimenProceduralMap* Map)
 	{
-		if (!WeakThis.IsValid() || !bSuccess) { return; }
+		if (!WeakThis.IsValid() || WeakThis->bEndingPlay) { return; }
+		FMapInstance* Current = WeakThis->MapInstances.Find(MapId);
+		if (!Current || Current->DestroyOperation != Operation || !Current->bIsBuilt) { return; }
+		if (!bSuccess)
+		{
+			Current->DestroyOperation.Invalidate();
+			return;
+		}
 
 		WeakThis->MapFinishDestroy(MapId, Map);
+		if (!WeakThis.IsValid()) { return; }
+		Current = WeakThis->MapInstances.Find(MapId);
+		if (WeakThis->bEndingPlay || !Current || Current->DestroyOperation != Operation) { return; }
+		Current->DestroyOperation.Invalidate();
 		WeakThis->GetOnMapFinishDestroy().Broadcast(MapId);
 	});
 }
@@ -382,12 +448,14 @@ void ALimenProceduralMapBuilder::UnloadMap_Internal(const FGuid& MapId)
 
 void ALimenProceduralMapBuilder::AlgorithmFinish(const bool bSuccess, const FGuid& MapId, ULimenProceduralMap* Map)
 {
-	if (!bSuccess)
+	const FMapInstance* Instance = MapInstances.Find(MapId);
+	if (bEndingPlay || !Instance || Instance->bIsLoaded) { return; }
+	if (!bSuccess || !IsValid(Map))
 	{
 		MapInstances.Remove(MapId);
 		return;
 	}
 		
 	MapFinishLoad(MapId, Map);
-	GetOnMapFinishLoad().Broadcast(MapId);
+	if (!bEndingPlay && IsMapLoaded(MapId)) { GetOnMapFinishLoad().Broadcast(MapId); }
 }

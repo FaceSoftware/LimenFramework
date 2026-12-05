@@ -7,7 +7,7 @@
 #include "GameFramework/PawnMovementComponent.h"
 
 
-ULimenFMODStepAudioComponent::ULimenFMODStepAudioComponent() : DistanceBetweenSteps(40.f), SquaredDistanceAccumulator(0.f)
+ULimenFMODStepAudioComponent::ULimenFMODStepAudioComponent() : DistanceBetweenSteps(40.f), DistanceAccumulator(0.f)
 {
 	PrimaryComponentTick.bCanEverTick = true;
 	PrimaryComponentTick.bRunOnAnyThread = false;
@@ -41,6 +41,11 @@ void ULimenFMODStepAudioComponent::Activate(bool bReset)
 {
 	if (bReset || ShouldActivate()==true)
 	{
+		DistanceAccumulator = 0;
+		if (MovementComponent.IsValid())
+		{
+			LastBasedPosition = MovementComponent->GetActorFeetLocationBased();
+		}
 		SetComponentTickEnabled(true);
 		SetActiveFlag(true);
 
@@ -53,7 +58,7 @@ void ULimenFMODStepAudioComponent::Deactivate()
 	if (ShouldActivate() == false)
 	{
 		Stop();
-		// SetComponentTickEnabled(false);
+		SetComponentTickEnabled(false);
 		SetActiveFlag(false);
 
 		OnComponentDeactivated.Broadcast(this);
@@ -62,17 +67,21 @@ void ULimenFMODStepAudioComponent::Deactivate()
 
 bool ULimenFMODStepAudioComponent::ShouldPlayStepAudio() const
 {
-	if (UNLIKELY(!MovementComponent.IsValid() || !MovementComponent->CurrentFloor.bWalkableFloor)) { return false; }
+	if (UNLIKELY(!MovementComponent.IsValid())) { return false; }
 
 	const FBasedPosition CurrentBasedPosition = MovementComponent->GetActorFeetLocationBased();
-	const double FrameDistance = FVector::DistSquared(*CurrentBasedPosition, *LastBasedPosition);
+	const double FrameDistance = FVector::Distance(*CurrentBasedPosition, *LastBasedPosition);
 	LastBasedPosition = CurrentBasedPosition;
-	
-	SquaredDistanceAccumulator += FrameDistance;
-	const double SquaredDistanceBetweenSteps = FMath::Square(DistanceBetweenSteps);
-	if (UNLIKELY(SquaredDistanceAccumulator >= SquaredDistanceBetweenSteps))
+	if (!MovementComponent->CurrentFloor.bWalkableFloor || !FMath::IsFinite(DistanceBetweenSteps) || DistanceBetweenSteps <= 0.f)
 	{
-		SquaredDistanceAccumulator = 0;
+		DistanceAccumulator = 0;
+		return false;
+	}
+	
+	DistanceAccumulator += FrameDistance;
+	if (UNLIKELY(DistanceAccumulator >= DistanceBetweenSteps))
+	{
+		DistanceAccumulator = FMath::Fmod(DistanceAccumulator, static_cast<double>(DistanceBetweenSteps));
 		return true;
 	}
 	return false;

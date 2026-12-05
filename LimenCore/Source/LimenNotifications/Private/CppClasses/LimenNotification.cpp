@@ -8,6 +8,7 @@
 
 FLimenNotification::FLimenNotification(const FNotificationParams& InNotificationParams)
 {
+	Params.bUseCustomDisplayTime = InNotificationParams.bUseCustomDisplayTime;
 	Params.DisplayTime = InNotificationParams.DisplayTime;
 	Params.NotificationTitle = InNotificationParams.NotificationTitle;
 	Params.NotificationMessage = InNotificationParams.NotificationMessage;

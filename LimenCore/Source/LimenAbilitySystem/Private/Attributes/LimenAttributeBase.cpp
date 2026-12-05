@@ -327,24 +327,10 @@ void ULimenAttributeBase::ModifyValueBy(const float Value)
 
 float ULimenAttributeBase::SafeModifyValueBy(const float Value)
 {
-	float Out = Value;
-	if (const float Test = CurrentValue + Value;
-		Test > MaxValue)
-	{
-		Out = MaxValue - CurrentValue;
-		SetCurrentValueAsMax();
-	}
-	else if (Test < MinValue)
-	{
-		Out = CurrentValue;
-		SetCurrentValueAsMin();
-	}
-	else
-	{
-		SetCurrentValueAs(Test);
-	}
+	const float PreviousValue = CurrentValue;
+	ModifyValueBy(Value);
 
-	return FMath::Abs(Out);
+	return FMath::Abs(Value - (CurrentValue - PreviousValue));
 }
 
 void ULimenAttributeBase::ModifyValuePercentageBy(const float Percent)
@@ -366,36 +352,13 @@ void ULimenAttributeBase::ModifyValuePercentageBy(const float Percent)
 
 void ULimenAttributeBase::ModifyMaxValueBy(const float Value)
 {
-	if (const float Test = MaxValue + Value;
-		Test > MaxValue)	
-	{
-		SetCurrentValueAsMax();
-	}
-	else if (Test < MinValue)
-	{
-		SetCurrentValueAsMin();
-	}
-	else
-	{
-		SetCurrentValueAs(Test);
-	}
+	MaxValue = FMath::Max(MaxValue + Value, MinValue);
+	SetValue(CurrentValue);
 }
 
 void ULimenAttributeBase::ModifyMaxValuePercentageBy(const float Percent)
 {
-	if (const float Test = MaxValue + MaxValue * Percent;
-		Test < MinValue)	
-	{
-		SetCurrentValueAsMax();
-	}
-	else if (Test < MinValue)
-	{
-		SetCurrentValueAsMin();
-	}
-	else
-	{
-		SetCurrentValueAs(Test);
-	}
+	ModifyMaxValueBy(MaxValue * Percent);
 }
 
 void ULimenAttributeBase::Empty()

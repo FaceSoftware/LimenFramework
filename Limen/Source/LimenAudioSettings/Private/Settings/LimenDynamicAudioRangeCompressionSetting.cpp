@@ -4,6 +4,8 @@
 #include "Settings/LimenDynamicAudioRangeCompressionSetting.h"
 
 #include "FMODBlueprintStatics.h"
+#include "FMODStudioModule.h"
+#include "Modules/ModuleManager.h"
 
 
 #define LOCTEXT_NAMESPACE "DynamicAudioRangeCompressionSetting" 
@@ -37,6 +39,8 @@ void ULimenDynamicAudioRangeCompressionSetting::ApplySettingImplementation(const
 {
 	// Super::ApplySettingImplementation(bUserRequest);
 	
+	IFMODStudioModule* Module = FModuleManager::GetModulePtr<IFMODStudioModule>(TEXT("FMODStudio"));
+	if (!Module || !Module->GetStudioSystem(EFMODSystemContext::Runtime)) { return; }
 	UFMODBlueprintStatics::SetGlobalParameterByName(FMODParameter, FCString::Atof(*GetCurrentValue().Id.ToString()));
 }
 

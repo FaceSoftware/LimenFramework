@@ -54,6 +54,8 @@ protected:
 	virtual void LoadDefaultSettingsList() override;
 
 private:
+	friend struct FLimenKeyBindTestAccess;
+
 	TWeakObjectPtr<const ULimenKeyBindDeveloperSettings> SubsystemSettings;
 	
 	TMap<TSoftClassPtr<APlayerController>, TWeakObjectPtr<UInputMappingContext>> PlayerMappingContexts;

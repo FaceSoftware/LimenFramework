@@ -8,6 +8,10 @@
 #include "BlueprintLibraries/LimenString.h"
 #include "Engine/GameInstance.h"
 #include "Subsystems/LimenSaveSubsystem.h"
+#include "UObject/Package.h"
+
+
+DEFINE_LOG_CATEGORY_STATIC(LogLimenStorage, Log, All);
 
 
 FLimenStorageSubsystem::FLimenStorageSubsystem()
@@ -18,7 +22,7 @@ FLimenStorageSubsystem::FLimenStorageSubsystem()
 			const TStrongObjectPtr<ULimenStorageItem>* ItemPtr = StorageItems.FindByPredicate(
 				[this, &Class] (const TStrongObjectPtr<ULimenStorageItem>& Test)
 				{
-					return Test->GetClass() == Class && Test->ShouldLoadData();
+					return IsValid(Test.Get()) && Test->GetClass() == Class && Test->ShouldLoadData();
 				});
 			
 			if (ItemPtr)
@@ -29,10 +33,14 @@ FLimenStorageSubsystem::FLimenStorageSubsystem()
 	
 	LoadFunctorMap.Add(EStorageType::Dynamic, [&] (const UClass* Class, FObjectSaveData& Data)
 		{
-			ULimenStorageItem* Item = NewObject<ULimenStorageItem>(ContextObject.Get(), Class);
-			check(Item != nullptr)
-			Data.LoadData(Item);
-			AddItem(Item);
+			if (!Class || !Class->IsChildOf(ULimenStorageItem::StaticClass())
+				|| Class->HasAnyClassFlags(CLASS_Abstract | CLASS_Deprecated | CLASS_NewerVersionExists)) { return; }
+			ULimenStorageItem* Item = NewObject<ULimenStorageItem>(
+				ContextObject.IsValid() ? ContextObject.Get() : GetTransientPackage(), Class);
+			if (Data.LoadData(Item))
+			{
+				AddItem(Item);
+			}
 		});
 }
 
@@ -46,21 +54,38 @@ FLimenStorageSubsystem::~FLimenStorageSubsystem()
 void FLimenStorageSubsystem::InitializeStorage(ULimenSaveSubsystem* InSaveSubsystem, UObject* InContextObject)
 {
 	ContextObject = TStrongObjectPtr(InContextObject);
-	SaveSubsystemWeakPtr = InSaveSubsystem;
-	if (ensureAlways(SaveSubsystemWeakPtr.IsValid()))
+	SaveSubsystemWeakPtr.Reset();
+	CurrentSaveData.Reset();
+	bHasSavedData = false;
+	if (SaveDataName.IsEmpty() && IsValid(InContextObject))
 	{
-		auto* TempSaveData = Cast<ULimenStorageSaveData>(SaveSubsystemWeakPtr->LoadData(SaveDataName));
-		CurrentSaveData = TStrongObjectPtr(TempSaveData);
-		bHasSavedData = CurrentSaveData.IsValid();
-		if (!bHasSavedData)
-		{
-			// No previous save, create an initial save
-			Save_Internal();
-		}
-		else
-		{
-			Load_Internal();
-		}
+		SaveDataName = TEXT("LimenStorage") + InContextObject->GetClass()->GetPathName();
+		SaveDataName.ReplaceInline(TEXT("/"), TEXT("_"));
+		SaveDataName.ReplaceInline(TEXT("."), TEXT("_"));
+		SaveDataName.ReplaceInline(TEXT(":"), TEXT("_"));
+	}
+	if (SaveDataName.IsEmpty())
+	{
+		UE_LOG(LogLimenStorage, Warning, TEXT("Storage initialization requires a save slot or context."));
+		return;
+	}
+	if (!IsValid(InSaveSubsystem))
+	{
+		UE_LOG(LogLimenStorage, Warning, TEXT("Storage initialization requires a save subsystem (slot '%s')."), *SaveDataName);
+		return;
+	}
+	SaveSubsystemWeakPtr = InSaveSubsystem;
+	auto* TempSaveData = Cast<ULimenStorageSaveData>(SaveSubsystemWeakPtr->LoadData(SaveDataName));
+	CurrentSaveData = TStrongObjectPtr(TempSaveData);
+	bHasSavedData = CurrentSaveData.IsValid();
+	if (!bHasSavedData)
+	{
+		// No previous save, create an initial save
+		Save_Internal();
+	}
+	else
+	{
+		Load_Internal();
 	}
 }
 
@@ -71,6 +96,8 @@ void FLimenStorageSubsystem::DeinitializeStorage()
 	StorageItems.Empty();
 	CurrentSaveData.Reset();
 	ContextObject.Reset();
+	SaveSubsystemWeakPtr.Reset();
+	bHasSavedData = false;
 }
 
 TArray<FText> FLimenStorageSubsystem::GetCategories() const
@@ -117,7 +144,7 @@ bool FLimenStorageSubsystem::IsStorageEmpty() const
 ULimenStorageItem* FLimenStorageSubsystem::GetItemWithDisplayName(TSubclassOf<ULimenStorageItem> ItemClass,
 																  const FText& InDisplayName) const
 {
-	for (ULimenStorageItem* Setting : GetItems<ULimenStorageItem>())
+	for (ULimenStorageItem* Setting : GetItems(ItemClass))
 	{
 		if (Setting->GetDisplayName().CompareTo(InDisplayName) == 0)
 		{
@@ -131,7 +158,7 @@ TArray<ULimenStorageItem*> FLimenStorageSubsystem::GetAllItemsOfCategory(TSubcla
 																		 const FText& InCategory) const
 {
 	TArray<ULimenStorageItem*> CategorySettings;
-	for (ULimenStorageItem* Setting : GetItems<ULimenStorageItem>())
+	for (ULimenStorageItem* Setting : GetItems(ItemClass))
 	{
 		if (Setting->GetCategory().CompareTo(InCategory) == 0)
 		{
@@ -159,10 +186,11 @@ bool FLimenStorageSubsystem::HasSavedData() const
 TArray<ULimenStorageItem*> FLimenStorageSubsystem::GetItems(const TSubclassOf<ULimenStorageItem> Class) const
 {
 	TArray<ULimenStorageItem*> Out;
+	if (!Class) { return Out; }
 	Out.Reserve(StorageItems.Num());
 	for (const TStrongObjectPtr<ULimenStorageItem>& Item : StorageItems)
 	{
-		if (Item->IsA(Class))
+		if (IsValid(Item.Get()) && Item->IsA(Class))
 		{
 			Out.Push(Item.Get());
 		}
@@ -172,10 +200,10 @@ TArray<ULimenStorageItem*> FLimenStorageSubsystem::GetItems(const TSubclassOf<UL
 
 ULimenStorageItem* FLimenStorageSubsystem::GetItem(const TSubclassOf<ULimenStorageItem>& Class) const
 {
-	check(Class.Get() != nullptr);
+	if (!Class) { return nullptr; }
 	for (const TStrongObjectPtr<ULimenStorageItem>& Item : StorageItems)
 	{
-		if (Item->IsA(Class))
+		if (IsValid(Item.Get()) && Item->IsA(Class))
 		{
 			return Item.Get();
 		}
@@ -191,7 +219,8 @@ FLimenStorageSubsystem::EStorageType FLimenStorageSubsystem::GetStorageType() co
 
 void FLimenStorageSubsystem::AddItem(ULimenStorageItem* NewItem)
 {
-	StorageItems.Push(TStrongObjectPtr(NewItem));
+	if (!IsValid(NewItem)) { return; }
+	StorageItems.AddUnique(TStrongObjectPtr(NewItem));
 }
 
 void FLimenStorageSubsystem::RemoveItem(ULimenStorageItem* NewItem)
@@ -233,7 +262,7 @@ void FLimenStorageSubsystem::Save_Internal()
 	GenerateNewSaveData();
 	for (const TStrongObjectPtr<ULimenStorageItem>& Item : StorageItems)
 	{
-		if (Item->ShouldSaveData())
+		if (IsValid(Item.Get()) && Item->ShouldSaveData())
 		{
 			CurrentSaveData->AddObjectSaveData(Item.Get());
 		}
@@ -241,12 +270,16 @@ void FLimenStorageSubsystem::Save_Internal()
 
 	if (SaveSubsystemWeakPtr.IsValid())
 	{
-		verify(SaveSubsystemWeakPtr->SaveData(CurrentSaveData.Get(), SaveDataName));
+		if (SaveDataName.IsEmpty() || !SaveSubsystemWeakPtr->SaveData(CurrentSaveData.Get(), SaveDataName))
+		{
+			UE_LOG(LogLimenStorage, Warning, TEXT("Failed to persist storage to slot '%s'; in-memory data is retained."), *SaveDataName);
+		}
 	}
 }
 
 void FLimenStorageSubsystem::Load_Internal()
 {
+	if (!CurrentSaveData.IsValid()) { return; }
 	const FLoadFunctor& LoadFunctor = GetLoadFunctor();
 	if (!LoadFunctor) { return; }
 		

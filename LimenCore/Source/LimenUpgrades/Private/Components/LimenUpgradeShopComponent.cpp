@@ -47,7 +47,7 @@ const TArray<TSubclassOf<ULimenUpgrade>>& ULimenUpgradeShopComponent::GetAllUpgr
 
 bool ULimenUpgradeShopComponent::CanRerollShop(const ULimenCreditsComponent* CreditsComponent) const
 {
-	return CreditsComponent->GetCredits() >= RerollCost;
+	return CreditsComponent != nullptr && CreditsComponent->GetCredits() >= RerollCost;
 }
 
 void ULimenUpgradeShopComponent::RerollShop(ULimenCreditsComponent* CreditsComponent)
@@ -85,20 +85,28 @@ void ULimenUpgradeShopComponent::ShopUpdated()
 
 void ULimenUpgradeShopComponent::UpdateShopInternal() const
 {
-	if (!bOnlyAllowSpecificQuantity || AllUpgrades.IsEmpty())
-	{
-		ReplicatedLimitedAvailableUpgrades.Items.Empty();
-		ReplicatedLimitedAvailableUpgrades.MarkArrayDirty();
-		return;
-	}
-
-	ReplicatedLimitedAvailableUpgrades.Items.Empty(QuantityAvailable);
+	const int32 Count = bOnlyAllowSpecificQuantity
+		? FMath::Clamp(QuantityAvailable, 0, AllUpgrades.Num())
+		: AllUpgrades.Num();
+	LimitedAvailableUpgrades.Empty(Count);
+	ReplicatedLimitedAvailableUpgrades.Items.Empty(Count);
 	ReplicatedLimitedAvailableUpgrades.MarkArrayDirty();
 
-	const int32 MaxIndex = AllUpgrades.Num() - 1;
+	if (Count == 0) return;
 
-	TArray<int32> RandomIndexes = ULimenGlobalRandomStreamSubsystem::Get()->GenerateRandomUniqueNumbers(
-		MaxIndex, 0, QuantityAvailable);
+	TArray<int32> RandomIndexes;
+	if (bOnlyAllowSpecificQuantity)
+	{
+		RandomIndexes = ULimenGlobalRandomStreamSubsystem::Get()->GenerateRandomUniqueNumbers(
+			0, AllUpgrades.Num() - 1, Count);
+	}
+	else
+	{
+		for (int32 Index = 0; Index < Count; ++Index)
+		{
+			RandomIndexes.Add(Index);
+		}
+	}
 
 	for (const auto RandomIndex : RandomIndexes)
 	{

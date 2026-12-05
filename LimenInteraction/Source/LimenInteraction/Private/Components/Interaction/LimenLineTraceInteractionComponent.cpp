@@ -26,6 +26,7 @@ ECollisionChannel ULimenLineTraceInteractionComponent::GetTraceChannel() const
 
 void ULimenLineTraceInteractionComponent::SetupInteraction()
 {
+	if (!IsValid(GetOwner()) || !GetWorld()) { return; }
 	QueryParams.AddIgnoredActor(GetOwner());
 	QueryParams.bTraceComplex = false;
 	QueryParams.bIgnoreBlocks = false;
@@ -33,7 +34,9 @@ void ULimenLineTraceInteractionComponent::SetupInteraction()
 }
 
 void ULimenLineTraceInteractionComponent::UpdateInteraction(const float DeltaTime)
-{	
+{
+	SetCurrentInteractable(nullptr);
+	if (!GetWorld()) { return; }
 	FVector Start, End;
 	if (UNLIKELY(!GetOwnerViewPoint(Start, End))) { return; }
 
@@ -44,7 +47,8 @@ void ULimenLineTraceInteractionComponent::UpdateInteraction(const float DeltaTim
 		for (FHitResult& Result : InteractionResults)
 		{
 			auto* InteractableComponent = Cast<ULimenInteractableComponent>(Result.GetComponent());
-			if (LIKELY(!InteractableComponent)) { continue; }
+			if (!IsValid(InteractableComponent) || !InteractableComponent->IsActive() ||
+				!IsValid(InteractableComponent->GetOwner()) || InteractableComponent->GetOwner()->IsActorBeingDestroyed()) { continue; }
 			InteractionHit = &Result;
 			SetCurrentInteractable(InteractableComponent);
 			break;

@@ -104,6 +104,18 @@ void ALimenWeapon::BeginDestroy()
 	}
 }
 
+void ALimenWeapon::EndPlay(EEndPlayReason::Type EndPlayReason)
+{
+	if (GetWorld()) { GetWorld()->GetTimerManager().ClearAllTimersForObject(this); }
+	if (FireMethodObject) { FireMethodObject->Deinitialize(); FireMethodObject = nullptr; }
+	bIsHoldingTrigger = false;
+	bIsReloading = false;
+	bIsFiring = false;
+	WeaponOwnerController.Reset();
+	WeaponOwnerPawn = nullptr;
+	Super::EndPlay(EndPlayReason);
+}
+
 void ALimenWeapon::HoldTrigger()
 {
 	NETWORK_PREDICTION(SetFireStateInternal(true), Server_SetFireState(true))
@@ -152,11 +164,16 @@ bool ALimenWeapon::IsReloading() const
 
 bool ALimenWeapon::CanReload() const
 {
-	return !bIsReloading && CurrentAmmo < MagazineCapacity;
+	if (bIsReloading || MagazineCapacity <= 0 || CurrentAmmo >= MagazineCapacity) { return false; }
+	if (InfiniteAmmoType != EInfiniteAmmoType::Disabled) { return true; }
+	const ULimenInventoryComponent* Inventory = WeaponOwnerPawn ? WeaponOwnerPawn->FindComponentByClass<ULimenInventoryComponent>() : nullptr;
+	return Inventory && CompatibleAmmo && Inventory->PeekItems(CompatibleAmmo).Num() > 0;
 }
 
 bool ALimenWeapon::CanFire() const
 {
+	if (!FireMethodObject || !WeaponOwnerController.IsValid() || !IsValid(WeaponOwnerPawn) ||
+		!FMath::IsFinite(RoundsPerMinute) || RoundsPerMinute <= 0.f) { return false; }
 	if (bIsReloading)
 	{
 		return false;
@@ -308,9 +325,9 @@ float ALimenWeapon::GetRoundsPerMinute() const
 
 void ALimenWeapon::SetRoundsPerMinute(const float NewValue)
 {
-	if (RoundsPerMinute != NewValue)
+	if (FMath::IsFinite(NewValue) && RoundsPerMinute != NewValue)
 	{
-		RoundsPerMinute = NewValue;
+		RoundsPerMinute = FMath::Max(0.f, NewValue);
 		MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, RoundsPerMinute, this)
 	}
 }
@@ -319,14 +336,15 @@ void ALimenWeapon::BeginPlay()
 {
 	Super::BeginPlay();
 	
-	CurrentAmmo = InitialAmmo;
+	MagazineCapacity = FMath::Max(0, MagazineCapacity);
+	CurrentAmmo = FMath::Clamp(InitialAmmo, 0, MagazineCapacity);
 	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, CurrentAmmo, this)
 
 	if (HasAuthority())
 	{
-		if (!FireMethodClass.IsNull())
+		if (UClass* Class = FireMethodClass.LoadSynchronous(); Class && !Class->HasAnyClassFlags(CLASS_Abstract))
 		{
-			FireMethodObject = NewObject<ULimenWeaponFireMethod>(this, FireMethodClass.LoadSynchronous());
+			FireMethodObject = NewObject<ULimenWeaponFireMethod>(this, Class);
 			FireMethodObject->Initialize();
 		}
 	}
@@ -350,6 +368,9 @@ void ALimenWeapon::Dropped(AController* InController, APawn* InPawn)
 	}
 	
 	WeaponOwnerController.Reset();
+	WeaponOwnerPawn = nullptr;
+	SetFireStateInternal(false);
+	StopReloadTimer();
 }
 
 void ALimenWeapon::PickedUp(AController* InController, APawn* InPawn)
@@ -370,12 +391,14 @@ void ALimenWeapon::PickedUp(AController* InController, APawn* InPawn)
 
 void ALimenWeapon::DecrementAmmo(const int Value)
 {
+	if (Value <= 0) { return; }
 	switch (InfiniteAmmoType)
 	{
 	case EInfiniteAmmoType::InfiniteMagazines:
 	case EInfiniteAmmoType::Disabled:
 		{
-			CurrentAmmo -= Value;
+			CurrentAmmo = FMath::Max(0, CurrentAmmo - Value);
+			MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, CurrentAmmo, this)
 			OnAmmoUpdated.Broadcast(CurrentAmmo);
 		}
 		break;
@@ -409,8 +432,8 @@ void ALimenWeapon::WeaponFired()
 
 	if (HasAuthority() && !bIsSilenced)
 	{
-		UAISystem* AISystem = CastChecked<UAISystem>(GetWorld()->GetAISystem());
-		if (UAIPerceptionSystem* AIPerceptionSystem = AISystem->GetPerceptionSystem())
+		UAISystem* AISystem = GetWorld() ? Cast<UAISystem>(GetWorld()->GetAISystem()) : nullptr;
+		if (UAIPerceptionSystem* AIPerceptionSystem = AISystem ? AISystem->GetPerceptionSystem() : nullptr)
 		{
 			const FAINoiseEvent NoiseEvent(this, GetActorLocation(), GetAINoiseEventLoudness(),
 										   GetFireSoundRange());
@@ -478,6 +501,7 @@ void ALimenWeapon::Fire()
 			
 		check(FireMethodObject)
 		FireMethodObject->ProcessFire(WeaponOwnerController.Get(), WeaponOwnerPawn.Get(), this, 1.f);
+		++ShotsInARow;
 
 		if (HasAuthority())
 		{
@@ -519,9 +543,18 @@ void ALimenWeapon::Reload()
 
 	default:
 		{
+			ULimenInventoryComponent* Inventory = WeaponOwnerPawn ? WeaponOwnerPawn->FindComponentByClass<ULimenInventoryComponent>() : nullptr;
+			if (Inventory && CompatibleAmmo)
+			{
+				const auto Ammo = Inventory->GetItems(CompatibleAmmo, FMath::Max(0, MagazineCapacity - CurrentAmmo));
+				CurrentAmmo += Ammo.Num();
+				for (const auto& Item : Ammo) { if (AActor* Actor = Item->GetActor()) { Actor->Destroy(); } }
+				MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, CurrentAmmo, this)
+			}
 		}
 		break;
 	}
+	OnAmmoUpdated.Broadcast(CurrentAmmo);
 }
 
 void ALimenWeapon::OnRep_CurrentAmmo()
@@ -547,6 +580,7 @@ void ALimenWeapon::StartReloadTimer()
 	bIsReloading = true;
 	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, bIsReloading, this)
 	GetWorld()->GetTimerManager().SetTimer(ReloadTimer, this, &ThisClass::ReloadInternal, ReloadTimeInSeconds, false);
+	if (!FMath::IsFinite(ReloadTimeInSeconds) || ReloadTimeInSeconds <= 0.f) { ReloadInternal(); }
 }
 
 void ALimenWeapon::StopReloadTimer()
@@ -607,7 +641,7 @@ void ALimenWeapon::Server_SetReloadState_Implementation(const bool bEnabled)
 
 void ALimenWeapon::Multicast_ReloadCanceled_Implementation()
 {
-	if (const auto* OwnerPawn = GetOwner<APawn>(); OwnerPawn->IsLocallyControlled())
+	if (const auto* OwnerPawn = GetOwner<APawn>(); OwnerPawn && OwnerPawn->IsLocallyControlled())
 	{
 		return;
 	}
@@ -617,7 +651,7 @@ void ALimenWeapon::Multicast_ReloadCanceled_Implementation()
 
 void ALimenWeapon::Multicast_ReloadStart_Implementation()
 {
-	if (const auto* OwnerPawn = GetOwner<APawn>(); OwnerPawn->IsLocallyControlled())
+	if (const auto* OwnerPawn = GetOwner<APawn>(); OwnerPawn && OwnerPawn->IsLocallyControlled())
 	{
 		return;
 	}
@@ -644,6 +678,11 @@ void ALimenWeapon::SetFireStateInternal(const bool bEnabled)
 {
 	if (bEnabled != bIsHoldingTrigger)
 	{
+		if (!bEnabled)
+		{
+			ShotsInARow = 0;
+			if (bIsFiring) { Multicast_StopWeaponFire(); }
+		}
 		bIsHoldingTrigger = bEnabled;
 		bIsFiring = false;
 		
@@ -669,8 +708,7 @@ void ALimenWeapon::SetReloadStateInternal(const bool bEnabled)
 		if (bIsReloading)
 		{
 			StopReloadTimer();
+			Multicast_ReloadCanceled();
 		}
-
-		Multicast_ReloadCanceled();
 	}
 }

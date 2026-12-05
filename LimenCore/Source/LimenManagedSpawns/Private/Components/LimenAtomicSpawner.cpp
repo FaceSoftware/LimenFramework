@@ -23,26 +23,31 @@ TArray<AActor*> ULimenAtomicSpawner::SpawnItem(const TSubclassOf<AActor>& Class,
 {
 	TArray<AActor*> Result;
 
-	if (!IsActive() || !Class.Get())
+	UWorld* World = GetWorld();
+	if (!IsActive() || !IsValid(Class.Get()) || !IsValid(World) || Amount <= 0)
 	{
 		return Result;
 	}
 
-	const FRandomStreamRef RandomStream = ULimenGlobalRandomStreamSubsystem::Get()->GetGlobalRandomStream();
+	ULimenGlobalRandomStreamSubsystem* Random = ULimenGlobalRandomStreamSubsystem::Get();
+	if (!IsValid(Random))
+	{
+		return Result;
+	}
+	const FRandomStreamRef RandomStream = Random->GetGlobalRandomStream();
 	const FBoxSphereBounds SpawnBounds = GetLocalBounds().TransformBy(GetComponentTransform());
 
 	for (int i = 0; i < Amount; ++i)
 	{
 		const FVector SpawnLocation = SpawnBounds.Origin + UKismetMathLibrary::RandomPointInBoundingBoxFromStream(RandomStream.Get(), FVector::ZeroVector, SpawnBounds.BoxExtent);
 		
-		AActor* SpawnedActor = GetWorld()->SpawnActor(Class, &SpawnLocation, &FRotator::ZeroRotator);
+		AActor* SpawnedActor = World->SpawnActor(Class, &SpawnLocation, &FRotator::ZeroRotator);
 		if (IsValid(SpawnedActor))
 		{
 			Result.Push(SpawnedActor);
 			SpawnedActors.Push(SpawnedActor);
+			if (bSnapToFloor) SnapToFloor(SpawnedActor);
 		}
-
-		if (bSnapToFloor) SnapToFloor(SpawnedActor);
 	}
 
 	return Result;
@@ -65,6 +70,11 @@ int32 ULimenAtomicSpawner::GetSpawnedItemsCount() const
 
 void ULimenAtomicSpawner::SnapToFloor(AActor* Item) const
 {
+	if (!IsValid(Item) || !IsValid(GetWorld()))
+	{
+		return;
+	}
+
 	FCollisionQueryParams QueryParams;
 	QueryParams.AddIgnoredActor(Item);
 	QueryParams.bTraceComplex = true;

@@ -94,6 +94,7 @@ protected:
 	ESlateVisibility DefaultHiddenState;
 	
 	virtual void NativeConstruct() override;
+	virtual void NativeDestruct() override;
 	
 	virtual void WidgetVisible();
 	virtual void WidgetHidden();

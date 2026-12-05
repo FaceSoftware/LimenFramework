@@ -10,6 +10,7 @@
 ULimenSlotInventoryComponent::ULimenSlotInventoryComponent()
 {
 	bWantsInitializeComponent = true;
+	SetIsReplicatedByDefault(true);
 }
 
 void ULimenSlotInventoryComponent::InitializeComponent()
@@ -82,9 +83,8 @@ void ULimenSlotInventoryComponent::RemoveSlot(const FName& SlotName)
 
 void ULimenSlotInventoryComponent::DynamicAddSlot(const FName SlotName)
 {
-	check(HasBegunPlay())
-	check(GetOwner())
-	check(GetOwner()->HasAuthority())
+	if (!HasBegunPlay() || !GetOwner() || !GetOwner()->HasAuthority() || SlotName.IsNone() ||
+		ReplicatedSlots.Items.Contains(SlotName)) { return; }
 
 	const int32 Index = ReplicatedSlots.Items.Add(FLimenReplicatedInventorySlot(SlotName));
 	ReplicatedSlots.MarkItemDirty(ReplicatedSlots.Items[Index]);
@@ -95,9 +95,7 @@ void ULimenSlotInventoryComponent::DynamicAddSlot(const FName SlotName)
 
 void ULimenSlotInventoryComponent::DynamicRemoveSlot(const FName SlotName)
 {
-	check(HasBegunPlay())
-	check(GetOwner())
-	check(GetOwner()->HasAuthority())
+	if (!HasBegunPlay() || !GetOwner() || !GetOwner()->HasAuthority()) { return; }
 	
 	const int32 SlotIndex = ReplicatedSlots.Items.IndexOfByKey(SlotName);
 	if (SlotIndex == INDEX_NONE) { return; }
@@ -116,12 +114,19 @@ bool ULimenSlotInventoryComponent::DoesSlotExist(const FName& SlotName) const
 
 bool ULimenSlotInventoryComponent::AddItem(const FName& SlotName, const TScriptInterface<ILimenSlotInventoryItem>& Item)
 {
-	check(HasBegunPlay())
-	check(GetOwner())
-	check(GetOwner()->HasAuthority())
+	if (!HasBegunPlay() || !GetOwner() || !GetOwner()->HasAuthority()) { return false; }
 
-	if (!Item) { return false; }
+	if (!Item || !IsValid(Item.GetObject())) { return false; }
 	if (!Item->CompatibleSlots().Contains(SlotName)) { return false; }
+	if (ReplicatedSlots.Items.Contains(Item)) { return false; }
+	if (const FLimenInventorySlot* Definition = Slots.Find(FLimenInventorySlot(SlotName)); Definition && !Definition->AllowedClasses.IsEmpty())
+	{
+		const bool bAllowed = Definition->AllowedClasses.ContainsByPredicate([&Item](const UClass* Class)
+		{
+			return Class && Item.GetObject()->IsA(Class);
+		});
+		if (!bAllowed) { return false; }
+	}
 	
 	FLimenReplicatedInventorySlot* Slot = ReplicatedSlots.Items.FindByKey(SlotName);
 	if (!Slot) { return false; }
@@ -138,9 +143,7 @@ bool ULimenSlotInventoryComponent::AddItem(const FName& SlotName, const TScriptI
 
 bool ULimenSlotInventoryComponent::GetItem(const TScriptInterface<ILimenSlotInventoryItem>& Item)
 {
-	check(HasBegunPlay())
-	check(GetOwner())
-	check(GetOwner()->HasAuthority())
+	if (!HasBegunPlay() || !GetOwner() || !GetOwner()->HasAuthority()) { return false; }
 
 	if (!Item) { return false; }
 	FLimenReplicatedInventorySlot* Slot = ReplicatedSlots.Items.FindByKey(Item);
@@ -157,6 +160,7 @@ bool ULimenSlotInventoryComponent::GetItem(const TScriptInterface<ILimenSlotInve
 
 TScriptInterface<ILimenSlotInventoryItem> ULimenSlotInventoryComponent::GetItemFromSlot(const FName& SlotName)
 {
+	if (!HasBegunPlay() || !GetOwner() || !GetOwner()->HasAuthority()) { return nullptr; }
 	FLimenReplicatedInventorySlot* Slot = ReplicatedSlots.Items.FindByKey(SlotName);
 	if (!Slot) { return nullptr; }
 	if (!Slot->Item) { return nullptr; }
@@ -186,12 +190,15 @@ void ULimenSlotInventoryComponent::CreateSlots()
 	if (GetOwner() && GetOwner()->HasAuthority())
 	{
 		ReplicatedSlots.Items.Empty(Slots.Num());
+		ReplicatedSlotsSet.Empty(Slots.Num());
+		ReplicatedSlots.MarkArrayDirty();
 		ReplicatedSlots.Items.AddDefaulted(Slots.Num());
 		int32 Idx = 0;
 		for (const auto& Slot : Slots)
 		{
 			ReplicatedSlots.Items[Idx].SlotName = Slot.SlotName;
 			ReplicatedSlots.MarkItemDirty(ReplicatedSlots.Items[Idx]);
+			SlotAdded(Slot.SlotName);
 			Idx++;
 		}
 	}
@@ -201,21 +208,26 @@ void ULimenSlotInventoryComponent::CreateSlots()
 
 void ULimenSlotInventoryComponent::SlotAdded(const FName& SlotName)
 {
+	if (DoesSlotExist(SlotName)) { return; }
 	ReplicatedSlotsSet.Add(FLimenReplicatedInventorySlot(SlotName));
 	OnSlotCreated.Broadcast(SlotName, nullptr);
 }
 
 void ULimenSlotInventoryComponent::SlotRemoved(const FName& SlotName)
 {
+	const FLimenReplicatedInventorySlot* Slot = ReplicatedSlotsSet.Find(FLimenReplicatedInventorySlot(SlotName));
+	if (!Slot) { return; }
+	const auto RemovedItem = Slot->Item;
 	ReplicatedSlotsSet.Remove(FLimenReplicatedInventorySlot(SlotName));
-	OnSlotRemoved.Broadcast(SlotName, nullptr);
+	OnSlotRemoved.Broadcast(SlotName, RemovedItem);
 }
 
 void ULimenSlotInventoryComponent::SlotItemUpdated(const FName& SlotName,
 	const TScriptInterface<ILimenSlotInventoryItem>& Item)
 {
-	FLimenReplicatedInventorySlot& Slot = *ReplicatedSlotsSet.Find(FLimenReplicatedInventorySlot(SlotName));
-	Slot.Item = Item;
+	FLimenReplicatedInventorySlot* Slot = ReplicatedSlotsSet.Find(FLimenReplicatedInventorySlot(SlotName));
+	if (!Slot || Slot->Item == Item) { return; }
+	Slot->Item = Item;
 	
-	OnSlotItemUpdated.Broadcast(Slot.SlotName, Item);
+	OnSlotItemUpdated.Broadcast(SlotName, Item);
 }

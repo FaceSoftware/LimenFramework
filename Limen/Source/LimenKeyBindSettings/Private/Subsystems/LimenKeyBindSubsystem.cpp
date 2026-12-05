@@ -96,34 +96,46 @@ UInputMappingContext* ULimenKeyBindSubsystem::GetPlayerInputMappingContext(
 {
 	if (!PlayerControllerClass) return nullptr;
 
+	UClass* BestClass = nullptr;
+	UInputMappingContext* BestContext = nullptr;
 	for (auto& PlayerMappingContext : PlayerMappingContexts)
 	{
-		if (PlayerControllerClass->IsChildOf(PlayerMappingContext.Key.LoadSynchronous()))
+		UClass* MappingClass = PlayerMappingContext.Key.LoadSynchronous();
+		if (MappingClass && PlayerMappingContext.Value.IsValid() && PlayerControllerClass->IsChildOf(MappingClass)
+			&& (!BestClass || MappingClass->IsChildOf(BestClass)))
 		{
-			return PlayerMappingContext.Value.Get();
+			BestClass = MappingClass;
+			BestContext = PlayerMappingContext.Value.Get();
 		}
 	}
 
-	return nullptr;
+	return BestContext;
 }
 
 UInputMappingContext* ULimenKeyBindSubsystem::GetPawnInputMappingContext(const TSubclassOf<APawn>& Pawn) const
 {
 	if (!Pawn) return nullptr;
 
+	UClass* BestClass = nullptr;
+	UInputMappingContext* BestContext = nullptr;
 	for (auto& Context : PawnMappingContexts)
 	{
-		if (Pawn->GetDefaultObject()->IsA(Context.Key.LoadSynchronous()))
+		UClass* MappingClass = Context.Key.LoadSynchronous();
+		if (MappingClass && Context.Value.IsValid() && Pawn->IsChildOf(MappingClass)
+			&& (!BestClass || MappingClass->IsChildOf(BestClass)))
 		{
-			return Context.Value.Get();
+			BestClass = MappingClass;
+			BestContext = Context.Value.Get();
 		}
 	}
 
-	return nullptr;
+	return BestContext;
 }
 
 UInputMappingContext* ULimenKeyBindSubsystem::GetInputMappingByAction(const UInputAction* Action) const
 {
+	if (!Action) return nullptr;
+
 	auto* Context = MappingContexts.FindByPredicate([this, &Action] (const TStrongObjectPtr<UInputMappingContext>& MappingContext)
 	{
 		return MappingContext->GetMappings().FindByPredicate([this, &Action] (const FEnhancedActionKeyMapping& KeyMapping)
@@ -162,6 +174,8 @@ FEnhancedActionKeyMapping& ULimenKeyBindSubsystem::GetActionKeyMappingByAction(c
 bool ULimenKeyBindSubsystem::SetActionKeyMappingByAction(const UInputAction* Action,
 	const FEnhancedActionKeyMapping& InActionKeyMapping)
 {
+	if (!Action || InActionKeyMapping.Action != Action) return false;
+
 	for (const auto& MappingContext : MappingContexts)
 	{
 		const int32 Index = MappingContext->GetMappings().IndexOfByPredicate(

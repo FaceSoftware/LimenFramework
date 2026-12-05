@@ -6,6 +6,9 @@
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Framework/Application/SlateApplication.h"
+#include "Misc/App.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Settings/LimenWindowModeSetting.h"
 #include "Subsystems/LimenModularSettingsSubsystem.h"
 
@@ -33,22 +36,35 @@ ULimenDisplayMonitorSetting::ULimenDisplayMonitorSetting() : Super()
 
 bool ULimenDisplayMonitorSetting::CanEdit() const
 {
-	return FSlateApplication::Get().GetCachedDisplayMetricsByRef().MonitorInfo.Num() > 1 && bCanEditOverride;
+	return FSlateApplication::IsInitialized() &&
+		FSlateApplication::Get().GetCachedDisplayMetricsByRef().MonitorInfo.Num() > 1 && bCanEditOverride;
 }
 
 void ULimenDisplayMonitorSetting::SetDefaults()
 {
 	Super::SetDefaults();
-	
-	if (!bAllowEditIfWindowed)
+	if (WindowModeSetting.IsValid())
 	{
-		WindowModeSetting = GetOwnerSubsystem()->GetItem<ULimenWindowModeSetting>();
+		WindowModeSetting->OnSettingApplied.RemoveAll(this);
+	}
+	WindowModeSetting.Reset();
+	bCanEditOverride = true;
+	
+	if (ULimenModularSettingsSubsystem* Owner = GetTypedOuter<ULimenModularSettingsSubsystem>();
+		!bAllowEditIfWindowed && Owner)
+	{
+		WindowModeSetting = Owner->GetItem<ULimenWindowModeSetting>();
 		if (WindowModeSetting.IsValid())
 		{
 			WindowModeSetting->OnSettingApplied.AddUObject(this, &ThisClass::WindowModeSettingApplied);
+			WindowModeSettingApplied(WindowModeSetting.Get());
 		}
 	}
 	
+	PossibleSelections.Reset();
+	DefaultSelectionId = NAME_None;
+	if (!FSlateApplication::IsInitialized()) { return; }
+
 	FDisplayMetrics DisplayMetrics;
 	FSlateApplication::Get().GetDisplayMetrics(DisplayMetrics);
 
@@ -56,8 +72,11 @@ void ULimenDisplayMonitorSetting::SetDefaults()
 	
 	for (const FMonitorInfo& Monitor : DisplayMetrics.MonitorInfo)
 	{
+		const FName MonitorId(Monitor.ID);
+		if (MonitorId.IsNone() || PossibleSelections.Contains(MonitorId)) { continue; }
+
 		FSelectionSettingEntry Entry;
-		Entry.Id = FName(Monitor.ID);
+		Entry.Id = MonitorId;
 		Entry.SettingEntryDisplayText = FText::FromString(Monitor.FriendlyName);
 		
 		if (Monitor.bIsPrimary)
@@ -73,6 +92,44 @@ void ULimenDisplayMonitorSetting::SetDefaults()
 		
 		PossibleSelections.Push(MoveTemp(Entry));
 	}
+	if (DefaultSelectionId.IsNone() && !PossibleSelections.IsEmpty())
+	{
+		DefaultSelectionId = PossibleSelections[0].Id;
+	}
+}
+
+void ULimenDisplayMonitorSetting::PostDataLoaded()
+{
+	ULimenSetting::PostDataLoaded();
+	if (CanEdit() && IsValueValid(GetAppliedValue()))
+	{
+		SetNewValue(GetAppliedValue());
+	}
+	else
+	{
+		SetDefaultValue();
+	}
+	ApplySetting();
+}
+
+const FMonitorInfo* ULimenDisplayMonitorSetting::ResolveMonitor(const FDisplayMetrics& DisplayMetrics, FName MonitorId)
+{
+	const FMonitorInfo* Monitor = DisplayMetrics.MonitorInfo.FindByPredicate([MonitorId](const FMonitorInfo& Test)
+	{
+		return !MonitorId.IsNone() && FName(Test.ID) == MonitorId;
+	});
+	if (!Monitor)
+	{
+		Monitor = DisplayMetrics.MonitorInfo.FindByPredicate([](const FMonitorInfo& Test) { return Test.bIsPrimary; });
+	}
+	return Monitor ? Monitor : (DisplayMetrics.MonitorInfo.IsEmpty() ? nullptr : &DisplayMetrics.MonitorInfo[0]);
+}
+
+bool ULimenDisplayMonitorSetting::CanMoveGameWindow()
+{
+	return FSlateApplication::IsInitialized() && FApp::CanEverRender() && !IsRunningCommandlet() &&
+		!FParse::Param(FCommandLine::Get(), TEXT("RenderOffscreen")) && GEngine && GEngine->GameViewport &&
+		GEngine->GameViewport->GetWindow().IsValid();
 }
 
 void ULimenDisplayMonitorSetting::ApplySettingImplementation(const bool bUserRequest)
@@ -83,7 +140,8 @@ void ULimenDisplayMonitorSetting::ApplySettingImplementation(const bool bUserReq
 	if (bApplySettingInEditor)
 #endif
 	{
-		const TSharedPtr<SWindow> GameWindow = FSlateApplication::Get().GetActiveTopLevelWindow();
+		if (!CanMoveGameWindow()) { return; }
+		const TSharedPtr<SWindow> GameWindow = GEngine->GameViewport->GetWindow();
 		if (!GameWindow.IsValid()) { return; }
 	
 		FDisplayMetrics DisplayMetrics;
@@ -91,12 +149,8 @@ void ULimenDisplayMonitorSetting::ApplySettingImplementation(const bool bUserReq
 	
 		const FName TargetMonitorId = GetCurrentValue().Id;
 
-		const FMonitorInfo* TargetMonitorPtr = DisplayMetrics.MonitorInfo.FindByPredicate([&] (const FMonitorInfo& Test)
-		{
-			return Test.ID == TargetMonitorId;
-		});
-	
-		checkf(TargetMonitorPtr, InvalidSelectionApplyAttemptMessage)
+		const FMonitorInfo* TargetMonitorPtr = ResolveMonitor(DisplayMetrics, TargetMonitorId);
+		if (!TargetMonitorPtr) { return; }
 	
 		FVector2D TargetLocation;
 		TargetLocation.X = TargetMonitorPtr->WorkArea.Left;
@@ -108,7 +162,7 @@ void ULimenDisplayMonitorSetting::ApplySettingImplementation(const bool bUserReq
 
 void ULimenDisplayMonitorSetting::WindowModeSettingApplied(const ULimenSetting* Setting)
 {
-	check(WindowModeSetting == Setting)
+	if (!WindowModeSetting.IsValid() || WindowModeSetting.Get() != Setting) { return; }
 	
 	bCanEditOverride = WindowModeSetting->GetAppliedWindowMode() != EWindowMode::Windowed;
 }

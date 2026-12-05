@@ -132,6 +132,7 @@ void FGridInventoryCell::AddChild(FGridInventoryCell* Child)
 
 const FGridItemDefinition* FGridInventoryCell::GetDefinition() const
 {
+	if (ParentCell) { return ParentCell->GetDefinition(); }
 	return &GridItemDefinition;
 }
 
@@ -566,7 +567,8 @@ ULimenGridInventoryComponent::FItemScriptInterface ULimenGridInventoryComponent:
 	FItemScriptInterface OutGridItem = GetItemInternal(nullptr, Coordinates, ParentCell);
 	if (!OutGridItem) { return nullptr; }
 	
-	ItemRemovedInternal(OutGridItem, FInventoryCellUpdate(Coordinates, ParentCell));
+	const FIntVector2 RootCoordinates = IndexToCoordinate(static_cast<int32>(ParentCell - Cells.GetData()));
+	ItemRemovedInternal(OutGridItem, FInventoryCellUpdate(RootCoordinates, ParentCell));
 	return OutGridItem;
 }
 
@@ -601,7 +603,7 @@ bool ULimenGridInventoryComponent::CanAddItem(const FItemScriptInterface& Item, 
 		{
 			for (const bool& bRotate : FlipFlop)
 			{
-				if (const FIntVector2 CurrentCoordinates(X, Y); CanAddItemAt(Item, CurrentCoordinates, bOutRotate))
+				if (const FIntVector2 CurrentCoordinates(X, Y); CanAddItemAt(Item, CurrentCoordinates, bRotate))
 				{
 					bOutRotate = bRotate;
 					return true;
@@ -642,7 +644,7 @@ bool ULimenGridInventoryComponent::CanAddItemAt(const FItemScriptInterface& Item
 
 			if (!bIsFree && !bIsSameItem)
 			{
-				return bCanStack && CurrentCoordinates == Coordinates && CurrentCellItems.Num() < CurrentCell.
+				return bCanStack && CurrentCell.IsParent() && CurrentCoordinates == Coordinates && CurrentCellItems.Num() < CurrentCell.
 					GetDefinition()->StackLimit;
 			}
 		}

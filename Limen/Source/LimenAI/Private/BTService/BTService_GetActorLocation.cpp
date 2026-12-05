@@ -22,14 +22,22 @@ void UBTService_GetActorLocation::TickNode(UBehaviorTreeComponent& OwnerComp, ui
 {
 	Super::TickNode(OwnerComp, NodeMemory, DeltaSeconds);
 
-	const UBlackboardData& Data = *OwnerComp.GetBlackboardComponent()->GetBlackboardAsset();
-	Target.ResolveSelectedKey(Data);
-	OutLocation.ResolveSelectedKey(Data);
+	UBlackboardComponent* Blackboard = OwnerComp.GetBlackboardComponent();
+	if (!IsValid(Blackboard) || !IsValid(Blackboard->GetBlackboardAsset())) return;
 
-	if (Target.IsNone() || !Target.IsSet() || !OutLocation.IsSet()) return;
+	FBlackboardKeySelector TargetKey = Target;
+	FBlackboardKeySelector LocationKey = OutLocation;
+	TargetKey.ResolveSelectedKey(*Blackboard->GetBlackboardAsset());
+	LocationKey.ResolveSelectedKey(*Blackboard->GetBlackboardAsset());
+	if (!LocationKey.IsSet()) return;
 
-	UObject* TargetObject = OwnerComp.GetBlackboardComponent()->GetValueAsObject(Target.SelectedKeyName);
-	const AActor* TargetActor = CastChecked<AActor>(TargetObject);
-	OwnerComp.GetBlackboardComponent()->SetValueAsVector(OutLocation.SelectedKeyName,
-														 TargetActor->GetActorLocation());
+	const AActor* TargetActor = TargetKey.IsSet()
+		? Cast<AActor>(Blackboard->GetValueAsObject(TargetKey.SelectedKeyName)) : nullptr;
+	if (!IsValid(TargetActor) || TargetActor->GetWorld() != OwnerComp.GetWorld())
+	{
+		Blackboard->ClearValue(LocationKey.SelectedKeyName);
+		return;
+	}
+
+	Blackboard->SetValueAsVector(LocationKey.SelectedKeyName, TargetActor->GetActorLocation());
 }

@@ -20,10 +20,7 @@ public:
 	template<class T>
 	FLimenPolymorphicData& operator=(const T& InData)
 	{
-		if (*this != &InData)
-		{
-			SetDataInternal(InData);
-		}
+		SetDataInternal(InData);
 		return *this;
 	}
 	FLimenPolymorphicData& operator=(const FLimenPolymorphicData& InData);
@@ -31,7 +28,7 @@ public:
 	template<class T>
 	bool ContainsDataType() const
 	{
-		return DataType == FLimenTypeRegistry::GetTypeID<T>();
+		return Data && DataSize == sizeof(T) && DataType == FLimenTypeRegistry::GetTypeID<T>();
 	}
 	
 	template<class T>
@@ -45,7 +42,9 @@ public:
 	{
 		static_assert(std::is_trivially_copyable_v<T>, "T must be trivially copyable");
 		checkf(ContainsDataType<T>(), TEXT("Mismatched type extraction"))
-		return *reinterpret_cast<T*>(Data.Get());
+		T Value;
+		FMemory::Memcpy(&Value, Data.Get(), sizeof(T));
+		return Value;
 	}
 
 	void Serialize(FArchive& Ar);
@@ -58,6 +57,7 @@ private:
 	template<class T>
 	void SetDataInternal(const T& InData)
 	{		
+		static_assert(std::is_trivially_copyable_v<T>, "T must be trivially copyable");
 		DataType = FLimenTypeRegistry::GetTypeID<T>();
 		DataSize = sizeof(InData);
 		

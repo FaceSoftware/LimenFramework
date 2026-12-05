@@ -11,6 +11,7 @@ ULimenTimerComponent::ULimenTimerComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
 	SetIsReplicatedByDefault(true);
+	Start = End = InvalidTime;
 }
 
 void ULimenTimerComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -28,7 +29,10 @@ void ULimenTimerComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-	ResetTimer();
+	if (GetOwner()->HasAuthority())
+	{
+		ResetTimer();
+	}
 }
 
 void ULimenTimerComponent::ResetTimer()

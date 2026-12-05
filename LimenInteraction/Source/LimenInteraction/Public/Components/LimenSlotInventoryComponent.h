@@ -82,7 +82,7 @@ public:
 	T* GetItemFromSlot(const FName& SlotName)
 	{
 		static_assert(TIsDerivedFrom<T, UObject>::Value);		
-		return Cast<T>(GetItemFromSlot(SlotName));
+		return Cast<T>(GetItemFromSlot(SlotName).GetObject());
 	}
 	template<typename T>
 	TScriptInterface<T> GetItemInterfaceFromSlot(const FName& SlotName)

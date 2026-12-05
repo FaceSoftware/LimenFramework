@@ -32,6 +32,8 @@ void ULimenLoadingScreenWidget::NativeConstruct()
 	{
 		if (auto* LevelTransition = GetGameInstance()->GetSubsystem<ULimenLevelTransitionSubsystem>())
 		{
+			LevelTransition->OnPSOProgressUpdated.RemoveAll(this);
+			LevelTransition->OnLoadingCompleted.RemoveAll(this);
 			LevelTransition->OnPSOProgressUpdated.AddUObject(this, &ThisClass::PSOBatchingUpdated);
 			LevelTransition->OnLoadingCompleted.AddUObject(this, &ThisClass::LoadingCompleted);
 		}
@@ -46,7 +48,8 @@ void ULimenLoadingScreenWidget::NativeDestruct()
 	{
 		if (auto* LevelTransition = GetGameInstance()->GetSubsystem<ULimenLevelTransitionSubsystem>())
 		{
-			LevelTransition->OnPSOProgressUpdated.AddUObject(this, &ThisClass::PSOBatchingUpdated);
+			LevelTransition->OnPSOProgressUpdated.RemoveAll(this);
+			LevelTransition->OnLoadingCompleted.RemoveAll(this);
 		}
 	}
 }
@@ -61,7 +64,8 @@ void ULimenLoadingScreenWidget::LoadingCompleted()
 
 void ULimenLoadingScreenWidget::ShowWidgetMethod()
 {
-	UGameViewportClient* ViewportClient = GetWorld()->GetGameViewport();
+	UGameViewportClient* ViewportClient = GetWorld() ? GetWorld()->GetGameViewport() : nullptr;
+	if (!ViewportClient) { return; }
 	ViewportClient->AddViewportWidgetContent(TakeWidget(), GetWidgetLevel());
 	SetVisibility(GetDefaultVisibleState());
 
@@ -70,8 +74,8 @@ void ULimenLoadingScreenWidget::ShowWidgetMethod()
 
 void ULimenLoadingScreenWidget::HideWidgetMethod()
 {
-	UGameViewportClient* ViewportClient = GetWorld()->GetGameViewport();
-	ViewportClient->RemoveViewportWidgetContent(TakeWidget());
+	UGameViewportClient* ViewportClient = GetWorld() ? GetWorld()->GetGameViewport() : nullptr;
+	if (ViewportClient) { ViewportClient->RemoveViewportWidgetContent(TakeWidget()); }
 	SetVisibility(GetDefaultHiddenState());
 
 	bIsShowing = false;

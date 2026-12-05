@@ -20,7 +20,7 @@ public:
 	}
 	
 private:
-	inline static uint32 TypeCounter = 0;
+	inline static TAtomic<uint32> TypeCounter{0};
 };
 
 class FLimenCoreModule : public IModuleInterface
@@ -30,4 +30,9 @@ public:
 	/** IModuleInterface implementation */
 	virtual void StartupModule() override;
 	virtual void ShutdownModule() override;
+
+private:
+#if WITH_DEV_AUTOMATION_TESTS
+	FDelegateHandle AutomationCleanupHandle;
+#endif
 };

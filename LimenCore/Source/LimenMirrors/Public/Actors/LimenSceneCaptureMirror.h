@@ -36,6 +36,7 @@ protected:
 	float ClipPlaneOffset;
 
 private:
+	friend struct FLimenMirrorTestAccess;
 	TWeakObjectPtr<APlayerController> LocalPlayerController;
 	FVector2D CachedViewportSize;
 	float CachedFOV;

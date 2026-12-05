@@ -21,6 +21,7 @@ ULimenCultureSetting::ULimenCultureSetting()
 void ULimenCultureSetting::SetDefaults()
 {
 	Super::SetDefaults();
+	PossibleSelections.Empty();
 	
 	const TArray<FString> AvailableCultures = FTextLocalizationManager::Get().GetLocalizedCultureNames(
 		ELocalizationLoadFlags::Game);
@@ -44,7 +45,13 @@ void ULimenCultureSetting::SetDefaults()
 	DefaultEntry.Id = FName(CultureRef->GetName()); // Fast lookup when applying setting
 	DefaultEntry.SettingEntryDisplayText = FText::FromString(CultureRef->GetNativeName());
 	
-	PossibleSelections.Add(DefaultEntry);
+	if (!PossibleSelections.ContainsByPredicate([&DefaultEntry](const FSelectionSettingEntry& Entry)
+	{
+		return Entry.Id == DefaultEntry.Id;
+	}))
+	{
+		PossibleSelections.Add(DefaultEntry);
+	}
 	DefaultSelectionId = FName(DefaultEntry.Id);
 }
 

@@ -11,29 +11,12 @@
 
 int64 ULimenMath::RoundToNearestInteger(const double Value)
 {
-	const int64 Above = static_cast<int64>(Value + 1);
-	const double AboveDifference = FMath::Abs(Value - Above);
-	const int64 Below = static_cast<int64>(Value);
-	const double BelowDifference = FMath::Abs(Value - Below);
-	return BelowDifference > AboveDifference ? Above : Below;
+	return FMath::RoundToInt64(Value);
 }
 
 double ULimenMath::RoundToNearestDouble(const double Value, const uint8 NumDecimals)
 {
-	if (NumDecimals == 0)
-	{
-		return RoundToNearestInteger(Value);
-	}
-
-	uint64 Factor = 1;
-	for (int i = 0; i < NumDecimals; ++i)
-	{
-		Factor *= 10;
-	}
-
-	const uint64 Integer = RoundToNearestInteger(Value * Factor);
-	const double Output = Integer / Factor;
-	return Output;
+	return Limen::Math::RoundToNearestDecimal(Value, NumDecimals);
 }
 
 float ULimenMath::RoundToNearestFloat(const float Value, const uint8 NumDecimals)
@@ -44,16 +27,18 @@ float ULimenMath::RoundToNearestFloat(const float Value, const uint8 NumDecimals
 void ULimenMath::RotateActorAroundPoint(AActor* Actor, const FVector Point, const double DegreeRotation,
                                         const FVector Axis)
 {
+	if (Actor == nullptr)
+	{
+		return;
+	}
 	const FVector ActorLocation = Actor->GetActorLocation();
 	const FVector Radius = ActorLocation - Point;
 
 	const FVector AxisNormal = Axis.GetSafeNormal();
 	const FVector NewLocation = Point + Radius.RotateAngleAxis(DegreeRotation, AxisNormal);
 
-	FRotator NewRotation;
-	NewRotation.Yaw = AxisNormal.Z * DegreeRotation;
-	NewRotation.Pitch = AxisNormal.Y * DegreeRotation;
-	NewRotation.Roll = AxisNormal.X * DegreeRotation;
+	const FQuat RotationQuat(AxisNormal, FMath::DegreesToRadians(DegreeRotation));
+	const FQuat NewRotation = RotationQuat * Actor->GetActorQuat();
 
 	Actor->SetActorLocation(NewLocation, false, nullptr, ETeleportType::TeleportPhysics);
 	Actor->SetActorRotation(NewRotation, ETeleportType::TeleportPhysics);
@@ -63,7 +48,7 @@ bool ULimenMath::RotatePawnAroundPoint(AController* Controller, const FVector Po
 									   const FVector Axis)
 {
 	// Check if we have a valid controller and a controlled pawn
-	if (Controller && Controller->GetPawn())
+	if (Controller == nullptr || Controller->GetPawn() == nullptr)
 	{
 		return false;
 	}
@@ -83,15 +68,15 @@ bool ULimenMath::RotatePawnAroundPoint(AController* Controller, const FVector Po
 	const FVector NewLocation = Point + RotatedOffset;
 
 	// Step 5: Calculate the new rotation for the pawn by combining the current rotation with the rotation quaternion
-	const FQuat NewPawnRotation = Pawn->GetActorQuat() * RotationQuat;
+	const FQuat NewPawnRotation = RotationQuat * Pawn->GetActorQuat();
 
 	// Step 6: Update the pawn's transform
-	const FTransform NewTransform(NewPawnRotation, NewLocation);
+	const FTransform NewTransform(NewPawnRotation, NewLocation, Pawn->GetActorScale3D());
 	Pawn->SetActorTransform(NewTransform);
 
 	// Step 7: Update the control rotation to maintain the pawn's orientation relative to the world
 	const FRotator NewControlRotation = NewPawnRotation.Rotator();
-	Controller->SetControlRotation(NewControlRotation.GetInverse());
+	Controller->SetControlRotation(NewControlRotation);
 
 
 	return true;
@@ -137,7 +122,7 @@ FTransform ULimenMath::RotateTransform(const FTransform TransformToRotate, const
 	TranslatedTransform.AddToTranslation(-RotationCenter);
 
 	// Apply the rotation to the translated transform
-	FTransform RotatedTransform(RotationQuat * TranslatedTransform.GetRotation(), TranslatedTransform.GetTranslation(),
+	FTransform RotatedTransform(RotationQuat * TranslatedTransform.GetRotation(), RotationQuat.RotateVector(TranslatedTransform.GetTranslation()),
 								TranslatedTransform.GetScale3D());
 
 	// Translate the rotated transform back to the original space
@@ -154,6 +139,7 @@ AActor* ULimenMath::GetClosestActorTo(const FVector& Location, const TArray<AAct
 
 	for (AActor* Test : ActorsList)
 	{
+		if (!IsValid(Test)) { continue; }
 		const double CurrentDistance = FVector::DistSquared(Location, Test->GetActorLocation());
 		if (CurrentDistance < ClosestDistance)
 		{
@@ -173,7 +159,7 @@ AActor* ULimenMath::GetClosestActorOfClassTo(const FVector& Location, const TArr
 
 	for (AActor* Test : ActorsList)
 	{
-		if (!Test->GetClass()->IsChildOf(InClass)) { continue; }
+		if (!IsValid(Test) || !InClass || !Test->GetClass()->IsChildOf(InClass)) { continue; }
 		
 		float CurrentDistance = TNumericLimits<float>::Max();
 
@@ -200,6 +186,7 @@ UPrimitiveComponent* ULimenMath::GetClosestComponentTo(const FVector& Location,
 
 	for (UPrimitiveComponent* Test : ComponentsList)
 	{
+		if (!IsValid(Test)) { continue; }
 		// double CurrentDistance = Test->GetClosestPointOnCollision(Location, ClosestPoint);
 		float CurrentDistance = -1.f;
 		FVector ClosestPoint;
@@ -227,32 +214,37 @@ bool ULimenMath::ConeTraceMultiByProfile(const UWorld* World, const FConeData& I
 										 const FCollisionResponseParams& ResponseParams,
 										 const float TraceResolution, const bool bThreadSafe)
 {
-	if (World == nullptr)
+	OutHits.Empty();
+	if (World == nullptr || !InConeData.IsPossible() || !FMath::IsFinite(TraceResolution) || TraceResolution <= 0.f)
 	{
 		return false;
 	}
 
 	bool bBlockingHit = false;
-	OutHits.Empty();
-	const uint32 NumberOfTraces = InConeData.GetHeight() / (1 / TraceResolution);
+	const double TraceCount = FMath::CeilToDouble(static_cast<double>(InConeData.GetHeight()) * TraceResolution);
+	if (TraceCount > MAX_int32)
+	{
+		return false;
+	}
+	const int32 NumberOfTraces = FMath::Max(1, static_cast<int32>(TraceCount));
 	const float TracePositionIncrement = InConeData.GetHeight() / NumberOfTraces;
 
 	float CurrentHeight = 0.f;
 	FVector CurrentTracePosition = InConeData.GetApex();
-	for (uint32 i = 0; i < NumberOfTraces; ++i)
+	for (int32 i = 0; i < NumberOfTraces; ++i)
 	{
 		TArray<FHitResult> TempOutHits;
-		const float TempSphereRadius = InConeData.GetRadiusAtHeight(CurrentHeight);
+		const float TempSphereRadius = InConeData.GetRadiusAtHeight(CurrentHeight + TracePositionIncrement);
 
-		const FVector ConeBaseCenterLocalPosition = InConeData.GetSafeBaseCenterPoint();
-		const FVector EndTrace = CurrentTracePosition + ConeBaseCenterLocalPosition;
-		bBlockingHit = World->SweepMultiByProfile(TempOutHits, CurrentTracePosition, EndTrace, FQuat::Identity, ProfileName, FCollisionShape::MakeSphere(InConeData.GetBaseRadius()), QueryParams);
+		const FVector EndTrace = CurrentTracePosition + InConeData.GetOrientation().GetForwardVector() * TracePositionIncrement;
+		bBlockingHit |= World->SweepMultiByProfile(TempOutHits, CurrentTracePosition, EndTrace, FQuat::Identity,
+			ProfileName, FCollisionShape::MakeSphere(TempSphereRadius), QueryParams);
 		
 		if (!TempOutHits.IsEmpty())
 		{
-			bool bIsRepeated = false;
 			for (const auto& TempOutHit : TempOutHits)
 			{
+				bool bIsRepeated = false;
 				for (const auto& Hit : OutHits)
 				{
 					if (Hit.GetActor() == TempOutHit.GetActor())
@@ -271,18 +263,18 @@ bool ULimenMath::ConeTraceMultiByProfile(const UWorld* World, const FConeData& I
 #if !(UE_BUILD_TEST || UE_BUILD_SHIPPING)
 			if (QueryParams.bDebugQuery && !bThreadSafe)
 			{
-				FPlane Plane(InConeData.GetOrientation().GetRotationAxis());
+				FPlane Plane(InConeData.GetOrientation().GetForwardVector());
 				FVector VectorA, VectorB;
 				Plane.FindBestAxisVectors(VectorA, VectorB);
 				DrawDebugCircle(World, CurrentTracePosition, TempSphereRadius, 64, FColor::Green,
 								false, -1, 0, 5.f,
-								VectorA, VectorA);
+								VectorA, VectorB);
 			}
 #endif
 		}
 		
 		CurrentHeight += TracePositionIncrement;
-		CurrentTracePosition += InConeData.GetOrientation().GetRotationAxis() * TracePositionIncrement;
+		CurrentTracePosition += InConeData.GetOrientation().GetForwardVector() * TracePositionIncrement;
 	}
 
 	return bBlockingHit;
@@ -290,7 +282,7 @@ bool ULimenMath::ConeTraceMultiByProfile(const UWorld* World, const FConeData& I
 
 bool ULimenMath::IsInteger(const double Test)
 {
-	return FMath::Abs(Test - FMath::RoundToInt(Test)) < UE_DOUBLE_KINDA_SMALL_NUMBER;
+	return FMath::Abs(Test - FMath::RoundToDouble(Test)) < UE_DOUBLE_KINDA_SMALL_NUMBER;
 }
 
 FRotator ULimenMath::ClampToMajorAxis(const FRotator InRotator)
@@ -301,7 +293,7 @@ FRotator ULimenMath::ClampToMajorAxis(const FRotator InRotator)
 	for (int i = 0; i < 3; ++i)
 	{
 		const float Angle = RotationVector[i];
-		if (Angle >= 315.f && Angle <= 45.f)
+		if (Angle >= 315.f || Angle <= 45.f)
 		{
 			RotationVector[i] = 0.f;
 		}
@@ -335,9 +327,10 @@ float ULimenMath::QuantizeWithHysteresis(const float AngleDegrees, const float S
 
 float ULimenMath::SignedAngleAroundAxis(const FVector& From, const FVector& To, const FVector& Axis)
 {
-	const FVector f = From - FVector::DotProduct(From, Axis) * Axis;
-	const FVector t = To   - FVector::DotProduct(To,   Axis) * Axis;
-	const float s = FVector::DotProduct(Axis, FVector::CrossProduct(f, t));
-	const float c = FVector::DotProduct(f.GetSafeNormal(), t.GetSafeNormal());
+	const FVector Normal = Axis.GetSafeNormal();
+	const FVector f = (From - FVector::DotProduct(From, Normal) * Normal).GetSafeNormal();
+	const FVector t = (To - FVector::DotProduct(To, Normal) * Normal).GetSafeNormal();
+	const float s = FVector::DotProduct(Normal, FVector::CrossProduct(f, t));
+	const float c = FVector::DotProduct(f, t);
 	return FMath::RadiansToDegrees(FMath::Atan2(s, c));
 }

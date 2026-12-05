@@ -93,6 +93,12 @@ protected:
 	FBox InstanceAreaBoundingBox;
 	
 private:
+#if WITH_DEV_AUTOMATION_TESTS
+	friend class FLimenMeshGridTest;
+	friend class FLimenMeshRegenerationTest;
+	friend class FLimenMeshInvalidGeometryTest;
+#endif
+
 	TArray<int32> InstanceIndices;
 
 	virtual TArray<FVector> CalculatePoints() const;

@@ -7,6 +7,7 @@
 #include "CoreMinimal.h"
 #include "Interfaces/LimenOnlineManagerInterface.h"
 #include "Subsystems/GameInstanceSubsystem.h"
+#include "TimerManager.h"
 #include "LimenSteamOnlineManager.generated.h"
 
 class FOnlineSessionSearchResult;
@@ -57,12 +58,17 @@ public:
 	virtual TArray<FLimenOnlineUser> GetLobbyParticipants() override;
 
 private:
+	friend struct FLimenOnlineManagerTestAccess;
 	inline static const FName SessionIDKey = TEXT("SessionSteamID");
 
 	CSteamID CurrentLobbyID;
 	CSteamID CurrentLobbyGameServerID;
 	TArray<CSteamID> CurrentLobbyMembersID;
 	bool bIsLobbyHost;
+	bool bCallbacksActive = false;
+	uint64 CallbackGeneration = 0;
+	FTimerHandle TravelTimer;
+	void QueueNotification(FLimenLobbyDelegate ULimenSteamOnlineManager::* Delegate);
 
 	FCriticalSection CallbackDataSection;
 	STEAM_CALLBACK_MANUAL(ThisClass, LobbyCreated, LobbyCreated_t, LobbyCreatedCallback);

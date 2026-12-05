@@ -12,6 +12,18 @@ ULimenJsonBackendBridge::ULimenJsonBackendBridge()
 {
 }
 
+void ULimenJsonBackendBridge::BeginDestroy()
+{
+	TSet<FHttpRequestPtr> Requests = MoveTemp(PendingRequests);
+	PendingRequests.Reset();
+	for (const FHttpRequestPtr& Request : Requests)
+	{
+		Request->OnProcessRequestComplete().Unbind();
+		Request->CancelRequest();
+	}
+	Super::BeginDestroy();
+}
+
 void ULimenJsonBackendBridge::InitializeBackend(const FBackendConfig& Config)
 {
 	CurrentConfig = Config;
@@ -91,8 +103,8 @@ void ULimenJsonBackendBridge::GetRequestTimeout() const
 
 bool ULimenJsonBackendBridge::SendRequest(EHttpVerb Verb, const FString& Endpoint, const TSharedPtr<FJsonObject> Payload,
 	const FOnBackendResponse& Callback, const float CustomTimeout)
-{	
-	if (PendingRequests.Num() >= CurrentConfig.MaxPendingRequestsAllowed)
+{
+	if (HasAnyFlags(RF_BeginDestroyed | RF_FinishDestroyed) || PendingRequests.Num() >= CurrentConfig.MaxPendingRequestsAllowed)
 	{
 		return false;
 	}
@@ -139,11 +151,15 @@ bool ULimenJsonBackendBridge::SendRequest(EHttpVerb Verb, const FString& Endpoin
 	HttpRequest->OnProcessRequestComplete().BindUObject(this, &ULimenJsonBackendBridge::OnHttpResponseReceived, Callback);
 
 	// 6. Process asynchronously!
-	HttpRequest->ProcessRequest();
-	
 	PendingRequests.Add(HttpRequest);
+	if (!HttpRequest->ProcessRequest())
+	{
+		PendingRequests.Remove(HttpRequest);
+		HttpRequest->OnProcessRequestComplete().Unbind();
+		return false;
+	}
 	
-	LIMEN_LOG(LogLimen, Error, this, TEXT("Request sent to endpoint: %s"), *Endpoint);
+	LIMEN_LOG(LogLimen, Verbose, this, TEXT("Request sent to endpoint: %s"), *Endpoint);
 	
 	return true;
 }
@@ -199,10 +215,11 @@ void ULimenJsonBackendBridge::OnHttpResponseReceived(FHttpRequestPtr Request, FH
                                                      bool bWasSuccessful, FOnBackendResponse ClientCallback)
 {
 	// 1. Instantly remove from tracking so memory can clean up naturally
-	if (Request.IsValid())
+	if (!Request.IsValid() || PendingRequests.Remove(Request) == 0)
 	{
-		PendingRequests.Remove(Request);
+		return;
 	}
+	Request->OnProcessRequestComplete().Unbind();
 
 	// 2. Safe check: If the connection dropped entirely, handle it cleanly without crashing
 	if (!bWasSuccessful || !Response.IsValid())

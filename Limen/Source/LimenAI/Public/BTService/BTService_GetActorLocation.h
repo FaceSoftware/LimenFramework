@@ -26,4 +26,5 @@ protected:
 	FBlackboardKeySelector Target;
 
 private:
+	friend struct FLimenAITestAccess;
 };

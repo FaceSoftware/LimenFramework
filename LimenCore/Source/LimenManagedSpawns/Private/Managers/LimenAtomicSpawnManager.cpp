@@ -34,7 +34,7 @@ TArray<AActor*> ALimenAtomicSpawnManager::SpawnItems(const TArray<FAtomicSpawnPa
 		if (const TArray<ULimenAtomicSpawner*> ItemSpawners = GetItemSpawners(Param.SpawnTag);
 			!CanSpawnAllItems(Param, ItemSpawners))
 		{
-			const FString LogMessage = FString::Printf(TEXT("Unable to spawn all items of class: %s"), *Param.ActorClass->GetName());
+			const FString LogMessage = FString::Printf(TEXT("Unable to spawn all items of class: %s"), *GetNameSafe(Param.ActorClass.Get()));
 			ULimenCoreStatics::LimenLog(this, LogMessage, ELogType::Error);
 			return Result;
 		}
@@ -44,18 +44,30 @@ TArray<AActor*> ALimenAtomicSpawnManager::SpawnItems(const TArray<FAtomicSpawnPa
 	for (FAtomicSpawnParameters& ItemParam : ULimenGlobalRandomStreamUtils::ShuffleArray(ItemParameters))
 	{
 		TArray<ULimenAtomicSpawner*> Spawners = GetItemSpawners(ItemParam.SpawnTag);
-		check(CanSpawnAllItems(ItemParam, Spawners))
-		if (Spawners.IsEmpty())
+		if (!CanSpawnAllItems(ItemParam, Spawners) || ItemParam.TotalAmount <= 0)
 		{
 			continue;
 		}
 		
 		TArray<ULimenAtomicSpawner*> ShuffledSpawners = ULimenGlobalRandomStreamUtils::ShuffleArray(Spawners);
+		TMap<ULimenAtomicSpawner*, int32> SpawnedPerSpawner;
 		while (ItemParam.SpawnedAmount < ItemParam.TotalAmount)
 		{
+			const int32 PreviousSpawnedAmount = ItemParam.SpawnedAmount;
 			for (ULimenAtomicSpawner* Spawner : ShuffledSpawners)
 			{
-				const int32 AmountToSpawn = GetAmountToSpawnForSingleSpawner(ItemParam);
+				if (!IsValid(Spawner) || !IsValid(Spawner->GetOwner()) || Spawner->GetOwner()->IsActorBeingDestroyed())
+				{
+					continue;
+				}
+				int32& SpawnedBySpawner = SpawnedPerSpawner.FindOrAdd(Spawner);
+				int32 AmountToSpawn = GetAmountToSpawnForSingleSpawner(ItemParam);
+				if (ItemParam.bUseMaxAmountPerSpawner)
+				{
+					AmountToSpawn = FMath::Min(AmountToSpawn, ItemParam.MaxAmountPerSpawner - SpawnedBySpawner);
+				}
+				if (AmountToSpawn <= 0) continue;
+
 				TArray<AActor*> TempSpawned = Spawner->SpawnItem(ItemParam.ActorClass, AmountToSpawn, ItemParam.bSnapToFloor);
 
 				for (AActor* const& Spawned : TempSpawned)
@@ -63,6 +75,7 @@ TArray<AActor*> ALimenAtomicSpawnManager::SpawnItems(const TArray<FAtomicSpawnPa
 					if (Spawned)
 					{
 						ItemParam.SpawnedAmount++;
+						SpawnedBySpawner++;
 						Result.Push(Spawned);	
 					}
 				}
@@ -71,6 +84,10 @@ TArray<AActor*> ALimenAtomicSpawnManager::SpawnItems(const TArray<FAtomicSpawnPa
 				{
 					break;
 				}
+			}
+			if (ItemParam.SpawnedAmount == PreviousSpawnedAmount)
+			{
+				break;
 			}
 		}
 	}
@@ -101,7 +118,7 @@ TArray<ULimenAtomicSpawner*> ALimenAtomicSpawnManager::GetItemSpawners(const FNa
 
 		for (ULimenAtomicSpawner* Spawner : SpawnerComponents)
 		{
-			if (Spawner != nullptr && Spawner->IsActive() && Spawner->IsTagCompatible(SpawnerTag))
+			if (IsValid(Spawner) && Spawner->IsActive() && Spawner->IsTagCompatible(SpawnerTag))
 			{
 				Spawners.Push(Spawner);
 			}
@@ -118,7 +135,7 @@ int32 ALimenAtomicSpawnManager::GetAmountToSpawnForSingleSpawner(const FAtomicSp
 		return 0;
 	}
 
-	check(Params.MaxAmountPerSpawner >= Params.MinAmountPerSpawner)
+	check(!Params.bUseMaxAmountPerSpawner || Params.MaxAmountPerSpawner >= Params.MinAmountPerSpawner)
 
 	const int32 MinAmount = Params.MinAmountPerSpawner;
 	const int32 MaxAmount = Params.bUseMaxAmountPerSpawner 
@@ -126,8 +143,7 @@ int32 ALimenAtomicSpawnManager::GetAmountToSpawnForSingleSpawner(const FAtomicSp
 		: MinAmount + 1;
 
 	const int32 RandomAmount = ULimenGlobalRandomStreamSubsystem::Get()->RandomIntRange(
-		FMath::Max(MinAmount, MaxAmount), 
-		FMath::Min(MinAmount, MaxAmount));
+		MinAmount, MaxAmount);
 
 	return FMath::Min(RandomAmount, Params.TotalAmount - Params.SpawnedAmount);
 }
@@ -145,11 +161,16 @@ int32 ALimenAtomicSpawnManager::GetTargetItemCount(const TArray<FAtomicSpawnPara
 bool ALimenAtomicSpawnManager::CanSpawnAllItems(const FAtomicSpawnParameters& Param,
                                               const TArray<ULimenAtomicSpawner*>& Spawners)
 {
-	if (Spawners.IsEmpty())
+	if (Param.TotalAmount == 0)
+	{
+		return true;
+	}
+	if (Param.TotalAmount < 0 || !Param.ActorClass || Spawners.IsEmpty())
 	{
 		return false;
 	}
-	if (Param.MinAmountPerSpawner > 0)
+	if (Param.MinAmountPerSpawner <= 0 ||
+		(Param.bUseMaxAmountPerSpawner && Param.MaxAmountPerSpawner < Param.MinAmountPerSpawner))
 	{
 		return false;
 	}

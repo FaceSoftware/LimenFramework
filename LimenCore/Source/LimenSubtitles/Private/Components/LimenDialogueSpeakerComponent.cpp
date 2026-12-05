@@ -22,7 +22,7 @@ void ULimenDialogueSpeakerComponent::BeginPlay()
 
 void ULimenDialogueSpeakerComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	
+	UnRegisterSpeaker();
 
 	Super::EndPlay(EndPlayReason);
 }
@@ -57,6 +57,7 @@ const FName& ULimenDialogueSpeakerComponent::GetSpeakerID() const
 void ULimenDialogueSpeakerComponent::PlayDialogue(const UDataTable* InDialogueData,
 												  const FDialogueEndEvent OnDialogueEnd)
 {
+	if (!GetWorld()) return;
 	auto* DialogueSubsystem = GetWorld()->GetSubsystem<ULimenDialogueSubsystem>();
 	if (!DialogueSubsystem) return;
 
@@ -65,7 +66,7 @@ void ULimenDialogueSpeakerComponent::PlayDialogue(const UDataTable* InDialogueDa
 
 void ULimenDialogueSpeakerComponent::RegisterSpeaker()
 {
-	if (SpeakerID.IsNone()) return;
+	if (SpeakerID.IsNone() || bIsRegisteredWithSubsystem || !GetWorld()) return;
 
 	auto* DialogueSubsystem = GetWorld()->GetSubsystem<ULimenDialogueSubsystem>();
 	if (!DialogueSubsystem) return;
@@ -75,11 +76,15 @@ void ULimenDialogueSpeakerComponent::RegisterSpeaker()
 
 void ULimenDialogueSpeakerComponent::UnRegisterSpeaker()
 {
-	if (SpeakerID.IsNone()) return;
+	if (!bIsRegisteredWithSubsystem) return;
+	bIsRegisteredWithSubsystem = false;
+	if (SpeakerID.IsNone() || !GetWorld()) return;
 
 	auto* DialogueSubsystem = GetWorld()->GetSubsystem<ULimenDialogueSubsystem>();
 	if (!DialogueSubsystem) return;
 
-	DialogueSubsystem->UnregisterSpeaker(SpeakerID);
-	bIsRegisteredWithSubsystem = false;
+	if (DialogueSubsystem->GetSpeakerComponent(SpeakerID) == GetDialogueAudioComponent())
+	{
+		DialogueSubsystem->UnregisterSpeaker(SpeakerID);
+	}
 }

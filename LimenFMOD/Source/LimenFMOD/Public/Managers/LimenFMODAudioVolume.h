@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "FMODBlueprintStatics.h"
+#include "TimerManager.h"
 #include "Actors/LimenGameplayActor.h"
 #include "LimenFMODAudioVolume.generated.h"
 
@@ -40,7 +41,10 @@ protected:
 	bool CanActorTriggerThis(const AActor* Test) const;
 
 private:
-	FFMODEventInstance EventInstance;
+	friend struct FLimenFMODVolumeTestAccess;
+
+	FFMODEventInstance EventInstance = {};
+	FTimerHandle CollisionActivationTimerHandle;
 	TArray<TWeakObjectPtr<ALimenFMODAudioVolume>> IntersectingVolumes;
 
 	void StartPlayingEvent();

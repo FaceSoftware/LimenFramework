@@ -33,7 +33,7 @@ void ALimenChatHandler::RegisterMessage(const FChatMessage& InMessage)
 	ChatMessages.Items.Push(InMessage);
 	ChatMessages.MarkItemDirty(ChatMessages.Items.Last());
 
-	if (GetNetMode() == NM_DedicatedServer)
+	if (GetNetMode() != NM_Client)
 	{
 		OnNewChatMessageReceived.Broadcast(ChatMessages.Items.Last());
 	}
@@ -46,6 +46,11 @@ TArray<FChatMessage> ALimenChatHandler::GetChatMessages() const
 
 void ALimenChatHandler::OnRep_ChatMessages()
 {
+	if (ChatMessages.Items.IsEmpty())
+	{
+		return;
+	}
+
 	ChatMessages.Items.Sort([](const FChatMessage& A, const FChatMessage& B)
 	{
 		return A.Timestamp < B.Timestamp;

@@ -43,6 +43,16 @@ void ULimenPuzzleController::BeginPlay()
 
 void ULimenPuzzleController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	for (const auto& Element : PuzzleElements)
+	{
+		if (!Element.IsValid()) continue;
+		Element->OnComponentActivated.RemoveDynamic(this, &ThisClass::AnyComponentActivated);
+		Element->OnComponentDeactivated.RemoveDynamic(this, &ThisClass::AnyComponentDeactivated);
+	}
+	PuzzleElements.Reset();
+	CachedStateValues.Reset();
+	TimerStates.Reset();
+	bSolved = false;
 	PuzzleDefinitionPtr.Reset();
 	Super::EndPlay(EndPlayReason);
 }
@@ -57,14 +67,16 @@ void ULimenPuzzleController::BindElements()
 {
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
-		auto* PuzzleElement = It->GetComponentByClass<ULimenPuzzleElementComponent>();
-		if (!PuzzleElement) continue;
+		TInlineComponentArray<ULimenPuzzleElementComponent*> Elements;
+		It->GetComponents(Elements);
+		for (ULimenPuzzleElementComponent* PuzzleElement : Elements)
+		{
+			if (!PuzzleDefinitionPtr->PuzzleElementIds.Contains(PuzzleElement->GetElementId())) continue;
 
-		if (!PuzzleDefinitionPtr->PuzzleElementIds.Contains(PuzzleElement->GetElementId())) continue;
-
-		PuzzleElement->OnComponentActivated.AddUniqueDynamic(this, &ThisClass::AnyComponentActivated);
-		PuzzleElement->OnComponentDeactivated.AddUniqueDynamic(this, &ThisClass::AnyComponentDeactivated);
-		PuzzleElements.Push(TWeakObjectPtr(PuzzleElement));
+			PuzzleElement->OnComponentActivated.AddUniqueDynamic(this, &ThisClass::AnyComponentActivated);
+			PuzzleElement->OnComponentDeactivated.AddUniqueDynamic(this, &ThisClass::AnyComponentDeactivated);
+			PuzzleElements.Push(TWeakObjectPtr(PuzzleElement));
+		}
 	}
 }
 
@@ -127,6 +139,8 @@ bool ULimenPuzzleController::EvalCached(const FName& Id)
 void ULimenPuzzleController::Recompute()
 {
 	CachedStateValues.Reset();
+	if (!PuzzleDefinitionPtr.IsValid()) return;
+
 	if (const bool NewSolved = EvalCached(PuzzleDefinitionPtr->OutputId); NewSolved != bSolved)
 	{
 		bSolved = NewSolved;
@@ -149,14 +163,18 @@ float ULimenPuzzleController::GetCompletionNormalized() const
 	if (!PuzzleDefinitionPtr.IsValid()) return 0.f;
 	if (PuzzleElements.IsEmpty()) return 0.f;
 
-	const int32 TotalPuzzleElements = PuzzleElements.Num();
+	int32 TotalPuzzleElements = 0;
 	int32 CompletedPuzzleElements = 0;
-	for (auto& StateValue : CachedStateValues)
+	for (const auto& Element : PuzzleElements)
 	{
-		if (StateValue.Value) CompletedPuzzleElements++;
+		if (!Element.IsValid()) continue;
+		TotalPuzzleElements++;
+		if (Element->IsActive()) CompletedPuzzleElements++;
 	}
 
-	return static_cast<float>(CompletedPuzzleElements) / static_cast<float>(TotalPuzzleElements);
+	return TotalPuzzleElements > 0
+		? static_cast<float>(CompletedPuzzleElements) / static_cast<float>(TotalPuzzleElements)
+		: 0.f;
 }
 
 void ULimenPuzzleController::OnRep_PuzzleState()

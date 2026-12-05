@@ -37,7 +37,11 @@ void FObjectSaveData::SaveObjectData(UObject* InObject)
 bool FObjectSaveData::LoadData(UObject* OutObject)
 {
 	ILimenSaveObjectInterface* ObjectSaveInterface = Cast<ILimenSaveObjectInterface>(OutObject);
-	check(ObjectSaveInterface != nullptr);
+	UClass* SavedClass = ObjectClass.TryLoadClass<UObject>();
+	if (!ObjectSaveInterface || !SavedClass || !OutObject->IsA(SavedClass) || ByteData.IsEmpty())
+	{
+		return false;
+	}
 		
 	FMemoryReader Reader(ByteData);
 	FObjectAndNameAsStringProxyArchive Archive(Reader, true);
@@ -45,6 +49,7 @@ bool FObjectSaveData::LoadData(UObject* OutObject)
 	
 	ObjectSaveInterface->PreDataLoaded();
 	OutObject->Serialize(Archive);
+	if (Archive.IsError()) { return false; }
 	ObjectSaveInterface->PostDataLoaded();
 	return true;
 }

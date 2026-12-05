@@ -21,6 +21,8 @@ class LIMENWIDGETS_API ULimenNumberPad : public UWidget
 	GENERATED_BODY()
 
 public:
+	virtual void ReleaseSlateResources(bool bReleaseChildren) override;
+
 	UPROPERTY(BlueprintAssignable)
 	FLimenNumberPadCodeSubmited OnCodeSubmitted;
 

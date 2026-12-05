@@ -25,11 +25,14 @@ bool ULimenArchiveSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 
 void ULimenArchiveSubsystem::AddArchive(ULimenArchive* NewArchive)
 {
-	check(IsValid(NewArchive));
+	if (!IsValid(NewArchive) || GetItems<ULimenArchive>().Contains(NewArchive))
+	{
+		return;
+	}
+
 	AddItem(NewArchive);
 	Save();
 	
-	NewArchive->OnArchiveRead.AddUObject(this, &ThisClass::Save);
 	OnArchiveAdded.Broadcast(NewArchive);
 }
 
@@ -40,5 +43,6 @@ void ULimenArchiveSubsystem::AddItem(ULimenStorageItem* NewItem)
 	auto* Archive = CastChecked<ULimenArchive>(NewItem);
 	checkf(Archive, TEXT("Only ULimenArchive objects are allowed!"))
 	
+	Archive->OnArchiveRead.RemoveAll(this);
 	Archive->OnArchiveRead.AddUObject(this, &ThisClass::Save);
 }

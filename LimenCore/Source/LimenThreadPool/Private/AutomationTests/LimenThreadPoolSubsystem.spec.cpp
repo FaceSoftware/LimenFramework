@@ -1,11 +1,12 @@
-﻿#include "LogMacros/LimenLogMacros.h"
+﻿#include "Async/Async.h"
+#include "LogMacros/LimenLogMacros.h"
 #include "Misc/AutomationTest.h"
 #include "Subsystems/LimenThreadPoolSubsystem.h"
 
 
-BEGIN_DEFINE_SPEC(FThreadPoolSpec, "LimenFramework.LimenThreadPool.ThreadPoolSpec",
-				  EAutomationTestFlags::EditorContext | EAutomationTestFlags::CommandletContext |
-				  EAutomationTestFlags::HighPriority | EAutomationTestFlags::ProductFilter)
+BEGIN_DEFINE_SPEC(FThreadPoolSpec, "Limen.Core.ThreadPool.PrimeWorkload",
+				  EAutomationTestFlags_ApplicationContextMask |
+				  EAutomationTestFlags::HighPriority | EAutomationTestFlags::EngineFilter)
 
 
 class FPrimeCheckTest final : public ULimenThreadPoolSubsystem::ISliceJob
@@ -34,13 +35,15 @@ public:
 		{
 			if (N < 2)
 			{
+				bIsPrime = false; bFinished = true;
 				OnThreadDone.Execute();
-				bIsPrime = false; bFinished = true; return true;
+				return true;
 			}
 			if ((N & 1ull) == 0ull)
 			{
+				bIsPrime = (N == 2ull); bFinished = true;
 				OnThreadDone.Execute();
-				bIsPrime = (N == 2ull); bFinished = true; return true;
+				return true;
 			}
 			NextDivisor = 3;                 // start at first odd divisor
 			bInitialized = true;
@@ -51,8 +54,9 @@ public:
 		{
 			if ((N % (uint64)NextDivisor) == 0ull)
 			{
+				bIsPrime = false; bFinished = true;
 				OnThreadDone.Execute();
-				bIsPrime = false; bFinished = true; return true;
+				return true;
 			}
 
 			if (Helper.ShouldYield())
@@ -121,6 +125,7 @@ void FThreadPoolSpec::Define()
 		BeforeEach([this]
 		{
 			CompletedJobs = 0;
+			Jobs.Empty();
 #if PLATFORM_WINDOWS
 			NumberOfJobs = FWindowsPlatformMisc::NumberOfCores();
 #else
@@ -128,6 +133,7 @@ void FThreadPoolSpec::Define()
 #endif
 			NumberOfJobs *= 5;
 			ThreadPoolSubsystem = NewObject<ULimenThreadPoolSubsystem>(GetTransientOuterForRename(ULimenThreadPoolSubsystem::StaticClass()));
+			ThreadPoolSubsystem->AddToRoot();
 			ThreadPoolSubsystem->CreateThreadsForTest(FGenericPlatformMisc::NumberOfCores());
 		});
 		
@@ -146,7 +152,13 @@ void FThreadPoolSpec::Define()
 				// ensure we run on GT (if not already)
 				AsyncTask(ENamedThreads::GameThread, [this, DoneDelegate]
 				{
+					TestTrue(TEXT("Completion runs on game thread"), IsInGameThread());
+					TestEqual(TEXT("All jobs completed exactly once"), CompletedJobs.load(), NumberOfJobs);
 					for (const auto& Job : Jobs)
+					{
+						TestTrue(TEXT("Prime job finished before completion"), Job->IsFinished());
+						TestEqual(TEXT("Prime result matches independent calculation"), Job->GetResult(), IsPrime64(Job->GetNumber()));
+					}
 					DoneDelegate.ExecuteIfBound();
 				});
 			};
@@ -159,6 +171,7 @@ void FThreadPoolSpec::Define()
 				TSharedRef<FPrimeCheckTest> Temp = MakeShared<FPrimeCheckTest>(PrimeList[PrimeIndex]);
 				Temp->OnThreadDone.BindLambda(OnJobDone);
 				Jobs.Push(Temp);
+				++PrimeIndex;
 			}
 
 			for (const TSharedPtr<FPrimeCheckTest>& Job : Jobs)

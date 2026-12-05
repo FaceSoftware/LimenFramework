@@ -29,6 +29,9 @@ public:
 	
 	void CreateMap(const FGuid& MapId, const UProceduralMapParameters* MapParameters, FAlgorithmFinish& FinishCallback);
 	ULimenProceduralMap* CreateMap(const FGuid& MapId, const UProceduralMapParameters* MapParameters);
+	// Game-thread only. Suppresses completion and joins before releasing request data.
+	void CancelGeneration();
+
 	template<typename T>
 	T* CreateMap(const FGuid& MapId, const UProceduralMapParameters* MapParameters)
 	{
@@ -39,6 +42,9 @@ public:
 	virtual TSubclassOf<ULimenProceduralMap> GetGeneratedMapClass() const PURE_VIRTUAL(ULimenMapAlgorithm::GetGeneratedMapClass, return nullptr;)
 	
 protected:
+	// Long-running generators can poll this to finish cancellation promptly.
+	bool IsCancellationRequested() const { return bStopRequested.Load(); }
+
 	/**
 	 * @brief Override to generate the map with the given parameters.
 	 * Runs on a new thread.
@@ -48,13 +54,20 @@ protected:
 	virtual void GenerateMap(const UProceduralMapParameters* MapParameters, ULimenProceduralMap* OutGeneratedMap) PURE_VIRTUAL(ULimenMapAlgorithm::GenerateMap);
 
 private:
+#if WITH_DEV_AUTOMATION_TESTS
+	friend struct FLimenMapAlgorithmTestAccess;
+#endif
+
 	TStrongObjectPtr<ULimenProceduralMap> GeneratedMap;
-	TWeakObjectPtr<const UProceduralMapParameters> GeneratedMapParameters;
+	TStrongObjectPtr<const UProceduralMapParameters> GeneratedMapParameters;
 
 	FGuid GeneratedMapId;
-	FAlgorithmFinish* OnAlgorithmFinished;
+	FAlgorithmFinish OnAlgorithmFinished;
+	uint64 GenerationSerial = 0;
+	TAtomic<bool> bStopRequested{false};
 	
 	TUniquePtr<FRunnableThread> MapGenerationThread;
+	bool PrepareGeneration(const FGuid& MapId, const UProceduralMapParameters* MapParameters);
 	
 	bool Init() final override;
 	uint32 Run() final override;

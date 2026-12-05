@@ -11,12 +11,40 @@
 
 void ULimenNumberPad::ClearScreen()
 {
+	if (!Screen.IsValid()) return;
 	FString CurrentText = TEXT("");
 	for (int i = 0; i < MaxDigits; ++i)
 	{
 		CurrentText += TEXT("-");
 	}
 	Screen->SetText(FText::FromString(CurrentText));
+}
+
+void ULimenNumberPad::ReleaseSlateResources(const bool bReleaseChildren)
+{
+	Super::ReleaseSlateResources(bReleaseChildren);
+	for (const auto& Button : NumberButtons)
+	{
+		if (Button.IsValid())
+		{
+			Button->OnButtonClickedEvent.RemoveDynamic(this, &ThisClass::NumberPressed);
+			Button->ReleaseSlateResources(bReleaseChildren);
+		}
+	}
+	if (SubmitButton.IsValid())
+	{
+		SubmitButton->OnButtonClickedEvent.RemoveDynamic(this, &ThisClass::SubmitPressed);
+		SubmitButton->ReleaseSlateResources(bReleaseChildren);
+	}
+	if (ClearButton.IsValid())
+	{
+		ClearButton->OnButtonClickedEvent.RemoveDynamic(this, &ThisClass::ClearPressed);
+		ClearButton->ReleaseSlateResources(bReleaseChildren);
+	}
+	Screen.Reset();
+	NumberButtons.Empty();
+	SubmitButton.Reset();
+	ClearButton.Reset();
 }
 
 TSharedRef<SWidget> ULimenNumberPad::RebuildWidget()
@@ -124,6 +152,7 @@ TSharedRef<SWidget> ULimenNumberPad::RebuildWidget()
 
 void ULimenNumberPad::NumberPressed(ULimenButton* Button)
 {
+	if (!Screen.IsValid() || !IsValid(Button)) return;
 	FString CurrentCode = Screen->GetText().ToString();
 
 	int32 AvailableSlot = INDEX_NONE;
@@ -133,7 +162,7 @@ void ULimenNumberPad::NumberPressed(ULimenButton* Button)
 	}
 
 	const FString ButtonText = Button->GetButtonText().ToString();
-	check(ButtonText.Len() == 1);
+	if (ButtonText.Len() != 1 || ButtonText[0] < TEXT('0') || ButtonText[0] > TEXT('9')) return;
 	CurrentCode[AvailableSlot] = ButtonText[0];
 
 	Screen->SetText(FText::FromString(CurrentCode));
@@ -146,5 +175,6 @@ void ULimenNumberPad::ClearPressed(ULimenButton* Button)
 
 void ULimenNumberPad::SubmitPressed(ULimenButton* Button)
 {
+	if (!Screen.IsValid()) return;
 	OnCodeSubmitted.Broadcast(Screen->GetText().ToString() == Solution);
 }

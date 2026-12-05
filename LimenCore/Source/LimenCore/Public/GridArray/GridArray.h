@@ -11,7 +11,7 @@ template<typename T>
 class LIMENCORE_API TGridArray
 {
 public:	
-	TGridArray() : Elements(nullptr)
+	TGridArray()
 	{
 	}
 
@@ -19,13 +19,13 @@ public:
 	{
 	}
 	
-	void Reserve(FIntVector2 Size)
+	void Reserve(FIntVector2 InSize)
 	{
-		if (Elements != nullptr)
-		{
-			T* Temp = Elements;
-			Elements = new T[Size.X * Size.Y];
-		}
+		check(InSize.X >= 0 && InSize.Y >= 0);
+		const int64 NumElements = static_cast<int64>(InSize.X) * InSize.Y;
+		check(NumElements <= MAX_int32);
+		Elements.SetNum(static_cast<int32>(NumElements));
+		Size = InSize;
 	}
 	
 	int32 CoordinateToIndex(const FIntVector2 Coordinate) const
@@ -38,12 +38,13 @@ public:
 	}
 	FIntVector2 IndexToCoordinate(const int32 Index) const
 	{
+		check(Elements.IsValidIndex(Index));
 		return FIntVector2(Index % Size.X, Index / Size.X);
 	}
 	
 protected:
 	
 private:
-	T* Elements;
-	FIntVector2 Size;
+	TArray<T> Elements;
+	FIntVector2 Size = FIntVector2::ZeroValue;
 };

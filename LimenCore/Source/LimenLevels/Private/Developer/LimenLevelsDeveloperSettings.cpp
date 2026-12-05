@@ -46,7 +46,7 @@ int32 ULimenLevelsDeveloperSettings::GetGameLevelIndex(const FSoftObjectPath& Le
 	check(Settings != nullptr);
 	for (int32 i = 0; i < Settings->GameLevels.Num(); i++)
 	{
-		if (Settings->GameLevels[i].GetAssetName() == Level.GetAssetName())
+		if (Settings->GameLevels[i].ToSoftObjectPath() == Level)
 		{
 			return i;
 		}

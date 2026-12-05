@@ -98,6 +98,7 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void OnComponentCreated() override;
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 	void SetupInteractionParams(AController* Controller, APawn* Pawn);
@@ -240,6 +241,7 @@ protected:
 private:
 	TWeakObjectPtr<ULimenInteractableComponent> CurrentInteractable;
 	TWeakObjectPtr<ULimenInteractableComponent> PreviousInteractable;
+	TWeakObjectPtr<ULimenInteractableComponent> ActiveInteractable;
 
 	bool bIsInteracting;
 

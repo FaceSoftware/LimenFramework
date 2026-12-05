@@ -14,7 +14,7 @@ bool ULimenGameViewportClient::InputKey(const FInputKeyEventArgs& EventArgs)
 
 bool ULimenGameViewportClient::InputChar(FViewport* InViewport, const int32 ControllerId, const TCHAR Character)
 {
-	const bool bParentResult = Super::InputChar(Viewport, ControllerId, Character);
+	const bool bParentResult = Super::InputChar(InViewport, ControllerId, Character);
 	
 	OnCharInput.Broadcast(Character);
 	return bParentResult;

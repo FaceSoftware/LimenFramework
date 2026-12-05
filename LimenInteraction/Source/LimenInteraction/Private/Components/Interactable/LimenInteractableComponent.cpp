@@ -15,6 +15,7 @@ ULimenInteractableComponent::ULimenInteractableComponent() : Super()
 	SetIsReplicatedByDefault(true);
 	SetIsReplicated(true);
 	bAutoActivate = true;
+	bAllowPhysicsInteraction = false;
 	bUsedAsProxyInteractable = false;
 }
 
@@ -52,14 +53,25 @@ void ULimenInteractableComponent::Activate(const bool bReset)
 
 	SetCollisionEnabled(CachedCollisionEnabledType.GetValue());
 	SetCollisionResponseToChannels(CachedCollisionResponse.GetValue());
+	if (bRestorePhysicsSimulation)
+	{
+		SetSimulatePhysics(true);
+		bRestorePhysicsSimulation = false;
+	}
 }
 
 void ULimenInteractableComponent::Deactivate()
 {
+	if (!IsActive()) { return; }
 	Super::Deactivate();
 
 	CachedCollisionResponse = GetCollisionResponseToChannels();
 	CachedCollisionEnabledType = GetCollisionEnabled();
+	bRestorePhysicsSimulation = IsSimulatingPhysics();
+	if (bRestorePhysicsSimulation)
+	{
+		SetSimulatePhysics(false);
+	}
 	
 	SetCollisionResponseToAllChannels(ECollisionResponse::ECR_Ignore);
 	SetCollisionEnabled(ECollisionEnabled::Type::NoCollision);
@@ -77,7 +89,7 @@ void ULimenInteractableComponent::NotifyUnHover(AController* Controller, APawn* 
 
 bool ULimenInteractableComponent::AllowPhysicsInteraction() const
 {
-	return false;
+	return bAllowPhysicsInteraction;
 }
 
 bool ULimenInteractableComponent::IsBeingInteracted() const
@@ -97,7 +109,7 @@ bool ULimenInteractableComponent::UsedAsProxyInteractable() const
 
 void ULimenInteractableComponent::Interact(AController* InController, APawn* InPawn)
 {
-	if (GetOwner()->HasAuthority())
+	if (GetOwner() && GetOwner()->HasAuthority())
 	{
 		InteractionParams = {InController, InPawn, true};
 		MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, InteractionParams, this)
@@ -108,7 +120,7 @@ void ULimenInteractableComponent::Interact(AController* InController, APawn* InP
 
 void ULimenInteractableComponent::StopInteraction(AController* InController, APawn* InPawn)
 {
-	if (GetOwner()->HasAuthority())
+	if (GetOwner() && GetOwner()->HasAuthority())
 	{
 		InteractionParams = {InController, InPawn, false};
 		MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, InteractionParams, this)

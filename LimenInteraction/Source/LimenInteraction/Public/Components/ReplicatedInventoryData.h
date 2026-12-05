@@ -30,6 +30,8 @@ struct FLimenReplicatedInventoryItem : public FFastArraySerializerItem
 	TSoftClassPtr<AActor> ItemClass;
 	UPROPERTY()
 	TWeakObjectPtr<AActor> ItemInstance;
+	UPROPERTY(NotReplicated, Transient)
+	TObjectPtr<AActor> AppliedItem;
 
 	explicit FLimenReplicatedInventoryItem(AActor* InItem);
 	FLimenReplicatedInventoryItem();
@@ -104,6 +106,7 @@ struct FLimenReplicatedInventoryArray : public FFastArraySerializer
 	 * NOTE: intentionally not virtual; invoked via templated code, @see FExampleItemEntry
 	 */
 	void PostReplicatedChange(const TArrayView<int32>& ChangedIndices, int32 FinalSize);
+	void PostReplicatedReceive(const FFastArraySerializer::FPostReplicatedReceiveParameters& Parameters);
 };
 
 DECLARE_STRUCT_OPS_TYPE_TRAITS(FLimenReplicatedInventoryArray)
@@ -205,6 +208,7 @@ struct FLimenReplicatedInventorySlotsArray : public FFastArraySerializer
 	 * NOTE: intentionally not virtual; invoked via templated code, @see FExampleItemEntry
 	 */
 	void PostReplicatedChange(const TArrayView<int32>& ChangedIndices, int32 FinalSize);
+	void PostReplicatedReceive(const FFastArraySerializer::FPostReplicatedReceiveParameters& Parameters);
 };
 
 DECLARE_STRUCT_OPS_TYPE_TRAITS(FLimenReplicatedInventorySlotsArray)

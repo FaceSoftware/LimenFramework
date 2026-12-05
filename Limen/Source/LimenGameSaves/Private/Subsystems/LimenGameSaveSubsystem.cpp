@@ -31,6 +31,7 @@ ULimenGameSaveSubsystem::ULimenGameSaveSubsystem()
 void ULimenGameSaveSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
+	bIsDeinitialized = false;
 	Collection.InitializeDependency(ULimenSaveSubsystem::StaticClass());
 
 	SaveSubsystem = ULimenSaveSubsystem::Get(GetWorld());
@@ -40,9 +41,9 @@ void ULimenGameSaveSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	if (Settings && Settings->bAutoLoadGameOnBeginPlay)
 	{
 		FWorldDelegates::OnWorldInitializedActors.AddUObject(this, &ULimenGameSaveSubsystem::OnWorldActorsInitialized);
-		FWorldDelegates::OnPostWorldInitialization.AddLambda([this] (UWorld*, UWorld::InitializationValues)
+		FWorldDelegates::OnPostWorldInitialization.AddWeakLambda(this, [this] (UWorld* InitializedWorld, UWorld::InitializationValues)
 		{
-			bHasLoadedGameData = false;
+			if (InitializedWorld->GetGameInstance() == GetGameInstance()) { bHasLoadedGameData = false; }
 		});
 	}
 
@@ -51,6 +52,9 @@ void ULimenGameSaveSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 void ULimenGameSaveSubsystem::Deinitialize()
 {
+	bIsDeinitialized = true;
+	bSaveInProgress = false;
+	PreviousGameSaveData.Reset();
 	Super::Deinitialize();
 
 	FWorldDelegates::OnWorldInitializedActors.RemoveAll(this);
@@ -71,6 +75,7 @@ void ULimenGameSaveSubsystem::LoadCurrentGame(UObject* Caller)
 
 void ULimenGameSaveSubsystem::SaveCurrentGame(UWorld* InWorld)
 {
+	if (bIsDeinitialized || bSaveInProgress || !SaveSubsystem.IsValid() || SaveSubsystem->IsAsyncOperationInProgress()) { return; }
 	if (InWorld)
 	{
 		World = InWorld;
@@ -81,14 +86,15 @@ void ULimenGameSaveSubsystem::SaveCurrentGame(UWorld* InWorld)
 	}
 	check(IsValid(World.Get()));
 	
-	CurrentGameSaveData.Reset();
+	PreviousGameSaveData = CurrentGameSaveData;
+	bSaveInProgress = true;
 
 	CurrentGameSaveData = TStrongObjectPtr(NewObject<ULimenGameSaveData>());
 	CurrentGameSaveData->GameLevelIndex = ULimenLevelsDeveloperSettings::GetGameLevelIndex(World.Get());
 
 	if (!InitializeHandlersForSaving())
 	{
-		DisplaySaveErrorModal();
+		DataSaved(GameSaveDataFolder / SaveDataName, 0, false);
 		return;
 	}
 	
@@ -97,6 +103,7 @@ void ULimenGameSaveSubsystem::SaveCurrentGame(UWorld* InWorld)
 
 void ULimenGameSaveSubsystem::LoadCurrentGame(UWorld* InWorld)
 {
+	if (bIsDeinitialized || bSaveInProgress || !SaveSubsystem.IsValid() || SaveSubsystem->IsAsyncOperationInProgress()) { return; }
 	if (InWorld)
 	{
 		World = InWorld;
@@ -108,24 +115,30 @@ void ULimenGameSaveSubsystem::LoadCurrentGame(UWorld* InWorld)
 	check(IsValid(World.Get()));
 
 	LoadToCurrentSaveData();
-	if (CurrentGameSaveData == nullptr)
+	if (CurrentSaveState == ESaveState::LoadingFailed)
 	{
-		SaveCurrentGame(World.Get());
+		if (!DoesSavedDataExist()) { SaveCurrentGame(World.Get()); }
 		return;
 	}
 	
 	if (!InitializeHandlersForLoading())
 	{
+		CurrentSaveState = ESaveState::LoadingFailed;
+		OnGameSaveStateChanged.Broadcast(CurrentSaveState);
+		bHasLoadedGameData = false;
 		ULimenModalsSubsystem* ModalsSubsystem = GetWorld()->GetGameInstance()->GetSubsystem<ULimenModalsSubsystem>();
-		check(ModalsSubsystem != nullptr);
+		if (!ModalsSubsystem) { return; }
 
 		const ULimenGameSavesDeveloperSettings* Settings = GetDefault<ULimenGameSavesDeveloperSettings>();
 
 		ULimenGenericModalWidget* Modal = ModalsSubsystem->DisplayConfirmationModal(Settings->LoadGameFailedModalParams);
-		check(Modal != nullptr)
+		if (!Modal) { return; }
 
 		Modal->OnModalResponseReceived.AddUObject(this, &ThisClass::FailedToLoadDataModalDismissed);
+		return;
 	}
+	bHasLoadedGameData = true;
+	OnGameDataLoaded.Broadcast();
 
 	auto* Settings = GetDefault<ULimenGameSavesDeveloperSettings>();
 	if (Settings && !Settings->bAutoLoadGameOnBeginPlay)
@@ -197,8 +210,13 @@ bool ULimenGameSaveSubsystem::IsGameLoadScheduled() const
 
 void ULimenGameSaveSubsystem::DataSaved(const FString& SaveName, const int32 UserIndex, const bool bSuccess)
 {
-	CurrentSaveState = ESaveState::SavingComplete;
+	if (bIsDeinitialized) { return; }
+	if (!bSuccess && bSaveInProgress) { CurrentGameSaveData = PreviousGameSaveData; }
+	PreviousGameSaveData.Reset();
+	bSaveInProgress = false;
+	CurrentSaveState = bSuccess ? ESaveState::SavingComplete : ESaveState::SavingFailed;
 	OnGameSaveStateChanged.Broadcast(CurrentSaveState);
+	if (!bSuccess) { DisplaySaveErrorModal(); }
 }
 
 void ULimenGameSaveSubsystem::SaveToCurrentSaveData()
@@ -206,11 +224,15 @@ void ULimenGameSaveSubsystem::SaveToCurrentSaveData()
 	CurrentSaveState = ESaveState::Saving;
 	OnGameSaveStateChanged.Broadcast(CurrentSaveState);
 
-	SaveSubsystem->SaveDataAsync(CurrentGameSaveData.Get(), GameSaveDataFolder / SaveDataName,
-		[this] (const FString& SaveName, const int32 UserIndex, const bool bSuccess)
+	TWeakObjectPtr<ULimenGameSaveSubsystem> WeakThis(this);
+	if (!SaveSubsystem->SaveDataAsync(CurrentGameSaveData.Get(), GameSaveDataFolder / SaveDataName,
+		[WeakThis] (const FString& SaveName, const int32 UserIndex, const bool bSuccess)
 		{
-			DataSaved(SaveName, UserIndex, bSuccess);
-		});
+			if (WeakThis.IsValid()) { WeakThis->DataSaved(SaveName, UserIndex, bSuccess); }
+		}))
+	{
+		DataSaved(GameSaveDataFolder / SaveDataName, 0, false);
+	}
 }
 
 void ULimenGameSaveSubsystem::LoadToCurrentSaveData()
@@ -218,9 +240,10 @@ void ULimenGameSaveSubsystem::LoadToCurrentSaveData()
 	CurrentSaveState = ESaveState::Loading;
 	OnGameSaveStateChanged.Broadcast(CurrentSaveState);
 
-	CurrentGameSaveData = TStrongObjectPtr(SaveSubsystem->LoadData<ULimenGameSaveData>(GameSaveDataFolder / SaveDataName));
-
-	CurrentSaveState = ESaveState::LoadingComplete;
+	auto* Loaded = SaveSubsystem->LoadData<ULimenGameSaveData>(GameSaveDataFolder / SaveDataName);
+	if (Loaded) { CurrentGameSaveData.Reset(Loaded); }
+	else { bHasLoadedGameData = false; }
+	CurrentSaveState = Loaded ? ESaveState::LoadingComplete : ESaveState::LoadingFailed;
 	OnGameSaveStateChanged.Broadcast(CurrentSaveState);
 }
 
@@ -235,7 +258,9 @@ bool ULimenGameSaveSubsystem::InitializeHandlersForSaving()
 	{
 		if (HandlerClass.IsNull()) { continue; }
 		
-		ULimenSavesHandler* Handler = NewObject<ULimenSavesHandler>(this, HandlerClass.LoadSynchronous());
+		UClass* ResolvedClass = HandlerClass.LoadSynchronous();
+		if (!ResolvedClass || ResolvedClass->HasAnyClassFlags(CLASS_Abstract)) { return false; }
+		ULimenSavesHandler* Handler = NewObject<ULimenSavesHandler>(this, ResolvedClass);
 		if (!Handler->SaveDataFrom(GetWorld()))
 		{
 			Handler->ConditionalBeginDestroy();
@@ -254,15 +279,13 @@ bool ULimenGameSaveSubsystem::InitializeHandlersForLoading()
 {
 	for (FObjectSaveData& HandlerData : CurrentGameSaveData->StoredSaveHandlers)
 	{
-		check(!HandlerData.GetObjectClass().IsNull());
+		if (HandlerData.GetObjectClass().IsNull()) { return false; }
 
 		const UClass* HandlerClass = HandlerData.GetObjectClass().TryLoadClass<ULimenSavesHandler>();
-		if (!HandlerClass) return false;
+		if (!HandlerClass || HandlerClass->HasAnyClassFlags(CLASS_Abstract)) return false;
 		
 		ULimenSavesHandler* Handler = NewObject<ULimenSavesHandler>(this, HandlerClass);
-		HandlerData.LoadData(Handler); // Load the saved data to the handler
-		
-		if (!Handler->LoadDataTo(GetWorld())) // Load the handler data to the world
+		if (!HandlerData.LoadData(Handler) || !Handler->LoadDataTo(GetWorld()))
 		{
 			Handler->ConditionalBeginDestroy();
 			return false;
@@ -276,18 +299,19 @@ bool ULimenGameSaveSubsystem::InitializeHandlersForLoading()
 
 void ULimenGameSaveSubsystem::OnWorldActorsInitialized(const FActorsInitializedParams& InitializationParams)
 {
-	if (bShouldLoadGameOnMapChange)
+	if (!bIsDeinitialized && bShouldLoadGameOnMapChange && InitializationParams.World->GetGameInstance() == GetGameInstance())
 	{
-		bHasLoadedGameData = true;
+		bShouldLoadGameOnMapChange = false;
 		if (InitializationParams.World->HasBegunPlay())
 		{
 			LoadCurrentGame(InitializationParams.World);
 		}
 		else
 		{
-			InitializationParams.World->OnWorldBeginPlay.AddLambda([this, InitializationParams]
+			TWeakObjectPtr<UWorld> PendingWorld(InitializationParams.World);
+			InitializationParams.World->OnWorldBeginPlay.AddWeakLambda(this, [this, PendingWorld]
 			{
-				LoadCurrentGame(InitializationParams.World);
+				if (!bIsDeinitialized && PendingWorld.IsValid()) { LoadCurrentGame(PendingWorld.Get()); }
 			});
 		}
 		bShouldLoadGameOnMapChange = false;
@@ -296,7 +320,7 @@ void ULimenGameSaveSubsystem::OnWorldActorsInitialized(const FActorsInitializedP
 
 void ULimenGameSaveSubsystem::FailedToLoadDataModalDismissed(ULimenGenericModalWidget* ModalWidget, bool bAccepted)
 {
-	ModalWidget->OnModalResponseReceived.AddUObject(this, &ThisClass::FailedToLoadDataModalDismissed);
+	ModalWidget->OnModalResponseReceived.RemoveAll(this);
 
 	ULimenLevelManagerSubsystem* LevelManager = GetWorld()->GetGameInstance()->GetSubsystem<ULimenLevelManagerSubsystem>();
 	check(LevelManager != nullptr);
@@ -306,15 +330,17 @@ void ULimenGameSaveSubsystem::FailedToLoadDataModalDismissed(ULimenGenericModalW
 
 void ULimenGameSaveSubsystem::FailedToSaveDataModalDismissed(ULimenGenericModalWidget* ModalWidget, bool bAccepted)
 {
-	ModalWidget->OnModalResponseReceived.AddUObject(this, &ThisClass::FailedToSaveDataModalDismissed);
+	ModalWidget->OnModalResponseReceived.RemoveAll(this);
 }
 
 void ULimenGameSaveSubsystem::DisplaySaveErrorModal()
 {
-	ULimenModalsSubsystem* ModalsSubsystem = GetWorld()->GetGameInstance()->GetSubsystem<ULimenModalsSubsystem>();
-	check(ModalsSubsystem != nullptr);
+	UGameInstance* Instance = GetGameInstance();
+	if (!Instance) { return; }
+	ULimenModalsSubsystem* ModalsSubsystem = Instance->GetSubsystem<ULimenModalsSubsystem>();
+	if (!ModalsSubsystem) { return; }
 
 	const ULimenGameSavesDeveloperSettings* Settings = GetDefault<ULimenGameSavesDeveloperSettings>();
 	ULimenGenericModalWidget* Modal = ModalsSubsystem->DisplayConfirmationModal(Settings->SaveGameFailedModalParams);
-	Modal->OnModalResponseReceived.AddUObject(this, &ThisClass::FailedToSaveDataModalDismissed);
+	if (Modal) { Modal->OnModalResponseReceived.AddUObject(this, &ThisClass::FailedToSaveDataModalDismissed); }
 }

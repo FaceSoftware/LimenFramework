@@ -21,6 +21,8 @@ public:
 	virtual void BindPlayerController(APlayerController* InPlayerController);
 
 protected:
+	virtual void NativeDestruct() override;
+
 	UFUNCTION(BlueprintNativeEvent, Category="Limen|Menus|Player Controller")
 	void PlayerControllerBound(APlayerController* InPlayerController);
 	virtual void PlayerControllerBound_Implementation(APlayerController* InPlayerController) {}

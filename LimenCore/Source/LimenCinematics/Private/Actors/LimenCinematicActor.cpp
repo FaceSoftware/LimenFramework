@@ -52,9 +52,16 @@ void ALimenCinematicActor::BeginPlay()
 	}
 }
 
+void ALimenCinematicActor::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	CancelCinematic();
+	Super::EndPlay(EndPlayReason);
+}
+
 void ALimenCinematicActor::StartCinematic(APlayerController* InPlayerController)
 {
-	
+	if (bIsCinematicPlaying || !IsValid(InPlayerController) || !GetWorld()) return;
+
 	CinematicContextPlayerController = InPlayerController;
 	OriginalViewTarget = OriginalViewTarget == nullptr ? CinematicContextPlayerController->GetViewTarget()
 													   : OriginalViewTarget;
@@ -80,6 +87,13 @@ void ALimenCinematicActor::StartCinematic(APlayerController* InPlayerController)
 
 void ALimenCinematicActor::StopCinematic()
 {
+	if (!bIsCinematicPlaying) return;
+	if (!CinematicContextPlayerController.IsValid())
+	{
+		CancelCinematic();
+		return;
+	}
+	GetWorld()->GetTimerManager().ClearTimer(ViewTargetTransitionTimerHandle);
 	CinematicContextPlayerController->SetViewTarget(OriginalViewTarget.Get(), ViewTargetOutTransitionParams);
 
 
@@ -97,13 +111,15 @@ void ALimenCinematicActor::StopCinematic()
 }
 
 void ALimenCinematicActor::CancelCinematic()
-{	
-	OriginalViewTarget.Reset();
-
-	CinematicContextPlayerController->SetCinematicMode(false, true, true);
-	CinematicContextPlayerController.Reset();
-
+{
+	if (GetWorld()) GetWorld()->GetTimerManager().ClearTimer(ViewTargetTransitionTimerHandle);
+	if (!bIsCinematicPlaying) return;
+	if (CinematicContextPlayerController.IsValid())
+	{
+		CinematicContextPlayerController->SetViewTarget(OriginalViewTarget.Get());
+	}
 	bIsCinematicPlaying = false;
+	OnViewTargetRestored();
 }
 
 bool ALimenCinematicActor::IsCinematicPlaying() const
@@ -128,6 +144,7 @@ void ALimenCinematicActor::SetPostProcessSettings(const FPostProcessSettings& Ne
 
 void ALimenCinematicActor::OnViewTargetSetToSelf()
 {
+	if (!CinematicContextPlayerController.IsValid()) return;
 	if (APawn* Pawn = CinematicContextPlayerController->GetPawn())
 	{
 		Pawn->DisableInput(CinematicContextPlayerController.Get());
@@ -136,19 +153,23 @@ void ALimenCinematicActor::OnViewTargetSetToSelf()
 
 void ALimenCinematicActor::OnViewTargetRestored()
 {
-	if (APawn* Pawn = CinematicContextPlayerController->GetPawn())
+	if (CinematicContextPlayerController.IsValid())
 	{
-		Pawn->DisableInput(CinematicContextPlayerController.Get());
+		if (APawn* Pawn = CinematicContextPlayerController->GetPawn())
+		{
+			Pawn->EnableInput(CinematicContextPlayerController.Get());
+		}
+		CinematicContextPlayerController->SetCinematicMode(false, true, true);
 	}
 	
 	OriginalViewTarget.Reset();
-	CinematicContextPlayerController->SetCinematicMode(false, true, true);
 	CinematicContextPlayerController.Reset();
 }
 
 void ALimenCinematicActor::OnViewTargetSetToSelf_Internal()
 {
 	GetWorld()->GetTimerManager().ClearTimer(ViewTargetTransitionTimerHandle);
+	if (!bIsCinematicPlaying || !CinematicContextPlayerController.IsValid()) return;
 	OnViewTargetSetToSelf();
 	CinematicStart();
 }

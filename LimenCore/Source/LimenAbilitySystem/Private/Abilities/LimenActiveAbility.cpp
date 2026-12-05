@@ -5,6 +5,8 @@
 
 #include "TimerManager.h"
 #include "Engine/World.h"
+#include "GameFramework/Controller.h"
+#include "GameFramework/Pawn.h"
 
 
 ULimenActiveAbility::ULimenActiveAbility() : Super()
@@ -20,14 +22,37 @@ ULimenActiveAbility::ULimenActiveAbility() : Super()
 
 void ULimenActiveAbility::Initialize(AActor* InOwner)
 {
+	if (IsInitialized())
+	{
+		Deinitialize(GetOwner());
+	}
+
 	Super::Initialize(InOwner);
-	
-	bStartEnabled ? Enable() : Disable();
+	bIsActive = false;
+	bIsEnabled = bStartEnabled;
 	bIsCooldownOver = true;
+}
+
+void ULimenActiveAbility::Deinitialize(AActor* InOwner)
+{
+	if (IsInitialized() && GetOwner() && GetOwner()->HasAuthority())
+	{
+		ForceDeactivateAbility();
+	}
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(AbilityTimerHandle);
+		World->GetTimerManager().ClearTimer(AbilityCooldownTimer);
+	}
+	bIsActive = false;
+	bIsEnabled = false;
+	bIsCooldownOver = true;
+	Super::Deinitialize(InOwner);
 }
 
 void ULimenActiveAbility::ForceDeactivateAbility()
 {
+	if (!IsInitialized() || !IsActive()) return;
 	Super::ForceDeactivateAbility();
 
 	DeactivateAbility(nullptr, nullptr);
@@ -46,6 +71,7 @@ void ULimenActiveAbility::Disable()
 
 void ULimenActiveAbility::ActivateAbility(AController* Controller, APawn* Pawn)
 {
+	if (!IsInitialized() || !GetOwner() || !GetWorld()) return;
 	check(GetOwner()->HasAuthority())
 	if (!CanActivateAbility()) return;
 	
@@ -56,36 +82,37 @@ void ULimenActiveAbility::ActivateAbility(AController* Controller, APawn* Pawn)
 	}
 	else
 	{
-		GetWorld()->GetTimerManager().SetTimer(AbilityTimerHandle, [this, Controller, Pawn]
+		const TWeakObjectPtr<AController> WeakController = Controller;
+		const TWeakObjectPtr<APawn> WeakPawn = Pawn;
+		GetWorld()->GetTimerManager().SetTimer(AbilityTimerHandle, FTimerDelegate::CreateWeakLambda(this, [this, WeakController, WeakPawn]
 		{
-			AbilityActivated_Wrapper(Controller, Pawn);
-		}
+			AbilityActivated_Wrapper(WeakController.Get(), WeakPawn.Get());
+		})
 		, AbilityActivationDelay, false);
 	}
 }
 
 void ULimenActiveAbility::DeactivateAbility(AController* Controller, APawn* Pawn)
 {
+	if (!IsInitialized() || !GetOwner() || !GetWorld()) return;
 	check(GetOwner()->HasAuthority())
 	if (!CanDeactivateAbility()) return;
 
 	bIsActive = false;
 	GetWorld()->GetTimerManager().ClearTimer(AbilityTimerHandle);
-	AbilityCancelled(Controller, Pawn);
 	StartCooldownTimer();
+	AbilityCancelled(Controller, Pawn);
 
 	Multicast_AbilityDeactivated(Controller, Pawn);
 }
 
 bool ULimenActiveAbility::CanActivateAbility() const
 {
-	return IsInitialized() && IsEnabled() && !IsOnCooldown() && !IsActive();
+	return IsInitialized() && GetOwner() && GetWorld() && IsEnabled() && !IsOnCooldown() && !IsActive();
 }
 
 bool ULimenActiveAbility::CanDeactivateAbility() const
 {
-	if (ShouldForcefullyDeactivate()) { return true; }
-	
 	return IsActive() && IsInitialized();
 }
 
@@ -98,8 +125,8 @@ float ULimenActiveAbility::GetRemainingCooldownTime() const
 {
 	if (bIsCooldownOver) return 0.f;
 
-	check(GetWorld()->GetTimerManager().IsTimerActive(AbilityCooldownTimer));
-	return GetWorld()->GetTimerManager().GetTimerRemaining(AbilityCooldownTimer);
+	const UWorld* World = GetWorld();
+	return World ? FMath::Max(0.f, World->GetTimerManager().GetTimerRemaining(AbilityCooldownTimer)) : 0.f;
 }
 
 bool ULimenActiveAbility::IsActive() const
@@ -132,15 +159,17 @@ void ULimenActiveAbility::AbilityCancelled(AController* Controller, APawn* Pawn)
 
 void ULimenActiveAbility::AbilityActivated_Wrapper(AController* Controller, APawn* Pawn)
 {
-	AbilityActivated(Controller, Pawn);
-	BP_OnAbilityActivated(Controller, Pawn);
-	bIsCooldownOver = false;
+	if (!IsInitialized() || !IsActive()) return;
 
 	bIsActive = !bIsOneShot;
 	if (bIsOneShot)
 	{
 		StartCooldownTimer();
 	}
+	AbilityActivated(Controller, Pawn);
+	if (!IsInitialized()) return;
+	BP_OnAbilityActivated(Controller, Pawn);
+	if (!IsInitialized()) return;
 
 	Multicast_AbilityActivated(Controller, Pawn);
 }
@@ -153,6 +182,7 @@ void ULimenActiveAbility::StartCooldownTimer()
 		return;
 	}
 	
+	bIsCooldownOver = false;
 	GetWorld()->GetTimerManager().SetTimer(AbilityCooldownTimer, this, &ThisClass::SetCooldownOver, AbilityCooldown, false);
 }
 

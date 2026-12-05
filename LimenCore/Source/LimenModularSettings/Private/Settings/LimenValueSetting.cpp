@@ -41,7 +41,9 @@ float ULimenValueSetting::GetAppliedValue() const
 
 bool ULimenValueSetting::IsValueValid(const float& Test)
 {
-	return Test >= ValueRange[0] && Test <= ValueRange[1];
+	return ValueRange.Num() == 2 && FMath::IsFinite(Test)
+		&& FMath::IsFinite(ValueRange[0]) && FMath::IsFinite(ValueRange[1])
+		&& Test >= ValueRange[0] && Test <= ValueRange[1];
 }
 
 bool ULimenValueSetting::SetNewValue(const float& NewValue)
@@ -55,6 +57,7 @@ bool ULimenValueSetting::SetNewValue(const float& NewValue)
 	}
  	
 	CurrentSettingValue = NewValue;
+	MarkUnapplied();
 	OnSettingUpdated.Broadcast(this);
 	return true;
 }

@@ -24,49 +24,33 @@ FLimenReplicatedInventoryItem::FLimenReplicatedInventoryItem()
 
 void FLimenReplicatedInventoryItem::PreReplicatedRemove(const FLimenReplicatedInventoryArray& InArraySerializer)
 {
-	AsyncTask(ENamedThreads::GameThread, [this, InArraySerializer]
+	if (InArraySerializer.OwnerInventory.IsValid() && InArraySerializer.OwnerInventory->GetOwner() &&
+		!InArraySerializer.OwnerInventory->GetOwner()->HasAuthority() && AppliedItem)
 	{
-		if (!InArraySerializer.OwnerInventory.IsValid() || !InArraySerializer.OwnerInventory->GetOwner())
-		{
-			return;
-		}
-
-		check(!InArraySerializer.OwnerInventory->GetOwner()->HasAuthority())
-		check(ItemInstance.IsValid())
-		
-		const bool bWasNotPredicted = InArraySerializer.OwnerInventory->GetItem(ItemInstance.Get());
-		if (bWasNotPredicted)
-		{
-			STATIC_LIMEN_LOG(LogLimenInteraction, Warning, FString(TEXT("FLimenReplicatedInventoryItemRegistry")),
-				TEXT("Missed item removal prediction. Item: %s"), *ItemInstance->GetName());
-		}
-	});
+		InArraySerializer.OwnerInventory->GetItem(AppliedItem.Get());
+	}
+	AppliedItem = nullptr;
 }
 
 void FLimenReplicatedInventoryItem::PostReplicatedAdd(const FLimenReplicatedInventoryArray& InArraySerializer)
 {
-	AsyncTask(ENamedThreads::GameThread, [this, InArraySerializer]
+	ULimenInventoryComponent* Inventory = InArraySerializer.OwnerInventory.Get();
+	if (!Inventory || !Inventory->GetOwner() || Inventory->GetOwner()->HasAuthority() || !ItemInstance.IsValid()) { return; }
+	if (AppliedItem == ItemInstance.Get()) { return; }
+	PreReplicatedRemove(InArraySerializer);
+	const TScriptInterface<ILimenInventoryItem> Item(ItemInstance.Get());
+	if (!Item) { return; }
+	AppliedItem = ItemInstance.Get();
+	if (!Inventory->ContainsItem(Item))
 	{
-		if (!InArraySerializer.OwnerInventory.IsValid() || !InArraySerializer.OwnerInventory->GetOwner())
-		{
-			return;
-		}
-		
-		check(!InArraySerializer.OwnerInventory->GetOwner()->HasAuthority())
-		check(ItemInstance.IsValid())
-		
-		const bool bWasNotPredicted = InArraySerializer.OwnerInventory->AddItem(ItemInstance.Get());
-		if (bWasNotPredicted)
-		{
-			STATIC_LIMEN_LOG(LogLimenInteraction, Warning, FString(TEXT("FLimenReplicatedInventoryItemRegistry")),
-				TEXT("Missed item addition prediction. Item: %s"), *ItemInstance->GetName());
-		}
-	});
+		Inventory->AddItemToRegistry(Item);
+		Inventory->ItemAddedInternal(Item);
+	}
 }
 
 void FLimenReplicatedInventoryItem::PostReplicatedChange(const FLimenReplicatedInventoryArray& InArraySerializer)
 {
-	checkNoEntry()
+	PostReplicatedAdd(InArraySerializer);
 }
 
 
@@ -85,6 +69,11 @@ void FLimenReplicatedInventoryArray::PostReplicatedAdd(const TArrayView<int32>& 
 
 void FLimenReplicatedInventoryArray::PostReplicatedChange(const TArrayView<int32>& ChangedIndices, int32 FinalSize)
 {
+}
+
+void FLimenReplicatedInventoryArray::PostReplicatedReceive(const FFastArraySerializer::FPostReplicatedReceiveParameters& Parameters)
+{
+	for (FLimenReplicatedInventoryItem& Item : Items) { Item.PostReplicatedAdd(*this); }
 }
 
 ///
@@ -133,43 +122,42 @@ bool FLimenReplicatedInventorySlot::operator==(const TScriptInterface<ILimenSlot
 
 void FLimenReplicatedInventorySlotsArray::PreReplicatedRemove(const TArrayView<int32>& RemovedIndices, int32 FinalSize)
 {
+	if (!Owner.IsValid()) { return; }
 	for (const int32 Idx : RemovedIndices)
 	{
 		const FName SlotName = Items[Idx].SlotName;
-		const TWeakObjectPtr OwnerCopy = Owner;
-		AsyncTask(ENamedThreads::GameThread, [OwnerCopy, SlotName]
-		{
-			if (!OwnerCopy.IsValid()) { return; }
-			OwnerCopy->SlotRemoved(SlotName);
-		});
+		Owner->SlotRemoved(SlotName);
 	}
 }
 
 void FLimenReplicatedInventorySlotsArray::PostReplicatedAdd(const TArrayView<int32>& AddedIndices, int32 FinalSize)
 {
+	if (!Owner.IsValid()) { return; }
 	for (const int32 Idx : AddedIndices)
 	{
 		const FName SlotName = Items[Idx].SlotName;
-		const TWeakObjectPtr OwnerCopy = Owner;
-		AsyncTask(ENamedThreads::GameThread, [OwnerCopy, SlotName]
-		{
-			if (!OwnerCopy.IsValid()) { return; }
-			OwnerCopy->SlotAdded(SlotName);
-		});	
+		Owner->SlotAdded(SlotName);
+		Owner->SlotItemUpdated(SlotName, Items[Idx].Item);
 	}
 }
 
 void FLimenReplicatedInventorySlotsArray::PostReplicatedChange(const TArrayView<int32>& ChangedIndices, int32 FinalSize)
 {
+	if (!Owner.IsValid()) { return; }
 	for (const int32 Idx : ChangedIndices)
 	{
 		const FName SlotName = Items[Idx].SlotName;
 		const TScriptInterface<ILimenSlotInventoryItem> Item = Items[Idx].Item;
-		const TWeakObjectPtr OwnerCopy = Owner;
-		AsyncTask(ENamedThreads::GameThread, [OwnerCopy, SlotName, Item]
-		{
-			if (!OwnerCopy.IsValid()) { return; }
-			OwnerCopy->SlotItemUpdated(SlotName, Item);
-		});	
+		Owner->SlotItemUpdated(SlotName, Item);
+	}
+}
+
+void FLimenReplicatedInventorySlotsArray::PostReplicatedReceive(const FFastArraySerializer::FPostReplicatedReceiveParameters& Parameters)
+{
+	if (!Owner.IsValid()) { return; }
+	for (const FLimenReplicatedInventorySlot& Slot : Items)
+	{
+		Owner->SlotAdded(Slot.SlotName);
+		Owner->SlotItemUpdated(Slot.SlotName, Slot.Item);
 	}
 }

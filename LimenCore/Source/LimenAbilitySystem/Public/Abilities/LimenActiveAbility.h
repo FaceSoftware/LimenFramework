@@ -29,6 +29,7 @@ public:
 	ULimenActiveAbility();
 
 	virtual void Initialize(AActor* InOwner) override;
+	virtual void Deinitialize(AActor* InOwner) override;
 	virtual void ForceDeactivateAbility() override;
 	virtual void Enable();
 	virtual void Disable();

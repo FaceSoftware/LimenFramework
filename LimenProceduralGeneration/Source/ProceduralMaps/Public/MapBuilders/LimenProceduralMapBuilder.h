@@ -133,6 +133,11 @@ protected:
 	virtual void MapComplete(const FGuid& MapId);
 	
 private:
+#if WITH_DEV_AUTOMATION_TESTS
+	friend class FLimenProceduralMapLifecycleTest;
+	friend struct FLimenProceduralMapTestAccess;
+#endif
+
 	struct FMapInstance
 	{
 		FMapInstance() = default;
@@ -152,11 +157,14 @@ private:
 		TStrongObjectPtr<ULimenProceduralMap> MapData;
 		TStrongObjectPtr<ALimenProceduralMapManager> MapManager;
 		
-		bool bIsLoaded;
-		bool bIsBuilt;
+		bool bIsLoaded = false;
+		bool bIsBuilt = false;
+		FGuid BuildOperation;
+		FGuid DestroyOperation;
 	};
 	
 	TMap<FGuid, FMapInstance> MapInstances;
+	bool bEndingPlay = false;
 
 	ULimenMapAlgorithm::FAlgorithmFinish AlgorithmFinishDelegate;
 	FDelegateHandle AlgorithmFinishDelegateHandle;

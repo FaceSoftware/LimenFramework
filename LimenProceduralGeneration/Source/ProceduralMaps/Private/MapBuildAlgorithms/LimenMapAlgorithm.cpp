@@ -6,7 +6,6 @@
 #include "Async/Async.h"
 #include "DataAssets/ProceduralMapParameters.h"
 #include "HAL/RunnableThread.h"
-#include "LogMacros/LimenLogMacros.h"
 #include "Maps/LimenProceduralMap.h"
 #include "Misc/DataValidation.h"
 
@@ -17,90 +16,111 @@ ULimenMapAlgorithm::ULimenMapAlgorithm() : Super()
 
 void ULimenMapAlgorithm::BeginDestroy()
 {
+	CancelGeneration();
 	Super::BeginDestroy();
-
-	GeneratedMap.Reset();
 }
 
 void ULimenMapAlgorithm::CreateMap(const FGuid& MapId, const UProceduralMapParameters* MapParameters, FAlgorithmFinish& FinishCallback)
 {
-	if (MapGenerationThread.IsValid())
+	FAlgorithmFinish Callback = FinishCallback;
+	if (!PrepareGeneration(MapId, MapParameters))
 	{
-		MapGenerationThread->WaitForCompletion();
+		Callback.ExecuteIfBound(false, MapId, nullptr);
+		return;
 	}
 
-	GeneratedMapParameters = MapParameters;
-	GeneratedMapId = MapId;
-	OnAlgorithmFinished = &FinishCallback;
-	
-	if (GeneratedMap != nullptr)
+	OnAlgorithmFinished = MoveTemp(Callback);
+	MapGenerationThread.Reset(FRunnableThread::Create(this, TEXT("MapGenerationThread")));
+	if (!MapGenerationThread)
 	{
-		GeneratedMap->ConditionalBeginDestroy();
+		Callback = MoveTemp(OnAlgorithmFinished);
+		GeneratedMap.Reset();
+		GeneratedMapParameters.Reset();
+		Callback.ExecuteIfBound(false, MapId, nullptr);
 	}
-	
-	GeneratedMap = TStrongObjectPtr(NewObject<ULimenProceduralMap>(this, GetGeneratedMapClass()));
-
-	FRunnableThread* NewThread = FRunnableThread::Create(this, TEXT("MapGenerationThread"));
-	MapGenerationThread.Reset(NewThread);
 }
 
 ULimenProceduralMap* ULimenMapAlgorithm::CreateMap(const FGuid& MapId, const UProceduralMapParameters* MapParameters)
 {
-	GeneratedMapParameters = MapParameters;
-	GeneratedMapId = MapId;
-	
-	if (GeneratedMap != nullptr)
-	{
-		GeneratedMap->ConditionalBeginDestroy();
-	}
-	
-	GeneratedMap = TStrongObjectPtr(NewObject<ULimenProceduralMap>(this, GetGeneratedMapClass()));
+	if (!PrepareGeneration(MapId, MapParameters)) { return nullptr; }
 	GenerateMap(GeneratedMapParameters.Get(), GeneratedMap.Get());
+	GeneratedMapParameters.Reset();
 
-	return GeneratedMap.Get();
+	return !bStopRequested.Load() && IsValid(GeneratedMap.Get()) ? GeneratedMap.Get() : nullptr;
+}
+
+void ULimenMapAlgorithm::CancelGeneration()
+{
+	check(IsInGameThread());
+	Stop();
+	if (MapGenerationThread)
+	{
+		MapGenerationThread->WaitForCompletion();
+		MapGenerationThread.Reset();
+	}
+	++GenerationSerial;
+	OnAlgorithmFinished.Unbind();
+	GeneratedMap.Reset();
+	GeneratedMapParameters.Reset();
+}
+
+bool ULimenMapAlgorithm::PrepareGeneration(const FGuid& MapId, const UProceduralMapParameters* MapParameters)
+{
+	CancelGeneration();
+	if (!IsValid(this) || HasAnyFlags(RF_BeginDestroyed | RF_FinishDestroyed) ||
+		!MapId.IsValid() || !IsValid(MapParameters) || GetClass() == StaticClass()) { return false; }
+
+	const TSubclassOf<ULimenProceduralMap> MapClass = GetGeneratedMapClass();
+	if (!MapClass || MapClass->HasAnyClassFlags(CLASS_Abstract | CLASS_Deprecated | CLASS_NewerVersionExists)) { return false; }
+
+#if WITH_EDITOR
+	FDataValidationContext Context;
+	if (MapParameters->IsDataValid(Context) == EDataValidationResult::Invalid) { return false; }
+#endif
+
+	GeneratedMapId = MapId;
+	GeneratedMapParameters.Reset(MapParameters);
+	GeneratedMap.Reset(NewObject<ULimenProceduralMap>(this, MapClass));
+	bStopRequested.Store(false);
+	return GeneratedMap.IsValid();
 }
 
 bool ULimenMapAlgorithm::Init()
 {
-#if WITH_EDITOR
-
-	checkf(GeneratedMapId.IsValid(), TEXT("Map id is invalid!"));	
-	FDataValidationContext Context;
-	ensureAlwaysMsgf(GeneratedMapParameters->IsDataValid(Context) != EDataValidationResult::Invalid, TEXT("Map parameters are invalid"));
 	return true;
-
-#else
-
-	return GeneratedMapId.IsValid();
-
-#endif
 }
 
 uint32 ULimenMapAlgorithm::Run()
 {
-	AsyncTask(ENamedThreads::Type::GameThread, [this]
+	if (!bStopRequested.Load())
 	{
-		LIMEN_LOG(LogLimen, Log, this, TEXT("Started algorithm..."));
-	});
-
-	ULimenProceduralMap* Map = GeneratedMap.Get();
-	GenerateMap(GeneratedMapParameters.Get(), Map);
+		GenerateMap(GeneratedMapParameters.Get(), GeneratedMap.Get());
+	}
 	return 0;
 }
 
 void ULimenMapAlgorithm::Stop()
 {
-	
+	bStopRequested.Store(true);
 }
 
 void ULimenMapAlgorithm::Exit()
 {
-	AsyncTask(ENamedThreads::GameThread, [this]
+	const TWeakObjectPtr<ULimenMapAlgorithm> WeakThis(this);
+	const uint64 Serial = GenerationSerial;
+	AsyncTask(ENamedThreads::GameThread, [WeakThis, Serial]
 	{
-		if (!OnAlgorithmFinished) return;
+		ULimenMapAlgorithm* Algorithm = WeakThis.Get();
+		if (!Algorithm || Algorithm->HasAnyFlags(RF_BeginDestroyed | RF_FinishDestroyed) ||
+			Algorithm->GenerationSerial != Serial) { return; }
 
-		OnAlgorithmFinished->Execute(true, GeneratedMapId, GeneratedMap.Get());
-		GeneratedMap.Reset();
-		LIMEN_LOG(LogLimen, Log, this, TEXT("Finished algorithm"));
+		// Detach request state before invoking user code, which may start another request.
+		FAlgorithmFinish Callback = MoveTemp(Algorithm->OnAlgorithmFinished);
+		TStrongObjectPtr<ULimenProceduralMap> Map = MoveTemp(Algorithm->GeneratedMap);
+		const FGuid MapId = Algorithm->GeneratedMapId;
+		Algorithm->GeneratedMapParameters.Reset();
+		if (Algorithm->bStopRequested.Load()) { return; }
+		const bool bSuccess = IsValid(Map.Get());
+		Callback.ExecuteIfBound(bSuccess, MapId, bSuccess ? Map.Get() : nullptr);
 	});
 }

@@ -16,6 +16,7 @@ ULimenDamageComponent::ULimenDamageComponent()
 
 void ULimenDamageComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	bEndingPlay = true;
 	Super::EndPlay(EndPlayReason);
 	ActiveDamageInfo.Empty();
 	DamageInstances.Empty();
@@ -26,15 +27,17 @@ void ULimenDamageComponent::TickComponent(const float DeltaTime, const ELevelTic
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
-	if (!GetOwner()->HasAuthority()) { return; }
+	if (bEndingPlay || !GetOwner() || !GetOwner()->HasAuthority() || !FMath::IsFinite(DeltaTime) || DeltaTime < 0.f) { return; }
 
+	TArray<FDamageInfo> PendingDamage = MoveTemp(ActiveDamageInfo);
+	ActiveDamageInfo.Reset();
 	TArray<FDamageInfo> TickDamageInfo;
-	TickDamageInfo.Reserve(ActiveDamageInfo.Num());
+	TickDamageInfo.Reserve(PendingDamage.Num());
 
-	for (int32 i = ActiveDamageInfo.Num() - 1; i >= 0; --i)
+	for (const FDamageInfo& Info : PendingDamage)
 	{
-		check(ActiveDamageInfo.IsValidIndex(i))
-		const FDamageInfo& Info = ActiveDamageInfo[i];
+		if (bEndingPlay) { break; }
+		const TStrongObjectPtr<ULimenDamageType> DamageType(Info.DamageType.Get());
 
 		// Process the damage with the damage type
 		float RawDamage = Info.DamageParameters.DamageValue; // Default to the damage parameter
@@ -53,20 +56,21 @@ void ULimenDamageComponent::TickComponent(const float DeltaTime, const ELevelTic
 
 		NewDamageParameters.DamageValue = PostProcessedDamage;
 
-		TickDamageInfo.Push(Info);
+		FDamageInfo ProcessedInfo = Info;
+		ProcessedInfo.DamageParameters = NewDamageParameters;
+		TickDamageInfo.Push(ProcessedInfo);
 
 		// Check if we should stop applying the damage
 		if (!Info.DamageType.IsValid() || Info.DamageType->ShouldStopApplyingDamage())
 		{
-			check(ActiveDamageInfo.IsValidIndex(i))
-
 			DamageInstances.Remove(TStrongObjectPtr(Info.DamageType.Get()));
-			ActiveDamageInfo.RemoveAt(i);
 		}
+		else if (!bEndingPlay) { ActiveDamageInfo.Add(Info); }
 	}
 
 	for (const FDamageInfo& Info : TickDamageInfo)
 	{
+		if (bEndingPlay) { break; }
 		Multicast_BroadcastDamageReceived(Info);
 	}
 }
@@ -75,7 +79,8 @@ void ULimenDamageComponent::ApplyDamage(AController* Instigator, AActor* Causer,
 										const TSubclassOf<ULimenDamageType>& DamageType,
 										const FDamageParameters& DamageParams)
 {
-	check(GetOwner()->HasAuthority())
+	if (bEndingPlay || !GetOwner() || !GetOwner()->HasAuthority() || !FMath::IsFinite(DamageParams.DamageValue) ||
+		(DamageType && DamageType->HasAnyClassFlags(CLASS_Abstract))) { return; }
 
 	ULimenDamageType* DamageTypeInstance = nullptr;
 	if (DamageType.Get())
@@ -97,7 +102,8 @@ void ULimenDamageComponent::ApplyDamage(AController* Instigator, AActor* Causer,
 void ULimenDamageComponent::ApplyDamage(AController* Instigator, AActor* Causer,
 	const TSubclassOf<ULimenDamageType>& DamageType, FDamageParameters&& DamageParams)
 {
-	check(GetOwner()->HasAuthority())
+	if (bEndingPlay || !GetOwner() || !GetOwner()->HasAuthority() || !FMath::IsFinite(DamageParams.DamageValue) ||
+		(DamageType && DamageType->HasAnyClassFlags(CLASS_Abstract))) { return; }
 
 	ULimenDamageType* DamageTypeInstance = nullptr;
 	if (DamageType.Get())

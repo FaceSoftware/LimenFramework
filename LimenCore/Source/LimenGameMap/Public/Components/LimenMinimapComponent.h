@@ -40,6 +40,7 @@ protected:
 	FVector MiniMapRootOffset;
 
 private:
+	friend struct FLimenMinimapTestAccess;
 	TStrongObjectPtr<UMaterialInstanceDynamic> RenderTargetMaterialInstance;
 	TStrongObjectPtr<USceneCaptureComponent2D> SceneCaptureComponent;
 	float OwnerHalfHeight;

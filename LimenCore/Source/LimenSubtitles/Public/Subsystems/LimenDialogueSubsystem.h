@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "Templates/SubclassOf.h"
+#include "UObject/StrongObjectPtr.h"
 #include "Utils/TAtomicArray.h"
 #include "LimenDialogueSubsystem.generated.h"
 
@@ -91,12 +92,16 @@ private:
 		}
 
 		mutable const UDataTable* DialogueData;
+		FGuid PlayerId;
 		TArray<TFunction<void()>> Callbacks;
 	};
 	struct FCompleteDialogueData
 	{
-		TWeakObjectPtr<ULimenSubtitle> Subtitle;
+		TStrongObjectPtr<ULimenSubtitle> Subtitle;
+		TStrongObjectPtr<const UDataTable> Data;
 		TWeakObjectPtr<UDialoguePlayerBase> DialoguePlayer;
+		FTimerHandle DialogueTimer;
+		FTimerHandle SubtitleTimer;
 	};
 	
 	TSoftClassPtr<ULimenSubtitleDisplay> SubtitleDisplayWidgetClass;
@@ -108,6 +113,7 @@ private:
 
 	float SubtitlesDelay;
 	float DialogueDelay;
+	bool bHasDeinitialized = false;
 	
 	UPROPERTY()
 	TObjectPtr<ULimenSubtitleDisplay> SubtitleDisplayWidget;

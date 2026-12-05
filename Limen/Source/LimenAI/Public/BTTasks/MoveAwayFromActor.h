@@ -21,6 +21,7 @@ public:
 protected:
 
 private:
+	friend struct FLimenAITestAccess;
 	UPROPERTY(EditAnywhere)
 	FBlackboardKeySelector TargetActor;
 	UPROPERTY()

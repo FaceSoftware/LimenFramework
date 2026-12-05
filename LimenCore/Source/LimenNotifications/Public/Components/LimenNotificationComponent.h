@@ -41,6 +41,7 @@ private:
 	
 	TArray<TSharedRef<const FLimenNotification>> PendingNotifications;
 	TMap<TSharedRef<const FLimenNotification>, FTimerHandle> ActiveNotifications;
+	bool bHasEndedPlay = false;
 	
 	UPROPERTY()
 	TObjectPtr<APlayerController> BoundPlayerController;

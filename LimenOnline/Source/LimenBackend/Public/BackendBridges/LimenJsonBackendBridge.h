@@ -20,6 +20,7 @@ class LIMENBACKEND_API ULimenJsonBackendBridge : public UObject, public ILimenBa
 	
 public:
 	ULimenJsonBackendBridge();
+	virtual void BeginDestroy() override;
 	
 #pragma region Configuration
 	

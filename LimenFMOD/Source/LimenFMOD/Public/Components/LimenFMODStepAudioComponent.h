@@ -57,6 +57,9 @@ protected:
 	virtual UFMODEvent* FindFloorMaterialAudio(UPhysicalMaterial* Material) const;
 
 private:
-	mutable double SquaredDistanceAccumulator;
+	friend class FLimenFMODStepDistanceTest;
+	friend class FLimenFMODMaterialLookupTest;
+
+	mutable double DistanceAccumulator;
 	mutable FBasedPosition LastBasedPosition;
 };

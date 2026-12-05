@@ -57,6 +57,7 @@ protected:
 private:
 	TStrongObjectPtr<ULevelSequence> LevelSequence;
 	TWeakObjectPtr<ALevelSequenceActor> SequenceActor;
+	FTimerHandle PendingPlayTimerHandle;
 	bool bIsPlaying;
 
 	void SetupComponent();

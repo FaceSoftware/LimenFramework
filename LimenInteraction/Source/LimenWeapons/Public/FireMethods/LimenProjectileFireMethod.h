@@ -16,6 +16,7 @@ class LIMENWEAPONS_API ULimenProjectileFireMethod : public ULimenWeaponFireMetho
 	
 public:
 	ULimenProjectileFireMethod();
+	virtual void Deinitialize() override;
 	
 	virtual void ProcessFire(AController* Controller, APawn* Pawn, ALimenWeapon* Weapon, const uint64 ShotsToSimulate) override;
 	

@@ -67,6 +67,7 @@ void ULimenResolutionSetting::Tick(float DeltaTime)
 	if (!ModalWidget.IsValid())
 	{
 		bShouldTick = false;
+		return;
 	}
 
 	CurrentTime -= DeltaTime;
@@ -203,7 +204,11 @@ void ULimenResolutionSetting::OnMonitorDisplayApplied(const ULimenSetting* Setti
 
 void ULimenResolutionSetting::ResolutionConfirmationReceived(ULimenGenericModalWidget* ULimenGenericModalWidget, const bool bConfirmed)
 {
-	bIsResolutionChangeConfirmed = true;
+	bIsResolutionChangeConfirmed = bConfirmed;
+	if (!bConfirmed)
+	{
+		CurrentTime = -1.f;
+	}
 }
 
 void ULimenResolutionSetting::RepopulateResolutions()

@@ -24,7 +24,7 @@ void ULimenDynamicLevelSequenceComponent::EndPlay(const EEndPlayReason::Type End
 
 void ULimenDynamicLevelSequenceComponent::Activate(bool bReset)
 {
-	if (!GetWorld()->IsGameWorld())
+	if (!GetWorld() || !GetWorld()->IsGameWorld() || GetWorld()->bIsTearingDown)
 	{
 		return;
 	}
@@ -66,16 +66,18 @@ bool ULimenDynamicLevelSequenceComponent::ShouldActivate() const
 
 void ULimenDynamicLevelSequenceComponent::PlaySequence()
 {
-	if (!IsActive())
+	if (!IsActive() || !GetWorld() || !GetSequencePlayer())
 	{
 		return;
 	}
 	
-	GetWorld()->GetTimerManager().SetTimerForNextTick(this, &ThisClass::PlaySequenceInternal);
+	GetWorld()->GetTimerManager().ClearTimer(PendingPlayTimerHandle);
+	PendingPlayTimerHandle = GetWorld()->GetTimerManager().SetTimerForNextTick(this, &ThisClass::PlaySequenceInternal);
 }
 
 void ULimenDynamicLevelSequenceComponent::StopSequence()
 {
+	if (GetWorld()) GetWorld()->GetTimerManager().ClearTimer(PendingPlayTimerHandle);
 	if (!IsActive())
 	{
 		return;
@@ -102,31 +104,40 @@ ULevelSequencePlayer* ULimenDynamicLevelSequenceComponent::GetSequencePlayer() c
 
 void ULimenDynamicLevelSequenceComponent::SequencePlay()
 {
+	bIsPlaying = true;
 }
 
 void ULimenDynamicLevelSequenceComponent::SequencePlayReverse()
 {
+	bIsPlaying = true;
 }
 
 void ULimenDynamicLevelSequenceComponent::SequenceStop()
 {
+	bIsPlaying = false;
 }
 
 void ULimenDynamicLevelSequenceComponent::SequencePause()
 {
+	bIsPlaying = false;
 }
 
 void ULimenDynamicLevelSequenceComponent::SequenceFinished()
 {
+	bIsPlaying = false;
 }
 
 void ULimenDynamicLevelSequenceComponent::SetupComponent()
 {
-	check(!SequenceActor.IsValid())
-	check(!LevelSequence.IsValid())
-	
+	if (!GetWorld() || GetWorld()->bIsTearingDown || LevelSequenceAsset.IsNull()) return;
 	LevelSequence = TStrongObjectPtr(LevelSequenceAsset.LoadSynchronous());
+	if (!LevelSequence.IsValid()) return;
 	SequenceActor = GetWorld()->SpawnActor<ALevelSequenceActor>();
+	if (!SequenceActor.IsValid() || !SequenceActor->GetSequencePlayer())
+	{
+		UnSetupComponent();
+		return;
+	}
 	
 	SequenceActor->PlaybackSettings = PlaybackSettings;
 	SequenceActor->GetSequencePlayer()->SetPlaybackSettings(PlaybackSettings);
@@ -141,25 +152,26 @@ void ULimenDynamicLevelSequenceComponent::SetupComponent()
 }
 
 void ULimenDynamicLevelSequenceComponent::UnSetupComponent()
-{	
-	if (LevelSequence.IsValid()) LevelSequence.Reset();
-	
-	if (SequenceActor.IsValid())
+{
+	if (GetWorld()) GetWorld()->GetTimerManager().ClearTimer(PendingPlayTimerHandle);
+	bIsPlaying = false;
+	if (SequenceActor.IsValid() && SequenceActor->GetSequencePlayer())
 	{
 		SequenceActor->GetSequencePlayer()->OnPlay.RemoveDynamic(this, &ULimenDynamicLevelSequenceComponent::SequencePlay);
 		SequenceActor->GetSequencePlayer()->OnPlayReverse.RemoveDynamic(this, &ULimenDynamicLevelSequenceComponent::SequencePlayReverse);
 		SequenceActor->GetSequencePlayer()->OnStop.RemoveDynamic(this, &ULimenDynamicLevelSequenceComponent::SequenceStop);
 		SequenceActor->GetSequencePlayer()->OnPause.RemoveDynamic(this, &ULimenDynamicLevelSequenceComponent::SequencePause);
 		SequenceActor->GetSequencePlayer()->OnFinished.RemoveDynamic(this, &ULimenDynamicLevelSequenceComponent::SequenceFinished);
-		
-		verify(SequenceActor->Destroy());
-		SequenceActor.Reset();
+		SequenceActor->GetSequencePlayer()->Stop();
 	}
+	if (SequenceActor.IsValid()) SequenceActor->Destroy();
+	SequenceActor.Reset();
+	LevelSequence.Reset();
 }
 
 void ULimenDynamicLevelSequenceComponent::PlaySequenceInternal()
 {
-	if (GetSequencePlayer() == nullptr)
+	if (!IsActive() || GetSequencePlayer() == nullptr)
 	{
 		return;
 	}

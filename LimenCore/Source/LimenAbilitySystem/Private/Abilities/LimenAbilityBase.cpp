@@ -26,6 +26,11 @@ void ULimenAbilityBase::PostInitProperties()
 	}
 }
 
+UWorld* ULimenAbilityBase::GetWorld() const
+{
+	return Owner.IsValid() ? Owner->GetWorld() : nullptr;
+}
+
 bool ULimenAbilityBase::IsSupportedForNetworking() const
 {
 	// return Super::IsSupportedForNetworking();
@@ -128,6 +133,7 @@ void ULimenAbilityBase::Initialize(AActor* InOwner)
 	Owner = InOwner;
 
 	AbilityComponent = Owner->GetComponentByClass<ULimenAbilityComponent>();
+	bShouldForcefullyDeactivate = false;
 	bIsInitialized = true;
 }
 
@@ -139,6 +145,9 @@ bool ULimenAbilityBase::IsInitialized() const
 void ULimenAbilityBase::Deinitialize(AActor* InOwner)
 {
 	bIsInitialized = false;
+	bShouldForcefullyDeactivate = false;
+	AbilityComponent.Reset();
+	Owner.Reset();
 }
 
 void ULimenAbilityBase::ForceDeactivateAbility()

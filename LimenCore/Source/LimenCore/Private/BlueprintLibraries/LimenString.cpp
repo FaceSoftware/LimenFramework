@@ -6,12 +6,13 @@
 
 void ULimenString::SplitStringAtIndex(const FString& InString, const int32 Index, FString& OutLeftPart, FString& OutRightPart)
 {
-	checkf(Index >= 0 && Index < InString.Len() - 1, TEXT("Index %d out of string range"), Index)
-
 	if (InString.IsEmpty())
 	{
+		OutLeftPart.Empty();
+		OutRightPart.Empty();
 		return;
 	}
+	checkf(Index >= 0 && Index < InString.Len(), TEXT("Index %d out of string range"), Index)
 
 	// Left side
 	OutLeftPart.Empty();

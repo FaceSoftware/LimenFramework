@@ -28,6 +28,7 @@ public:
 	FActorAchored OnAnchored;
 
 	ULimenSnapAnchorComponent();
+	virtual void OnComponentDestroyed(bool bDestroyingHierarchy) override;
 
 	UFUNCTION(BlueprintCallable)
 	virtual void AnchorTo(ULimenAnchorPointComponent* InTarget, bool bAttachToAnchor = true);
@@ -55,6 +56,7 @@ protected:
 	bool bAttach;
 
 private:
+	friend class ULimenAnchorPointComponent;
 	UPROPERTY(BlueprintReadOnly, meta=(AllowPrivateAccess=true))
 	TWeakObjectPtr<ULimenAnchorPointComponent> CurrentAnchor;
 };
@@ -77,6 +79,7 @@ public:
 	FActorAchoredWithActorPtr OnActorAnchorRemoved;
 
 	ULimenAnchorPointComponent();
+	virtual void OnComponentDestroyed(bool bDestroyingHierarchy) override;
 
 	UFUNCTION(BlueprintCallable)
 	virtual bool Anchor(ULimenSnapAnchorComponent* InRequestor, bool bAttachToAnchor = true);

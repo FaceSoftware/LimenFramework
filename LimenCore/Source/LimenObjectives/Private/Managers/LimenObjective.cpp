@@ -95,6 +95,9 @@ const FObjectiveData& ALimenObjective::GetData() const
 void ALimenObjective::ResetObjective()
 {
 	ObjectiveData = FObjectiveData();
+	ObjectiveData.UniqueName = UniqueName;
+	ObjectiveData.Title = Title;
+	ObjectiveData.Description = Description;
 	BoundPawn = nullptr;
 	BoundPlayerController = nullptr;
 	
@@ -134,6 +137,11 @@ FName ALimenObjective::GetUniqueDeterministicId() const
 
 void ALimenObjective::CompleteObjective()
 {
+	if (IsCompleted())
+	{
+		return;
+	}
+
 	ObjectiveData.State = EObjectiveState::Completed;
 	ObjectiveCompleted(BoundPlayerController.Get(), BoundPawn.Get());
 	OnObjectiveCompleted.Broadcast(this, ObjectiveData);

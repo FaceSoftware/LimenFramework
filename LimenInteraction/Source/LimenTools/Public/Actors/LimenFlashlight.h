@@ -19,6 +19,7 @@ class LIMENTOOLS_API ALimenFlashlight : public ALimenTool
 public:	
 	ALimenFlashlight();
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void Tick(float DeltaSeconds) override;
 
 	UFUNCTION(BlueprintCallable, Category="Limen|Flashlight")

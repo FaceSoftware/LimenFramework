@@ -16,15 +16,21 @@ UMoveAwayFromActor::UMoveAwayFromActor()
 
 EBTNodeResult::Type UMoveAwayFromActor::ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
 {
-	AAIController* OwnerController = CastChecked<AAIController>(OwnerComp.GetOwner());
-	const APawn* ControllerPawn = OwnerController->GetPawn();
-
-	if (const UBlackboardComponent* BlackboardComp = OwnerController->GetBlackboardComponent())
+	AAIController* OwnerController = OwnerComp.GetAIOwner();
+	const APawn* ControllerPawn = IsValid(OwnerController) ? OwnerController->GetPawn() : nullptr;
+	const UBlackboardComponent* BlackboardComp = OwnerComp.GetBlackboardComponent();
+	if (!IsValid(ControllerPawn) || !IsValid(BlackboardComp))
 	{
-		Actor = Cast<AActor>(BlackboardComp->GetValueAsObject(TargetActor.SelectedKeyName));
+		return EBTNodeResult::Failed;
 	}
-	
-	UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld());
+
+	const AActor* Target = Cast<AActor>(BlackboardComp->GetValueAsObject(TargetActor.SelectedKeyName));
+	if (!IsValid(Target) || Target->GetWorld() != OwnerComp.GetWorld())
+	{
+		return EBTNodeResult::Failed;
+	}
+
+	UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(OwnerComp.GetWorld());
 	if (NavSys == nullptr)
 	{
 		return EBTNodeResult::Failed;
@@ -37,7 +43,7 @@ EBTNodeResult::Type UMoveAwayFromActor::ExecuteTask(UBehaviorTreeComponent& Owne
 	}
 	
 	// Calculate direction vector from the actor to the AI pawn
-	FVector DirectionAway = ControllerPawn->GetActorLocation() - Actor->GetActorLocation();
+	FVector DirectionAway = ControllerPawn->GetActorLocation() - Target->GetActorLocation();
 	DirectionAway.Normalize(); // Normalize to get direction only
 
 	// Scale the direction to your desired distance
@@ -52,7 +58,5 @@ EBTNodeResult::Type UMoveAwayFromActor::ExecuteTask(UBehaviorTreeComponent& Owne
 	TargetLocation = NavLocation.Location;
 
 	const EPathFollowingRequestResult::Type Result = OwnerController->MoveToLocation(NavLocation.Location, Radius);
-	check(Result != EPathFollowingRequestResult::Type::Failed);
-	
-	return EBTNodeResult::Succeeded;
+	return Result == EPathFollowingRequestResult::Failed ? EBTNodeResult::Failed : EBTNodeResult::Succeeded;
 }

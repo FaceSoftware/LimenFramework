@@ -56,8 +56,10 @@ public:
 	UFUNCTION(BlueprintCallable)
 	TArray<int32> GenerateRandomNumbers(const int32 RangeStart, const int32 RangeEnd, const int32 Count);
 	
+	// Filtered searches return partial results after exhausting the range or Max(1024, Count * 64) candidate checks.
 	TArray<int32> GenerateValidRandomUniqueNumbers(const int32 RangeStart, const int32 RangeEnd, const int32 Count, const TFunction<bool(const int32)>& IsNumberValid = [] (const int32) { return true; });
 
+	// Each draw uses the same bounded search; stop if a draw has no valid result.
 	TArray<int32> GenerateValidRandomNumbers(const int32 RangeStart, const int32 RangeEnd, const int32 Count, const TFunction<bool(const int32)>& IsNumberValid = [] (const int32) { return true; });
 
 protected:

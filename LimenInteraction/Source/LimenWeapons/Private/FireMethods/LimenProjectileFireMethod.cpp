@@ -13,12 +13,15 @@ ULimenProjectileFireMethod::ULimenProjectileFireMethod() : ProjectileMaxFreeFall
 
 void ULimenProjectileFireMethod::ProcessFire(AController* Controller, APawn* Pawn, ALimenWeapon* Weapon, const uint64 ShotsToSimulate)
 {
+	if (!IsValid(Controller) || !IsValid(Pawn) || !IsValid(Weapon) || !GetWorld() || ShotsToSimulate == 0 ||
+		!ProjectileClass || ProjectileClass->HasAnyClassFlags(CLASS_Abstract) ||
+		!FMath::IsFinite(ProjectileMaxFreeFallTime) || ProjectileMaxFreeFallTime <= 0.f) { return; }
 	Super::ProcessFire(Controller, Pawn, Weapon, ShotsToSimulate);
 	
 	if ((bAllowNonAuthorityPrediction && Limen::Replication::ShouldPerformNetworkPrediction(this)) ||
 		GetNetworkProxyActor()->HasAuthority())
 	{
-		ProcessFireInternal(Controller, Pawn, Weapon);
+		for (uint64 Shot = 0; Shot < ShotsToSimulate; ++Shot) { ProcessFireInternal(Controller, Pawn, Weapon); }
 	}
 }
 
@@ -26,20 +29,30 @@ void ULimenProjectileFireMethod::ProcessFireInternal(AController* Controller, AP
 {
 	FVector FiringLocation;
 	FRotator FiringDirection;
-	Weapon->GetFiringLocationAndDirection(FiringLocation, FiringDirection);
+	if (!Weapon->GetFiringLocationAndDirection(FiringLocation, FiringDirection)) { return; }
 		
 	AActor* Projectile = GetWorld()->SpawnActor<AActor>(ProjectileClass, FiringLocation, FiringDirection);
-	check(Projectile)
+	if (!Projectile) { return; }
 		
 	ActiveProjectiles.Add(Projectile);
 		
+	ProjectileFreeFallTimer.Invalidate();
 	GetWorld()->GetTimerManager().SetTimer(ProjectileFreeFallTimer,
-		[WeakThis = TWeakObjectPtr(this), WeakProjectile = TWeakObjectPtr(Projectile)]
+		FTimerDelegate::CreateWeakLambda(this, [this, WeakProjectile = TWeakObjectPtr<AActor>(Projectile)]
+		{
+			RemoveProjectile(WeakProjectile);
+		}), ProjectileMaxFreeFallTime, false);
+}
+
+void ULimenProjectileFireMethod::Deinitialize()
+{
+	if (GetWorld()) { GetWorld()->GetTimerManager().ClearAllTimersForObject(this); }
+	for (const TWeakObjectPtr<AActor>& Projectile : ActiveProjectiles)
 	{
-		if (!WeakThis.IsValid()) { return; }
-		WeakThis->RemoveProjectile(WeakProjectile);
+		if (Projectile.IsValid()) { Projectile->Destroy(); }
 	}
-	, ProjectileMaxFreeFallTime, false);
+	ActiveProjectiles.Empty();
+	Super::Deinitialize();
 }
 
 void ULimenProjectileFireMethod::RemoveProjectile(const TWeakObjectPtr<AActor>& Projectile)

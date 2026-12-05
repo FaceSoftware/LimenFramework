@@ -20,6 +20,7 @@ class LIMENINTERACTION_API ULimenPhysicsInteractionComponent : public ULimenInte
 
 public:
 	ULimenPhysicsInteractionComponent();
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 protected:
 	UPROPERTY(EditAnywhere, Category="Interaction")

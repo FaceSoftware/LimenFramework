@@ -63,17 +63,20 @@ void ULimenLineTraceFireMethod::Initialize()
 void ULimenLineTraceFireMethod::Deinitialize()
 {
 	Super::Deinitialize();
+	for (FTracerData& Data : Tracers) { if (IsValid(Data.Tracer)) { Data.Tracer->DestroyComponent(); } }
+	Tracers.Empty();
 	
 	SetTickableTickType(ETickableTickType::Never);
 }
 
 void ULimenLineTraceFireMethod::ProcessFire(AController* Controller, APawn* Pawn, ALimenWeapon* Weapon, const uint64 ShotsToSimulate)
 {
+	if (!IsValid(Controller) || !IsValid(Pawn) || !IsValid(Weapon) || !GetWorld() || ShotsToSimulate == 0) { return; }
 	Super::ProcessFire(Controller, Pawn, Weapon, ShotsToSimulate);
 
 	FVector Start;
 	FRotator Rotation;
-	if (!ensureAlways(Weapon->GetFiringLocationAndDirection(Start, Rotation)))
+	if (!Weapon->GetFiringLocationAndDirection(Start, Rotation))
 	{
 		return;
 	}
@@ -92,8 +95,8 @@ void ULimenLineTraceFireMethod::ProcessFire(AController* Controller, APawn* Pawn
 	float CurrentDamageWithFalloff = Weapon->GetBaseDamage();
 	uint16 DamageCount = 0;
 
-	UAISystem* AISystem = CastChecked<UAISystem>(GetWorld()->GetAISystem());
-	UAIPerceptionSystem* AIPerceptionSystem = AISystem->GetPerceptionSystem();
+	UAISystem* AISystem = Cast<UAISystem>(GetWorld()->GetAISystem());
+	UAIPerceptionSystem* AIPerceptionSystem = AISystem ? AISystem->GetPerceptionSystem() : nullptr;
 
 	TArray<AActor*> HitActors;
 	HitActors.Reserve(OutHits.Num());
@@ -116,11 +119,11 @@ void ULimenLineTraceFireMethod::ProcessFire(AController* Controller, APawn* Pawn
 		uint64 N = ShotsToSimulate;
 		if (F != 1.f)
 		{
-			DamageParams.DamageValue = Weapon->GetBaseDamage() * (1 - FMath::Pow(F, N)) / (1 - F);
+			DamageParams.DamageValue = CurrentDamageWithFalloff * (1 - FMath::Pow(F, N)) / (1 - F);
 		}
 		else
 		{
-			DamageParams.DamageValue = Weapon->GetBaseDamage() * N;
+			DamageParams.DamageValue = CurrentDamageWithFalloff * N;
 		}
 
 		DamageParams.HitBoneName = OutHits[i].BoneName;
@@ -150,7 +153,7 @@ void ULimenLineTraceFireMethod::ProcessFire(AController* Controller, APawn* Pawn
 		FirstImpactPoint = OutHits[0].ImpactPoint;
 		LastImpactPoint = LastHit.ImpactPoint;
 
-		if (LastHit.GetComponent()->IsA<UStaticMeshComponent>() && BulletHoleDecalMaterial)
+		if (LastHit.GetComponent() && LastHit.GetComponent()->IsA<UStaticMeshComponent>() && BulletHoleDecalMaterial)
 		{
 			const FRotator ImpactSurfaceOrientation = LastHit.ImpactNormal.Rotation();
 			Multicast_SpawnBulletDecal(LastImpactPoint, ImpactSurfaceOrientation);
@@ -172,9 +175,11 @@ void ULimenLineTraceFireMethod::ProcessFire(AController* Controller, APawn* Pawn
 
 void ULimenLineTraceFireMethod::Tick(const float DeltaTime)
 {
+	if (!FMath::IsFinite(DeltaTime) || DeltaTime < 0.f) { return; }
 	for (int32 i = Tracers.Num() - 1; i >= 0; --i)
 	{
 		auto& [Tracer, Lifetime, Direction] = Tracers[i];
+		if (!IsValid(Tracer)) { Tracers.RemoveAt(i, EAllowShrinking::No); continue; }
 
 		if (Lifetime == 0.f)
 		{
@@ -202,7 +207,7 @@ ETickableTickType ULimenLineTraceFireMethod::GetTickableTickType() const
 
 bool ULimenLineTraceFireMethod::IsTickable() const
 {
-	return !HasAnyFlags(RF_ClassDefaultObject) || Tracers.IsEmpty();
+	return !HasAnyFlags(RF_ClassDefaultObject) && !Tracers.IsEmpty();
 }
 
 TStatId ULimenLineTraceFireMethod::GetStatId() const

@@ -16,6 +16,7 @@ class LIMENTRIGGERS_API ALimenTrigger : public ALimenGameplayActor
 public:
 	ALimenTrigger();
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	UFUNCTION(BlueprintCallable, Category="Limen|Triggers")
 	UBoxComponent* GetCollisionComponent() const { return CollisionComponent.Get(); }

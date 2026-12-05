@@ -130,8 +130,8 @@ void ALimenLockDoor::UnlockAllLocks(ALimenKey* Key, AController* InController, A
 
 void ALimenLockDoor::UnlockFromInside(AController* InController, APawn* InPawn)
 {
-	ALimenKey* Key = GetKeyFromPlayer(OutsideLock.Get(), InController, InPawn);
-	if (InsideLock->ChangeLockedState(InController, InPawn, Key->GetKeyword(), false))
+	ALimenKey* Key = GetKeyFromPlayer(InsideLock.Get(), InController, InPawn);
+	if (IsValid(Key) && InsideLock->ChangeLockedState(InController, InPawn, Key->GetKeyword(), false))
 	{
 		OutsideLock->SetLockedState(false);
 	}
@@ -140,7 +140,7 @@ void ALimenLockDoor::UnlockFromInside(AController* InController, APawn* InPawn)
 void ALimenLockDoor::UnlockFromOutside(AController* InController, APawn* InPawn)
 {
 	ALimenKey* Key = GetKeyFromPlayer(OutsideLock.Get(), InController, InPawn);
-	if (OutsideLock->ChangeLockedState(InController, InPawn, Key->GetKeyword(), false))
+	if (IsValid(Key) && OutsideLock->ChangeLockedState(InController, InPawn, Key->GetKeyword(), false))
 	{
 		InsideLock->SetLockedState(false);
 	}

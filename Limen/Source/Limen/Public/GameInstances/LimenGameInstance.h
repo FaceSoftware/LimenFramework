@@ -23,6 +23,7 @@ public:
 	static GameInstanceClass* GetGameInstance(UWorld* World)
 	{
 		static_assert(std::is_base_of_v<UGameInstance, GameInstanceClass>);
+		if (!IsValid(World)) { return nullptr; }
 		GameInstanceClass* GameInstancePtr = Cast<GameInstanceClass>(World->GetGameInstance());
 		
 		return IsValid(GameInstancePtr) ? GameInstancePtr : nullptr;

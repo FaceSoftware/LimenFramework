@@ -33,6 +33,7 @@ class LIMENINTERACTION_API ULimenInventoryComponent : public UActorComponent, pu
 	GENERATED_BODY()
 
 	friend FLimenReplicatedInventoryArray;
+	friend FLimenReplicatedInventoryItem;
 
 public:
 	FInventoryUpdate OnInventoryUpdated;

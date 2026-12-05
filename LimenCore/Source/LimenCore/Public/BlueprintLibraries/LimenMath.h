@@ -59,6 +59,10 @@ FORCEINLINE static uint8 DirectionAsInt(const EDirection3D Direction)
 
 FORCEINLINE static EDirection3D GetOppositeDirection(const EDirection3D Direction)
 {
+	if (Direction == EDirection3D::None || Direction >= EDirection3D::MAX)
+	{
+		return EDirection3D::None;
+	}
 	const uint8 DirectionValue = DirectionAsInt(Direction);
 	const bool bIsEven = DirectionValue % 2u == 0.f;
 	const uint8 Result = bIsEven ? DirectionValue - 1 : DirectionValue + 1;
@@ -177,7 +181,6 @@ public:
 	 * @param Value The number to round.
 	 * @param NumDecimals The number of decimals to round to.
 	 * @return The rounded value.
-	 * @warning May cause memory overflow when NumDecimals is too high. If numbers do not match try using a lower value for NumDecimals.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Limen|Math Library", BlueprintPure)
 	static double RoundToNearestDouble(const double Value, const uint8 NumDecimals = 2);
@@ -216,6 +219,7 @@ public:
 		
 		for (ArrayClass* Test : ComponentsList)
 		{
+			if (!IsValid(Test)) { continue; }
 			float CurrentDistance = -1.f;
 			FVector ClosestPoint;
 			const FBodyInstance* BodyInst = Test->GetBodyInstance();
@@ -251,6 +255,10 @@ public:
 		static_assert(TIsArithmetic<T>::Value);
 		check(Min <= Max);
 
+		if (Min == Max)
+		{
+			return Min;
+		}
 		T Range = Max - Min;
 		
 		if constexpr (TIsFloatingPoint<T>::Value)
@@ -321,6 +329,10 @@ namespace Limen::Math
 		
 		const double FloatingPointValue = static_cast<double>(Value);
 		const double Multiplier = FMath::Pow(10.0f, static_cast<double>(NumDecimals));
+		if (!FMath::IsFinite(FloatingPointValue * Multiplier))
+		{
+			return Value;
+		}
 		const double RoundedNumber = FMath::RoundToDouble(FloatingPointValue * Multiplier);
 		return static_cast<T>(RoundedNumber / Multiplier);
 	}

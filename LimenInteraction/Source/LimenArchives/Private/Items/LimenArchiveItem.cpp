@@ -20,7 +20,13 @@ void ALimenArchiveItem::BeginPlay()
 {
 	Super::BeginPlay();
 
-	ULimenArchiveSubsystem* ArchivesManager = GetWorld()->GetGameInstance()->GetSubsystem<ULimenArchiveSubsystem>();
+	UGameInstance* GameInstance = GetGameInstance();
+	ULimenArchiveSubsystem* ArchivesManager = GameInstance ? GameInstance->GetSubsystem<ULimenArchiveSubsystem>() : nullptr;
+	if (!ArchivesManager)
+	{
+		return;
+	}
+
 	ArchivesManager->OnArchiveAdded.AddUniqueDynamic(this, &ThisClass::NewArchiveAdded);
 
 	if (HasAlreadyBeenArchived())
@@ -36,27 +42,37 @@ bool ALimenArchiveItem::HasAlreadyBeenArchived() const
 		return false;
 	}
 
-	const ULimenArchiveSubsystem* ArchivesManager = GetWorld()->GetGameInstance()->GetSubsystem<ULimenArchiveSubsystem>();
+	const UGameInstance* GameInstance = GetGameInstance();
+	const ULimenArchiveSubsystem* ArchivesManager = GameInstance ? GameInstance->GetSubsystem<ULimenArchiveSubsystem>() : nullptr;
+	if (!ArchivesManager)
+	{
+		return false;
+	}
+
 	const TSubclassOf<ULimenStorageItem> ArchiveClass = BoundArchiveClass.LoadSynchronous();
 	return ArchivesManager->GetItem(ArchiveClass) != nullptr; 
 }
 
 void ALimenArchiveItem::Interact(AController* InController, APawn* InPawn)
 {
-	Super::Interact(InController, InPawn);
-
 	if (BoundArchiveClass.IsNull())
 	{
 		return;
 	}
 
-	ULimenArchiveSubsystem* ArchivesManager = GetWorld()->GetGameInstance()->GetSubsystem<ULimenArchiveSubsystem>();
-	check(ArchivesManager != nullptr)
-	
+	UGameInstance* GameInstance = GetGameInstance();
+	ULimenArchiveSubsystem* ArchivesManager = GameInstance ? GameInstance->GetSubsystem<ULimenArchiveSubsystem>() : nullptr;
+	const TSubclassOf<ULimenArchive> ArchiveClass = BoundArchiveClass.LoadSynchronous();
+	if (!ArchivesManager || !ArchiveClass || ArchiveClass->HasAnyClassFlags(CLASS_Abstract))
+	{
+		return;
+	}
+
+	Super::Interact(InController, InPawn);
 	
 	if (!ArchivePtr.IsValid())
 	{
-		ArchivePtr = NewObject<ULimenArchive>(ArchivesManager, BoundArchiveClass.LoadSynchronous());
+		ArchivePtr = NewObject<ULimenArchive>(ArchivesManager, ArchiveClass);
 	}
 
 	ArchivesManager->OnArchiveAdded.RemoveDynamic(this, &ThisClass::NewArchiveAdded);

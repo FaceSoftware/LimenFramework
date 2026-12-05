@@ -19,6 +19,7 @@ public:
 	TSet<AActor*> GetAllInteractableActorsInRange() const;
 	
 	virtual void BeginDestroy() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void RestartInteraction() override;
 
 protected:

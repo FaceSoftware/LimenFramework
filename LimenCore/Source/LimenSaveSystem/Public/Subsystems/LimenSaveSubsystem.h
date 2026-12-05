@@ -19,6 +19,8 @@ enum class ESaveState : uint8
 	SavingComplete,
 	Loading,
 	LoadingComplete,
+	SavingFailed,
+	LoadingFailed,
 };
 
 UCLASS()
@@ -72,6 +74,7 @@ protected:
 
 private:
 	bool bIsAsyncOperationInProgress;
+	bool bIsDeinitialized = false;
 
 	bool bShouldShowSaveWidget;
 	TStrongObjectPtr<ULimenSaveWidget> SaveWidgetStrongPtr;

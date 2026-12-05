@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Containers/SpscQueue.h"
+#include "Containers/MpscQueue.h"
 #include "HAL/Event.h"
 #include "HAL/Runnable.h"
 #include "Subsystems/GameInstanceSubsystem.h"
@@ -21,6 +21,7 @@ class LIMENTHREADPOOL_API ULimenThreadPoolSubsystem : public UGameInstanceSubsys
 	GENERATED_BODY()
 
 	friend class FThreadPoolSpec;
+	friend class FThreadPoolBoundarySpec;
 
 public:
 	struct ISliceJob
@@ -101,7 +102,7 @@ private:
 	private:
 		std::atomic<bool> bShouldStop;
 		FSharedEventRef QueueCondition;
-		TSpscQueue<TSharedPtr<ISliceJob>> QueuedJobs;
+		TMpscQueue<TSharedPtr<ISliceJob>> QueuedJobs;
 		std::atomic_int32_t QueuedJobsCount;
 		const double SliceBudget = 1.f / 16.f; // 16 frame times
 	};

@@ -48,11 +48,15 @@ public:
 	static UConfirmationModalAsyncAction* DisplayConfirmationModal(const UObject* WorldContextObject, const FModalParams& InParams);
 
 	virtual void Activate() override;
+	virtual void SetReadyToDestroy() override;
 
 private:
 	UPROPERTY()
 	TObjectPtr<UWorld> World;
 	FModalParams Params;
+	TWeakObjectPtr<ULimenGenericModalWidget> ActiveModal;
+	bool bActivated = false;
+	bool bFinished = false;
 	
 	void ModalDismissed(ULimenGenericModalWidget* ModalWidget, const bool bAccepted);
 };
@@ -71,11 +75,15 @@ public:
 	static UConsentModalAsyncAction* DisplayConsentModal(const UObject* WorldContextObject, const FModalParams& InParams);
 
 	virtual void Activate() override;
+	virtual void SetReadyToDestroy() override;
 
 private:
 	UPROPERTY()
 	TObjectPtr<UWorld> World;
 	FModalParams Params;
+	TWeakObjectPtr<ULimenGenericModalWidget> ActiveModal;
+	bool bActivated = false;
+	bool bFinished = false;
 	
 	void ModalDismissed(ULimenGenericModalWidget* ModalWidget, const bool bAccepted);
 };

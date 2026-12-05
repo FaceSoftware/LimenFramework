@@ -48,11 +48,19 @@ uint32 ULimenThreadPoolSubsystem::FPoolWorker::Run()
 		check(CurrentJob.IsValid());
 
 
-		if (!CurrentJob->ExecuteSlice(SliceBudget))
+		if (!CurrentJob->ExecuteSlice(SliceBudget) && !bShouldStop.load())
 		{
-			QueueJob(CurrentJob.ToSharedRef());
+			++QueuedJobsCount;
+			QueuedJobs.Enqueue(MoveTemp(CurrentJob));
 			continue;
 		}
+
+		// Public job references are not thread safe. Move ownership on workers,
+		// but release it on the game thread where callers manage their references.
+		AsyncTask(ENamedThreads::GameThread, [JobToRelease = MoveTemp(CurrentJob)]() mutable
+		{
+			JobToRelease.Reset();
+		});
 
 #if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
 		AsyncTask(ENamedThreads::GameThread, [ThreadNameCopy = FString(ThreadName), QueuedJobsCopy = QueuedJobsCount.load()]
@@ -73,8 +81,8 @@ void ULimenThreadPoolSubsystem::FPoolWorker::Stop()
 
 void ULimenThreadPoolSubsystem::FPoolWorker::QueueJob(const TSharedRef<ISliceJob>& NewJob)
 {
-	QueuedJobs.Enqueue(NewJob);
 	++QueuedJobsCount;
+	QueuedJobs.Enqueue(NewJob);
 	QueueCondition->Trigger();
 }
 

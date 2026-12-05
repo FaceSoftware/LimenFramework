@@ -74,6 +74,7 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void BeginDestroy() override;
+	virtual void EndPlay(EEndPlayReason::Type EndPlayReason) override;
 	
 	void HoldTrigger();
 	void StopHoldingTrigger();
@@ -207,6 +208,9 @@ protected:
 	virtual void OnRep_CurrentAmmo();
 	
 private:
+#if WITH_DEV_AUTOMATION_TESTS
+	friend struct FLimenWeaponTestAccess;
+#endif
 	UPROPERTY(Replicated)
 	bool bIsHoldingTrigger;
 	UPROPERTY(Replicated)

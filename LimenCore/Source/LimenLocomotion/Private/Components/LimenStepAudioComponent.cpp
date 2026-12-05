@@ -16,7 +16,7 @@ ULimenStepAudioComponent::ULimenStepAudioComponent() : Super()
 {
 	PrimaryComponentTick.bCanEverTick = true;
 	PrimaryComponentTick.bRunOnAnyThread = false;
-	PrimaryComponentTick.TickInterval = 1 / 32;
+	PrimaryComponentTick.TickInterval = 1.f / 32.f;
 	bDisableParameterUpdatesWhilePlaying = true;
 
 	bPlayIn3DSpace = true;
@@ -49,6 +49,9 @@ void ULimenStepAudioComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	Super::EndPlay(EndPlayReason);
 	
+	if (GetWorld()) GetWorld()->GetTimerManager().ClearTimer(StepsTimer);
+	OwnerMovement.Reset();
+	AIPerceptionSystem.Reset();
 	CurrentAudioData.Reset();
 	CurrentPhysicalMaterial.Reset();
 	CurrentAudio.Reset();
@@ -56,6 +59,7 @@ void ULimenStepAudioComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 void ULimenStepAudioComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
+	if (!OwnerMovement.IsValid() || !GetWorld()) return;
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
 	const double CurrentVelocity = OwnerMovement->Velocity.Length();
@@ -82,6 +86,7 @@ void ULimenStepAudioComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
 
 void ULimenStepAudioComponent::PlayStepAudio()
 {
+	if (!OwnerMovement.IsValid() || !GetWorld()) return;
 	Sound = CurrentAudio.Get();
 	Play(0);
 	if (OwnerMovement->Velocity.Length() >= MinimumSilentSpeed)
@@ -109,45 +114,33 @@ FVector2D ULimenStepAudioComponent::GetStepAudioDelayAndVolumeLevelForVelocity(c
 		return FVector2D::Zero();
 	}
 	
-	// Find the closest lower and upper velocities in the StepsSoundDelayBySpeed map
+	// Find the closest lower and upper velocities independently of map iteration order.
 	double LowerVelocity = 0.0;
 	double UpperVelocity = 0.0;
-	bool bFoundUpperVelocity = false;
+	const FVector2D* LowerValue = nullptr;
+	const FVector2D* UpperValue = nullptr;
 	for (const auto& Elem : StepsSoundDelayBySpeed)
 	{
-		if (Elem.Key <= Velocity)
+		if (Elem.Key <= Velocity && (!LowerValue || Elem.Key > LowerVelocity))
 		{
 			LowerVelocity = Elem.Key;
+			LowerValue = &Elem.Value;
 		}
-		else
+		if (Elem.Key >= Velocity && (!UpperValue || Elem.Key < UpperVelocity))
 		{
 			UpperVelocity = Elem.Key;
-			bFoundUpperVelocity = true;
-			break;
+			UpperValue = &Elem.Value;
 		}
 	}
 
-	// If there's no upper velocity, return the value for the maximum velocity in the map
-	if (!bFoundUpperVelocity)
-	{
-		double MaxKey = 0.0;
-		for (const auto& Elem : StepsSoundDelayBySpeed)
-		{
-			if (Elem.Key > MaxKey)
-			{
-				MaxKey = Elem.Key;
-			}
-		}
-		return StepsSoundDelayBySpeed[MaxKey];
-	}
+	if (!LowerValue) return UpperValue ? *UpperValue : FVector2D::Zero();
+	if (!UpperValue || LowerVelocity == UpperVelocity) return *LowerValue;
 
 	// Interpolate between the lower and upper velocities
-	const FVector2D& LowerValue = StepsSoundDelayBySpeed[LowerVelocity];
-	const FVector2D& UpperValue = StepsSoundDelayBySpeed[UpperVelocity];
 	const double Alpha = (Velocity - LowerVelocity) / (UpperVelocity - LowerVelocity);
 
 	// Linear interpolation
-	return FMath::Lerp(LowerValue, UpperValue, Alpha);
+	return FMath::Lerp(*LowerValue, *UpperValue, Alpha);
 }
 
 USoundBase* ULimenStepAudioComponent::GetStepSoundToPlay(const UPhysicalMaterial* PhysicalMaterial)
@@ -182,7 +175,7 @@ USoundBase* ULimenStepAudioComponent::GetStepSoundToPlay(const UPhysicalMaterial
 
 void ULimenStepAudioComponent::RegisterAudioEventForAI() const
 {
-	if (AIPerceptionSystem != nullptr)
+	if (!AIPerceptionSystem.IsValid())
 	{
 		return;
 	}

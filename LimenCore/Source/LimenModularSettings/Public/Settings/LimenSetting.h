@@ -86,6 +86,8 @@ public:
 #pragma endregion
 	
 protected:
+	void MarkUnapplied() { bIsApplied = false; }
+
 	UPROPERTY(EditAnywhere, Category="Setting")
 	FText Description;
 	
@@ -98,5 +100,5 @@ private:
 	TWeakObjectPtr<ULimenModularSettingsSubsystem> OwnerSubsystem;
 	bool bHasInitialized;
 	bool bShouldLoadData;
-	bool bIsApplied;
+	bool bIsApplied = false;
 };

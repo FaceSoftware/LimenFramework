@@ -7,6 +7,7 @@
 #include "Developer/LimenModalsDeveloperSettings.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
+#include "Engine/World.h"
 
 
 bool ULimenModalsSubsystem::ShouldCreateSubsystem(UObject* Outer) const
@@ -48,11 +49,16 @@ ULimenGenericModalWidget* ULimenModalsSubsystem::DisplayTimedModal(const FModalP
 
 ULimenGenericModalWidget* ULimenModalsSubsystem::DisplayModalInternal(const TSubclassOf<ULimenGenericModalWidget>& ModalClass, const FModalParams& InParams) const
 {
-	if (!ModalClass) { return nullptr; }
-	ULimenGenericModalWidget* ModalWidgetInstance = CreateWidget<ULimenGenericModalWidget>(GetWorld(), ModalClass);
+	UWorld* World = GetWorld();
+	if (!ModalClass || ModalClass->HasAnyClassFlags(CLASS_Abstract) || !IsValid(World) || !World->GetGameInstance())
+	{
+		return nullptr;
+	}
+	ULimenGenericModalWidget* ModalWidgetInstance = CreateWidget<ULimenGenericModalWidget>(World, ModalClass);
+	if (!IsValid(ModalWidgetInstance)) return nullptr;
 
-	ModalWidgetInstance->ShowWidget();
 	ModalWidgetInstance->SetParams(InParams);
+	ModalWidgetInstance->ShowWidget();
 
 	return ModalWidgetInstance;
 }
@@ -61,48 +67,94 @@ UConfirmationModalAsyncAction* UConfirmationModalAsyncAction::DisplayConfirmatio
 	const UObject* WorldContextObject, const FModalParams& InParams)
 {
 	UConfirmationModalAsyncAction* Instance = NewObject<UConfirmationModalAsyncAction>();
-	Instance->World = GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::Assert);
+	Instance->World = GEngine ? GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::ReturnNull) : nullptr;
 	Instance->Params = InParams;
+	if (Instance->World && Instance->World->GetGameInstance()) Instance->RegisterWithGameInstance(WorldContextObject);
 	return Instance;
 }
 
 void UConfirmationModalAsyncAction::Activate()
 {
+	if (bActivated || bFinished) return;
+	bActivated = true;
 	Super::Activate();
 
-	ULimenModalsSubsystem* ModalSubsystem = World->GetGameInstance()->GetSubsystem<ULimenModalsSubsystem>();
-	if (ULimenGenericModalWidget* ModalWidget = ModalSubsystem->DisplayConfirmationModal(Params))
+	UGameInstance* GameInstance = IsValid(World) ? World->GetGameInstance() : nullptr;
+	ULimenModalsSubsystem* ModalSubsystem = GameInstance ? GameInstance->GetSubsystem<ULimenModalsSubsystem>() : nullptr;
+	ULimenGenericModalWidget* ModalWidget = ModalSubsystem ? ModalSubsystem->DisplayConfirmationModal(Params) : nullptr;
+	if (IsValid(ModalWidget))
 	{
+		ActiveModal = ModalWidget;
 		ModalWidget->OnModalResponseReceived.AddUObject(this, &ThisClass::ModalDismissed);
 	}
+	else
+	{
+		SetReadyToDestroy();
+	}
+}
+
+void UConfirmationModalAsyncAction::SetReadyToDestroy()
+{
+	bFinished = true;
+	if (ActiveModal.IsValid()) ActiveModal->OnModalResponseReceived.RemoveAll(this);
+	ActiveModal.Reset();
+	OnModalDismissed.Clear();
+	World = nullptr;
+	Super::SetReadyToDestroy();
 }
 
 void UConfirmationModalAsyncAction::ModalDismissed(ULimenGenericModalWidget* ModalWidget, const bool bAccepted)
 {
-	OnModalDismissed.Broadcast(ModalWidget);
+	if (bFinished) return;
+	FConfirmationModalDelegate Callback = OnModalDismissed;
+	SetReadyToDestroy();
+	Callback.Broadcast(ModalWidget);
 }
 
 UConsentModalAsyncAction* UConsentModalAsyncAction::DisplayConsentModal(const UObject* WorldContextObject,
 	const FModalParams& InParams)
 {
 	UConsentModalAsyncAction* Instance = NewObject<UConsentModalAsyncAction>();
-	Instance->World = GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::Assert);
+	Instance->World = GEngine ? GEngine->GetWorldFromContextObject(WorldContextObject, EGetWorldErrorMode::ReturnNull) : nullptr;
 	Instance->Params = InParams;
+	if (Instance->World && Instance->World->GetGameInstance()) Instance->RegisterWithGameInstance(WorldContextObject);
 	return Instance;
 }
 
 void UConsentModalAsyncAction::Activate()
 {
+	if (bActivated || bFinished) return;
+	bActivated = true;
 	Super::Activate();
 
-	ULimenModalsSubsystem* ModalSubsystem = World->GetGameInstance()->GetSubsystem<ULimenModalsSubsystem>();
-	if (ULimenGenericModalWidget* ModalWidget = ModalSubsystem->DisplayConsentModal(Params))
+	UGameInstance* GameInstance = IsValid(World) ? World->GetGameInstance() : nullptr;
+	ULimenModalsSubsystem* ModalSubsystem = GameInstance ? GameInstance->GetSubsystem<ULimenModalsSubsystem>() : nullptr;
+	ULimenGenericModalWidget* ModalWidget = ModalSubsystem ? ModalSubsystem->DisplayConsentModal(Params) : nullptr;
+	if (IsValid(ModalWidget))
 	{
+		ActiveModal = ModalWidget;
 		ModalWidget->OnModalResponseReceived.AddUObject(this, &ThisClass::ModalDismissed);
 	}
+	else
+	{
+		SetReadyToDestroy();
+	}
+}
+
+void UConsentModalAsyncAction::SetReadyToDestroy()
+{
+	bFinished = true;
+	if (ActiveModal.IsValid()) ActiveModal->OnModalResponseReceived.RemoveAll(this);
+	ActiveModal.Reset();
+	OnModalDismissed.Clear();
+	World = nullptr;
+	Super::SetReadyToDestroy();
 }
 
 void UConsentModalAsyncAction::ModalDismissed(ULimenGenericModalWidget* ModalWidget, const bool bAccepted)
 {
-	OnModalDismissed.Broadcast(ModalWidget, bAccepted);
+	if (bFinished) return;
+	FConsentModalDelegate Callback = OnModalDismissed;
+	SetReadyToDestroy();
+	Callback.Broadcast(ModalWidget, bAccepted);
 }

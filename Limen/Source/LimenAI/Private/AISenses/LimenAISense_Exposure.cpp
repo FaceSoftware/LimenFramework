@@ -11,6 +11,11 @@
 
 void ULimenAISense_Exposure::ReportCustomEvent(UObject* WorldContextObject, const FVector& Location, const float Magnitude)
 {
+	if (!IsValid(WorldContextObject) || !FExposureSenseEvent(Location, Magnitude).IsValid())
+	{
+		return;
+	}
+
 	if (UAIPerceptionSystem* PerceptionSystem = UAIPerceptionSystem::GetCurrent(WorldContextObject))
 	{
 		PerceptionSystem->OnEvent(FExposureSenseEvent(Location, Magnitude)); 
@@ -25,7 +30,7 @@ void ULimenAISense_Exposure::RegisterWrappedEvent(UAISenseEvent& PerceptionEvent
 {
 	// Super::RegisterWrappedEvent(PerceptionEvent);
 
-	if (const auto* ExposureEvent = CastChecked<ULimenAISenseEvent_Exposure>(&PerceptionEvent))
+	if (const auto* ExposureEvent = Cast<ULimenAISenseEvent_Exposure>(&PerceptionEvent))
 	{
 		RegisterEvent(ExposureEvent->GetExposureEvent());
 	}
@@ -43,6 +48,7 @@ void ULimenAISense_Exposure::RegisterEvent(const FExposureSenseEvent& Event)
 float ULimenAISense_Exposure::Update()
 {
 	// return Super::Update();
+	RegisteredEvents.Reset();
 	
     if (UWorld* World = GetWorld())
     {
@@ -50,13 +56,14 @@ float ULimenAISense_Exposure::Update()
 	    for (auto& [Id, Listener] : *GetListeners())
 	    {
 	        if (!Listener.HasSense(GetSenseID())) { continue; }
+	        if (!Listener.Listener.IsValid()) { continue; }
 
 	        AActor* BodyActor = Listener.Listener->GetMutableBodyActor();
-	        if (!BodyActor) continue;
+	        if (!IsValid(BodyActor) || BodyActor->GetWorld() != World) continue;
 
 	        // Fetch this AI's sense config settings
 	        const auto* Config = Listener.Listener->GetSenseConfig<ULimenAISenseConfig_Exposure>();
-    		check(Config)
+			if (!IsValid(Config)) continue;
 
 	        const float Radius = Config->GetScanRadius();
 	        const float MinDistance = Config->GetMinExposedDistance();

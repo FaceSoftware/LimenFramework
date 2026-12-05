@@ -56,6 +56,7 @@ void ULimenLevelTransitionSubsystem::Initialize(FSubsystemCollectionBase& Collec
 	check(Settings)
 
 	const UClass* BackendClass = Settings->LoadingScreenLiaison.LoadSynchronous();
+	if (!BackendClass || BackendClass->HasAnyClassFlags(CLASS_Abstract)) { return; }
 	auto* BackendPtr = NewObject<ULimenLoadingScreenLiaison>(this, BackendClass, NAME_None, RF_Transient);
 	Backend = TStrongObjectPtr(BackendPtr);
 	
@@ -70,32 +71,35 @@ void ULimenLevelTransitionSubsystem::Initialize(FSubsystemCollectionBase& Collec
 
 void ULimenLevelTransitionSubsystem::Deinitialize()
 {
-	Backend->GetPSOProgressDelegate().Remove(PSOProgressHandle);
-	Backend->GetLoadingCompletedDelegate().Remove(LoadingCompletedHandle);
-	Backend->Deinitialize();
-	Backend.Reset();
+	if (Backend.IsValid())
+	{
+		Backend->GetPSOProgressDelegate().Remove(PSOProgressHandle);
+		Backend->GetLoadingCompletedDelegate().Remove(LoadingCompletedHandle);
+		Backend->Deinitialize();
+		Backend.Reset();
+	}
 	
 	Super::Deinitialize();
 }
 
 bool ULimenLevelTransitionSubsystem::IsLoadingScreenActive() const
 {
-	return Backend->IsLoadingScreenActive();
+	return Backend.IsValid() && Backend->IsLoadingScreenActive();
 }
 
 int32 ULimenLevelTransitionSubsystem::GetPSOsLeft() const
 {
-	return Backend->GetRemainingPSOs();
+	return Backend.IsValid() ? Backend->GetRemainingPSOs() : 0;
 }
 
 int32 ULimenLevelTransitionSubsystem::GetTotalPSOs() const
 {
-	return Backend->GetTotalPSOs();
+	return Backend.IsValid() ? Backend->GetTotalPSOs() : 0;
 }
 
 const ULimenLoadingScreenParameters* ULimenLevelTransitionSubsystem::GetCurrentLoadingScreenParameters() const
 {
-	return Backend->GetCurrentLoadingScreenParameters();
+	return Backend.IsValid() ? Backend->GetCurrentLoadingScreenParameters() : nullptr;
 }
 
 void ULimenLevelTransitionSubsystem::BackendPSOProgressNotify(int32 Total, int32 Remaining)

@@ -68,6 +68,7 @@ private:
 	
 	TOptional<FCollisionResponseContainer> CachedCollisionResponse;
 	TOptional<ECollisionEnabled::Type> CachedCollisionEnabledType;
+	bool bRestorePhysicsSimulation = false;
 
 	UPROPERTY(ReplicatedUsing=OnRep_IsBeingInteracted)
 	FInteractionParams InteractionParams;

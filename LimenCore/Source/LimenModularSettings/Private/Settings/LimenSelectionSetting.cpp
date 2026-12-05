@@ -50,6 +50,7 @@ bool ULimenSelectionSetting::SetNewValue(const FSelectionSettingEntry& NewValue)
 	}
 	
 	CurrentSelection = NewValue.Id;
+	MarkUnapplied();
 	GetOnSettingUpdated().Broadcast(this);
 	return true;
 }

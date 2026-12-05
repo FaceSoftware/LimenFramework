@@ -7,6 +7,7 @@
 #include "fmod_errors.h"
 #include "fmod_studio.hpp"
 #include "LogMacros/LimenLogMacros.h"
+#include "Modules/ModuleManager.h"
 #include "Sound/SoundClass.h"
 
 
@@ -39,16 +40,19 @@ void ULimenVolumeLevelSetting::PostDataLoaded()
 void ULimenVolumeLevelSetting::SetDefaults()
 {
 	Super::SetDefaults();
+	FmodBus = nullptr;
 	
 	if (!FmodBusName.IsEmpty())
 	{
 		const FString BusPath = FmodBusName.Contains(FmodBusPrefix) ? FmodBusName : (FmodBusPrefix + FmodBusName);
 				
-		const FMOD::Studio::System* FmodSystem = IFMODStudioModule::Get().GetStudioSystem(EFMODSystemContext::Runtime);
-		checkf(FmodSystem, TEXT("FMOD Runtime System failed to initialize!"))
+		IFMODStudioModule* Module = FModuleManager::GetModulePtr<IFMODStudioModule>(TEXT("FMODStudio"));
+		const FMOD::Studio::System* FmodSystem = Module ? Module->GetStudioSystem(EFMODSystemContext::Runtime) : nullptr;
+		if (!FmodSystem) { return; }
 		
 		if (const FMOD_RESULT Result = FmodSystem->getBus(TCHAR_TO_UTF8(*BusPath), &FmodBus); Result != FMOD_OK)
 		{
+			FmodBus = nullptr;
 			const FString ErrorMessage = UTF8_TO_TCHAR(FMOD_ErrorString(Result));
 			LIMEN_LOG(LogTemp, Error, this, TEXT("Failed to get Bus (name: '%s')! %s"), *BusPath, *ErrorMessage);
 		}
@@ -58,6 +62,8 @@ void ULimenVolumeLevelSetting::SetDefaults()
 void ULimenVolumeLevelSetting::ApplySettingImplementation(const bool bUserRequest)
 {
 	// Super::ApplySettingImplementation(bUserRequest);
+	IFMODStudioModule* Module = FModuleManager::GetModulePtr<IFMODStudioModule>(TEXT("FMODStudio"));
+	if (!Module || !Module->GetStudioSystem(EFMODSystemContext::Runtime)) { FmodBus = nullptr; }
 	if (FmodBus) { FmodBus->setVolume(GetCurrentValue()); }
 	if (SoundClass) { SoundClass->Properties.Volume = GetCurrentValue(); }
 }

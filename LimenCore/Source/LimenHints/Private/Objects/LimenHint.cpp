@@ -3,6 +3,7 @@
 
 #include "Objects/LimenHint.h"
 
+#include "Engine/World.h"
 #include "UMG/LimenHintWidget.h"
 
 
@@ -19,10 +20,17 @@ void ULimenHint::SetHintWidgetClass(const TSubclassOf<ULimenHintWidget>& InClass
 
 void ULimenHint::Initialize()
 {
-	check(HintWidgetInstance == nullptr);
-	check(HintWidgetClass != nullptr);
+	UWorld* World = GetWorld();
+	if (HintWidgetInstance != nullptr || HintWidgetClass == nullptr || World == nullptr || World->GetFirstPlayerController() == nullptr)
+	{
+		return;
+	}
 	
-	HintWidgetInstance = CreateWidget<ULimenHintWidget>(GetWorld()->GetFirstPlayerController(), HintWidgetClass);
+	HintWidgetInstance = CreateWidget<ULimenHintWidget>(World->GetFirstPlayerController(), HintWidgetClass);
+	if (HintWidgetInstance == nullptr)
+	{
+		return;
+	}
 
 	PreSetup();
 	SetupShowHint();
@@ -117,14 +125,21 @@ void ULimenHint::HideHintInternal(const bool bReleaseWidget)
 		return;
 	}
 
-	OnHintDismissed.Broadcast();
+	const bool bWasShowing = HintWidgetInstance->IsShowing();
 
 	if (bReleaseWidget)
 	{
-		HintWidgetInstance->RemoveFromParent();
+		ULimenHintWidget* Widget = HintWidgetInstance.Get();
+		HintWidgetInstance = nullptr;
+		Widget->RemoveFromParent();
 	}
 	else
 	{
 		HintWidgetInstance->HideWidget();
+	}
+
+	if (bWasShowing)
+	{
+		OnHintDismissed.Broadcast();
 	}
 }

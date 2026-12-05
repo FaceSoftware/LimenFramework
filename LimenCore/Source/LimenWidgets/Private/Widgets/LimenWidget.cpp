@@ -23,8 +23,20 @@ void ULimenWidget::NativeConstruct()
 	Super::NativeConstruct();
 
 	// TakeWidget()->SetCanTick(true);
-	OnLimenAnimationFinished.AddUObject(this, &ThisClass::WidgetAnimationEnd_Internal);
+	OnLimenVisibilityChanged.RemoveAll(this);
 	OnLimenVisibilityChanged.AddUObject(this, &ThisClass::WidgetVisibilityChanged_Internal);
+}
+
+void ULimenWidget::NativeDestruct()
+{
+	CurrentShownDelegate.Unbind();
+	CurrentHiddenDelegate.Unbind();
+	CurrentBlueprintDelegate.Unbind();
+	OnLimenAnimationFinished.RemoveAll(this);
+	OnLimenVisibilityChanged.RemoveAll(this);
+	StopAllAnimations();
+	bIsAnimating = false;
+	Super::NativeDestruct();
 }
 
 void ULimenWidget::WidgetVisible()
@@ -69,18 +81,15 @@ bool ULimenWidget::ShowWidget(const bool bSkipAnimation)
 
 void ULimenWidget::ShowWidget(const FLimenWidgetShown& OnWidgetShown)
 {
-	if (!IsHiding() || !ShowAnimation)
+	if (IsShowing() && !IsAnimating())
 	{
-		if (OnWidgetShown.IsBound())
-		{
-			OnWidgetShown.Execute();
-		}
-		
+		OnWidgetShown.ExecuteIfBound();
 		return;
 	}
 
-	ShowWidget(false);
+	if (IsAnimating()) return;
 	CurrentShownDelegate = OnWidgetShown;
+	if (!ShowWidget(false)) CurrentShownDelegate.Unbind();
 }
 
 float ULimenWidget::GetShowAnimationDuration() const
@@ -131,38 +140,38 @@ bool ULimenWidget::ForceHideWidget(bool bSkipAnimation)
 
 void ULimenWidget::HideWidgetWithCallback(FLimenBlueprintWidgetHidden OnWidgetHidden)
 {
-	if (!IsShowing() || !HideAnimation)
+	if (IsHiding() && !IsAnimating())
 	{
-		if (OnWidgetHidden.IsBound())
-		{
-			OnWidgetHidden.Execute();
-		}
-		
+		OnWidgetHidden.ExecuteIfBound();
 		return;
 	}
 
-	HideWidget();
+	if (IsAnimating()) return;
 	CurrentBlueprintDelegate = OnWidgetHidden;
+	if (!HideWidget()) CurrentBlueprintDelegate.Unbind();
 }
 
 void ULimenWidget::HideWidget(const FLimenWidgetHidden& OnWidgetHidden, const bool bForce)
 {
-	if (!bForce && !IsShowing() || !HideAnimation)
+	if (!bForce && IsHiding() && !IsAnimating())
 	{
-		if (OnWidgetHidden.IsBound())
-		{
-			OnWidgetHidden.Execute();
-		}
-		
+		OnWidgetHidden.ExecuteIfBound();
 		return;
 	}
 
-	HideWidget(false, bForce);
+	if (!bForce && IsAnimating()) return;
 	CurrentHiddenDelegate = OnWidgetHidden;
+	if (!HideWidget(false, bForce)) CurrentHiddenDelegate.Unbind();
 }
 
 void ULimenWidget::RemoveFromParent()
 {
+	if (!GetParent() && !IsInViewport())
+	{
+		Super::RemoveFromParent();
+		return;
+	}
+
 	TWeakObjectPtr WeakThis(this);
 	HideWidget(FLimenWidgetHidden::CreateLambda([WeakThis]
 	{
@@ -192,7 +201,7 @@ void ULimenWidget::ToggleWidgetVisibility()
 
 bool ULimenWidget::IsShowing() const
 {	
-	return IsInViewport() && GetVisibility() == DefaultVisibleState;
+	return (GetParent() || IsInViewport()) && GetVisibility() == DefaultVisibleState;
 }
 
 bool ULimenWidget::IsHiding() const
@@ -308,21 +317,24 @@ void ULimenWidget::WidgetAnimationEnd_Internal(const bool bVisible)
 	{
 		if (CurrentShownDelegate.IsBound())
 		{
-			CurrentShownDelegate.Execute();
+			FLimenWidgetShown Callback = CurrentShownDelegate;
 			CurrentShownDelegate.Unbind();
+			Callback.ExecuteIfBound();
 		}
 	}
 	else
 	{
 		if (CurrentBlueprintDelegate.IsBound())
 		{
-			CurrentBlueprintDelegate.Execute();
+			FLimenBlueprintWidgetHidden Callback = CurrentBlueprintDelegate;
 			CurrentBlueprintDelegate.Unbind();
+			Callback.ExecuteIfBound();
 		}
 		if (CurrentHiddenDelegate.IsBound())
 		{
-			CurrentHiddenDelegate.Execute();
+			FLimenWidgetHidden Callback = CurrentHiddenDelegate;
 			CurrentHiddenDelegate.Unbind();
+			Callback.ExecuteIfBound();
 		}
 	}
 	
@@ -352,6 +364,7 @@ void ULimenWidget::ShowAnimationFinished(FWidgetAnimationState& State)
 void ULimenWidget::ShowAnimationFinished()
 {
 	bIsAnimating = false;
+	WidgetAnimationEnd_Internal(true);
 	OnLimenAnimationFinished.Broadcast(true);
 }
 
@@ -364,5 +377,6 @@ void ULimenWidget::HideAnimationFinished()
 {
 	bIsAnimating = false;
 	HideWidgetMethod();
+	WidgetAnimationEnd_Internal(false);
 	OnLimenAnimationFinished.Broadcast(false);
 }

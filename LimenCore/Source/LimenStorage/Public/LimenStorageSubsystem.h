@@ -92,7 +92,7 @@ public:
 		Out.Reserve(StorageItems.Num());
 		for (const TStrongObjectPtr<ULimenStorageItem>& Item : StorageItems)
 		{
-			if (Item->IsA<ItemType>())
+			if (IsValid(Item.Get()) && Item->IsA<ItemType>())
 			{
 				Out.Push(CastChecked<ItemType>(Item.Get()));
 			}

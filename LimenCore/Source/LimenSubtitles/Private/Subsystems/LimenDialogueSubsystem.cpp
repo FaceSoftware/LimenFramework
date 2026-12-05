@@ -7,9 +7,8 @@
 #include "BlueprintLibraries/LimenCoreStatics.h"
 #include "Developer/LimenSubtitlesDeveloperSettings.h"
 #include "DialoguePlayer/DialoguePlayerBase.h"
-#include "Engine/GameInstance.h"
+#include "Engine/DataTable.h"
 #include "LogMacros/LimenLogMacros.h"
-#include "Subsystems/LimenThreadPoolSubsystem.h"
 #include "UMG/LimenSubtitle.h"
 #include "UMG/LimenSubtitleDisplay.h"
 
@@ -21,6 +20,7 @@ ULimenDialogueSubsystem::ULimenDialogueSubsystem() : Super(), SubtitlesDelay(0),
 void ULimenDialogueSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
+	bHasDeinitialized = false;
 
 	auto* Settings = GetDefault<ULimenSubtitlesDeveloperSettings>();
 
@@ -28,19 +28,30 @@ void ULimenDialogueSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	SubtitleWidgetClass = Settings->SubtitleWidgetClass;
 	DialoguePlayerClass = Settings->DialoguePlayerClass;
 	SubtitlesDelay = Settings->SubtitlesDelay;
-	SubtitlesDelay = Settings->DialogueDelay;
+	DialogueDelay = Settings->DialogueDelay;
 }
 
 void ULimenDialogueSubsystem::Deinitialize()
 {
-	for (auto& Player : DialoguePlayers)
+	bHasDeinitialized = true;
+	GetWorldRef().GetTimerManager().ClearAllTimersForObject(this);
+	auto Players = MoveTemp(DialoguePlayers);
+	for (auto& Player : Players)
 	{
-		Player.Reset();
+		Player->StopDialogue();
+		Player->FinishPlayDialogue();
+	}
+	CompleteDialogueData.Empty();
+	SpeakersMap.Empty();
+	for (int32 Index = DialogueEndCallbacks.Copy().Num() - 1; Index >= 0; --Index)
+	{
+		DialogueEndCallbacks.PopAt(Index);
 	}
 	
 	if (SubtitleDisplayWidget != nullptr)
 	{
 		SubtitleDisplayWidget->InstantlyRemoveFromParent();
+		SubtitleDisplayWidget = nullptr;
 	}
 	
 	Super::Deinitialize();
@@ -48,10 +59,9 @@ void ULimenDialogueSubsystem::Deinitialize()
 
 bool ULimenDialogueSubsystem::RegisterSpeaker(const FName SpeakerId, UActorComponent* SpeakerComponent)
 {
-	if (!SpeakerComponent) return false;
+	if (bHasDeinitialized || SpeakerId.IsNone() || !IsValid(SpeakerComponent)) return false;
 
-	const bool bIsUnique = !SpeakersMap.Find(SpeakerId);
-	check(bIsUnique)
+	const bool bIsUnique = !GetSpeakerComponent(SpeakerId);
 	if (!bIsUnique) return false;
 	
 	SpeakersMap.Add(SpeakerId, TWeakObjectPtr(SpeakerComponent));
@@ -78,20 +88,10 @@ void ULimenDialogueSubsystem::StopDialogue(const FGuid& DialogueId)
 	});
 	if (DialoguePlayerIndex == INDEX_NONE) return;
 
-	DialoguePlayers[DialoguePlayerIndex]->StopDialogue();
-
-
-	const int32 CompleteDataIndex = CompleteDialogueData.IndexOfByPredicate([this, &DialoguePlayerIndex] (const FCompleteDialogueData& Test)
-	{
-		return Test.DialoguePlayer.Get() == DialoguePlayers[DialoguePlayerIndex].Get();
-	});
-	if (DialoguePlayerIndex != INDEX_NONE)
-	{
-		SubtitleDisplayWidget->RemoveSubtitle(CompleteDialogueData[CompleteDataIndex].Subtitle.Get());
-		CompleteDialogueData.RemoveAt(CompleteDataIndex);
-	}
-
-	DialoguePlayers.RemoveAt(DialoguePlayerIndex);
+	const TStrongObjectPtr<UDialoguePlayerBase> Player = DialoguePlayers[DialoguePlayerIndex];
+	Player->StopDialogue();
+	Player->FinishPlayDialogue();
+	DialogueFinished(Player.Get());
 }
 
 FGuid ULimenDialogueSubsystem::BP_PlayDialogue(const UDataTable* InDialogueData, const FDialogueEndEvent OnFinished)
@@ -105,7 +105,17 @@ FGuid ULimenDialogueSubsystem::PlayDialogue(const UDataTable* InDialogueData, co
 	
 	if (DialogueId.IsValid() && OnFinished.IsSet())
 	{
+		const bool bStillPlaying = DialoguePlayers.ContainsByPredicate([&DialogueId](const TStrongObjectPtr<UDialoguePlayerBase>& Player)
+		{
+			return Player->GetPlayerId() == DialogueId;
+		});
+		if (!bStillPlaying)
+		{
+			OnFinished();
+			return DialogueId;
+		}
 		FDialogueCallbacks CallbackData(InDialogueData);
+		CallbackData.PlayerId = DialogueId;
 		CallbackData.Callbacks.Push(OnFinished);
 		DialogueEndCallbacks.Insert(CallbackData);
 	}
@@ -115,55 +125,59 @@ FGuid ULimenDialogueSubsystem::PlayDialogue(const UDataTable* InDialogueData, co
 
 FGuid ULimenDialogueSubsystem::PlayDialogue(const UDataTable* InDialogueData)
 {
-	if (InDialogueData == nullptr || !InDialogueData->RowStruct->IsChildOf(FLimenDialogueCue::StaticStruct()))
+	if (bHasDeinitialized) return FGuid();
+	if (InDialogueData == nullptr || !InDialogueData->RowStruct || !InDialogueData->RowStruct->IsChildOf(FLimenDialogueCue::StaticStruct()))
 	{
 		LIMEN_LOG(LogLimen, Error, this, TEXT("Invalid subtitle struct."));
 		return FGuid();
 	}
 	
-	if (InDialogueData == nullptr) return FGuid();
+	if (!DialoguePlayerClass || DialoguePlayerClass->HasAnyClassFlags(CLASS_Abstract) || !GetWorld()) return FGuid();
 
 	auto* DialoguePlayer = NewObject<UDialoguePlayerBase>(this, DialoguePlayerClass);
 	DialoguePlayer->SubscribeToFinishEvent(this, &ThisClass::DialogueFinished);
 	DialoguePlayers.Push(TStrongObjectPtr(DialoguePlayer));
 
 	ULimenSubtitle* TempSubtitleWidget = SubtitleWidgetClass ? CreateWidget<ULimenSubtitle>(GetWorld(), SubtitleWidgetClass) : nullptr;
-	if (SubtitleWidgetClass) TempSubtitleWidget->SetSubtitleData(InDialogueData);
+	if (TempSubtitleWidget) TempSubtitleWidget->SetSubtitleData(InDialogueData);
+
+	FCompleteDialogueData NewData;
+	NewData.DialoguePlayer = DialoguePlayer;
+	NewData.Subtitle.Reset(TempSubtitleWidget);
+	NewData.Data.Reset(InDialogueData);
+	CompleteDialogueData.Push(MoveTemp(NewData));
+	const FGuid PlayerId = DialoguePlayer->GetPlayerId();
 
 
 	LIMEN_LOG(LogLimen, Log, this, TEXT("Instanced new dialogue player. Currently there are %d total instances."), DialoguePlayers.Num())
 	
-	if (FMath::IsNearlyZero(DialogueDelay))
+	if (!FMath::IsFinite(DialogueDelay) || DialogueDelay <= 0.f)
 	{
 		DisplayDialogue(DialoguePlayer, InDialogueData);
 	}
 	else
 	{
 		const FTimerDelegate Delegate = FTimerDelegate::CreateUObject(this, &ThisClass::DisplayDialogue, DialoguePlayer, InDialogueData);
-		FTimerHandle TempHandle;
-		GetWorldRef().GetTimerManager().SetTimer(TempHandle, Delegate, SubtitlesDelay, true);
+		GetWorldRef().GetTimerManager().SetTimer(CompleteDialogueData.Last().DialogueTimer, Delegate, DialogueDelay, false);
 	}
 
 	
-	if (FMath::IsNearlyZero(SubtitlesDelay))
+	const int32 DataIndex = CompleteDialogueData.IndexOfByPredicate([DialoguePlayer](const FCompleteDialogueData& Data)
+	{
+		return Data.DialoguePlayer.Get() == DialoguePlayer;
+	});
+	if (DataIndex == INDEX_NONE) return PlayerId;
+	if (!FMath::IsFinite(SubtitlesDelay) || SubtitlesDelay <= 0.f)
 	{
 		DisplaySubtitles(TempSubtitleWidget);
 	}
 	else
 	{
 		const FTimerDelegate Delegate = FTimerDelegate::CreateUObject(this, &ThisClass::DisplaySubtitles, TempSubtitleWidget);
-		FTimerHandle TempHandle;
-		GetWorldRef().GetTimerManager().SetTimer(TempHandle, Delegate, SubtitlesDelay, true);
+		GetWorldRef().GetTimerManager().SetTimer(CompleteDialogueData[DataIndex].SubtitleTimer, Delegate, SubtitlesDelay, false);
 	}
 
-	{
-		FCompleteDialogueData NewData;
-		NewData.DialoguePlayer = DialoguePlayer;
-		NewData.Subtitle = TempSubtitleWidget;
-		CompleteDialogueData.Push(MoveTemp(NewData));
-	}
-
-	return DialoguePlayer->GetPlayerId();
+	return PlayerId;
 }
 
 void ULimenDialogueSubsystem::UnregisterSpeaker(const FName SpeakerId)
@@ -183,8 +197,7 @@ void ULimenDialogueSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 	if (!SubtitleDisplayWidgetClass.IsNull())
 	{
 		SubtitleDisplayWidget = CreateWidget<ULimenSubtitleDisplay>(&InWorld, SubtitleDisplayWidgetClass.LoadSynchronous());
-		check(SubtitleDisplayWidget != nullptr)
-		SubtitleDisplayWidget->ShowWidget();
+		if (SubtitleDisplayWidget) SubtitleDisplayWidget->ShowWidget();
 	}
 }
 
@@ -197,44 +210,47 @@ void ULimenDialogueSubsystem::DialogueFinished(UDialoguePlayerBase* DialoguePlay
 
 	if (DialoguePlayers.IsValidIndex(Index))
 	{
-		const UDataTable* Data = DialoguePlayers[Index]->GetDialogueData();
+		const TStrongObjectPtr<UDialoguePlayerBase> Player = DialoguePlayers[Index];
+		const UDataTable* Data = Player->GetDialogueData();
+		const int32 DataIndex = CompleteDialogueData.IndexOfByPredicate([DialoguePlayer](const FCompleteDialogueData& Entry)
+		{
+			return Entry.DialoguePlayer.Get() == DialoguePlayer;
+		});
+		TStrongObjectPtr<const UDataTable> DataOwner;
+		if (CompleteDialogueData.IsValidIndex(DataIndex))
+		{
+			FCompleteDialogueData Entry = MoveTemp(CompleteDialogueData[DataIndex]);
+			CompleteDialogueData.RemoveAt(DataIndex);
+			DataOwner = MoveTemp(Entry.Data);
+			Data = DataOwner.Get();
+			GetWorldRef().GetTimerManager().ClearTimer(Entry.DialogueTimer);
+			GetWorldRef().GetTimerManager().ClearTimer(Entry.SubtitleTimer);
+			if (SubtitleDisplayWidget && Entry.Subtitle.Get()) SubtitleDisplayWidget->RemoveSubtitle(Entry.Subtitle.Get());
+		}
 		DialoguePlayers.RemoveAt(Index);
-
-		OnDialogueEnd.Broadcast(Data);
 
 		int32 CallbackDataIndex;
 		{
 			const TArray<FDialogueCallbacks> CallbacksCopy = DialogueEndCallbacks.Copy();
-			CallbackDataIndex = CallbacksCopy.IndexOfByKey(Data);
-			if (CallbackDataIndex == INDEX_NONE) return;
-		}
-
-		FDialogueCallbacks CallbackData = DialogueEndCallbacks.PopAt(CallbackDataIndex);
-		CallbackData.FireCallbacks();
-		
-		TWeakObjectPtr WeakThis(this);
-		const TFunction<void()> RemoveCallbackData = [WeakThis]
-		{
-			if (WeakThis.IsValid())
+			CallbackDataIndex = CallbacksCopy.IndexOfByPredicate([DialoguePlayer](const FDialogueCallbacks& Callback)
 			{
-				WeakThis->DialogueEndCallbacks.RemoveInvalid();
-			}
-		};
-
-		if (auto* ThreadPool = GetWorld()->GetGameInstance()->GetSubsystem<ULimenThreadPoolSubsystem>())
-		{
-			ThreadPool->AddJob(RemoveCallbackData);
+				return Callback.PlayerId == DialoguePlayer->GetPlayerId();
+			});
 		}
-		else
+
+		FDialogueCallbacks CallbackData;
+		if (CallbackDataIndex != INDEX_NONE) CallbackData = DialogueEndCallbacks.PopAt(CallbackDataIndex);
+		OnDialogueEnd.Broadcast(Data);
+		if (CallbackDataIndex != INDEX_NONE)
 		{
-			RemoveCallbackData();
+			CallbackData.FireCallbacks();
 		}
 	}
 }
 
 void ULimenDialogueSubsystem::DisplaySubtitles(ULimenSubtitle* Subtitle)
 {
-	if (SubtitleDisplayWidget != nullptr) SubtitleDisplayWidget->AddSubtitle(Subtitle);
+	if (SubtitleDisplayWidget != nullptr && IsValid(Subtitle)) SubtitleDisplayWidget->AddSubtitle(Subtitle);
 }
 
 void ULimenDialogueSubsystem::DisplayDialogue(UDialoguePlayerBase* DialoguePlayer, const UDataTable* InDialogueData)

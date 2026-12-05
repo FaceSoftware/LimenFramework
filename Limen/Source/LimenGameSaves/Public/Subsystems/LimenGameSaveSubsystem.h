@@ -89,15 +89,21 @@ protected:
 	void DataSaved(const FString& SaveName, const int32 UserIndex, const bool bSuccess);
 	
 private:
+#if WITH_DEV_AUTOMATION_TESTS
+	friend struct FLimenGameSaveTestAccess;
+#endif
 	static const FString SaveDataName;
 	static const FString GameSaveDataFolder;
 	
 	TWeakObjectPtr<UWorld> World;
 	TStrongObjectPtr<ULimenGameSaveData> CurrentGameSaveData;
+	TStrongObjectPtr<ULimenGameSaveData> PreviousGameSaveData;
 	TWeakObjectPtr<ULimenSaveSubsystem> SaveSubsystem;
 
 	bool bHasLoadedGameData;
 	bool bShouldLoadGameOnMapChange;
+	bool bSaveInProgress = false;
+	bool bIsDeinitialized = false;
 
 	ESaveState CurrentSaveState;
 

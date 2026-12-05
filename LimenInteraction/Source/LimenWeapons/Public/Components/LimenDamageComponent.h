@@ -54,6 +54,7 @@ public:
 protected:
 
 private:
+	bool bEndingPlay = false;
 	TArray<FDamageInfo> ActiveDamageInfo;
 	TFunction<float(const FDamageParameters&, const ULimenDamageType*)> DamageCalcFunc;
 	TArray<TStrongObjectPtr<ULimenDamageType>> DamageInstances;
@@ -66,10 +67,19 @@ template <typename T>
 void ULimenDamageComponent::SetDamageCalculationFunction(T* Object,
 	typename TMemFunPtrType<true, T, float(const FDamageParameters&, const ULimenDamageType*)>::Type Callback)
 {
-	DamageCalcFunc = [=] (const FDamageParameters& Params, const ULimenDamageType* Type)
+	if constexpr (TIsDerivedFrom<T, UObject>::Value)
 	{
-		if (Object != nullptr) return (Object->*Callback)(Params, Type);
-
-		return Params.DamageValue;
-	};
+		DamageCalcFunc = [WeakObject = TWeakObjectPtr<T>(Object), Callback](const FDamageParameters& Params, const ULimenDamageType* Type)
+		{
+			if (T* ValidObject = WeakObject.Get()) { return (ValidObject->*Callback)(Params, Type); }
+			return Params.DamageValue;
+		};
+	}
+	else
+	{
+		DamageCalcFunc = [Object, Callback](const FDamageParameters& Params, const ULimenDamageType* Type)
+		{
+			return Object ? (Object->*Callback)(Params, Type) : Params.DamageValue;
+		};
+	}
 }

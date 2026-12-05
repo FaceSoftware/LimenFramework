@@ -58,6 +58,9 @@ protected:
 	virtual void ApplySettingImplementation(const bool bUserRequest) override;
 
 private:
+	friend class FLimenResolutionConfirmationTest;
+	friend class FLimenResolutionFormattingTest;
+
 	bool bIsResolutionChangeConfirmed;
 	bool bShouldTick;
 	float CurrentTime;

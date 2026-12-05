@@ -3,9 +3,11 @@
 
 #include "Actors/LimenSceneCaptureMirror.h"
 
+#include "Camera/PlayerCameraManager.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
@@ -45,9 +47,12 @@ void ALimenSceneCaptureMirror::Tick(const float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	FVector2D ViewportSize;
-	GEngine->GameViewport->GetViewportSize(ViewportSize);
-	if (SceneCapture->TextureTarget && ViewportSize != CachedViewportSize)
+	FVector2D ViewportSize = FVector2D::ZeroVector;
+	if (GEngine && GEngine->GameViewport)
+	{
+		GEngine->GameViewport->GetViewportSize(ViewportSize);
+	}
+	if (SceneCapture->TextureTarget && ViewportSize.X > 0. && ViewportSize.Y > 0. && ViewportSize != CachedViewportSize)
 	{
 		CachedViewportSize = ViewportSize;
 		SceneCapture->TextureTarget->SizeX = FMath::RoundToInt(CachedViewportSize.X);
@@ -63,9 +68,9 @@ void ALimenSceneCaptureMirror::Tick(const float DeltaTime)
 
 	if (!LocalPlayerController.IsValid())
 	{
-		LocalPlayerController = GetWorld()->GetFirstPlayerController();
+		LocalPlayerController = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
 	}
-	else
+	if (LocalPlayerController.IsValid() && IsValid(LocalPlayerController->PlayerCameraManager))
 	{
 		
 		if (LocalPlayerController->PlayerCameraManager)

@@ -12,6 +12,7 @@ ULimenBaseHudWidget::ULimenBaseHudWidget(const FObjectInitializer& ObjectInitial
 	SetWidgetLevel(1);
 	DefaultVisibleState = ESlateVisibility::HitTestInvisible;
 	DefaultHiddenState = ESlateVisibility::Collapsed;
+	SetVisibilityInternal(DefaultVisibleState);
 }
 
 void ULimenBaseHudWidget::BindPlayerController(APlayerController* InPlayerController)
@@ -40,6 +41,17 @@ void ULimenBaseHudWidget::BindPlayerController(APlayerController* InPlayerContro
 APlayerController* ULimenBaseHudWidget::GetBoundPlayerController() const
 {
 	return BoundPlayerController.Get();
+}
+
+void ULimenBaseHudWidget::NativeDestruct()
+{
+	if (BoundPlayerController.IsValid())
+	{
+		BoundPlayerController->OnPossessedPawnChanged.RemoveDynamic(this, &ThisClass::PossessedPawnChanged);
+	}
+	BoundPlayerController.Reset();
+	BoundPawn.Reset();
+	Super::NativeDestruct();
 }
 
 void ULimenBaseHudWidget::PossessedPawnChanged(APawn* OldPawn, APawn* NewPawn)

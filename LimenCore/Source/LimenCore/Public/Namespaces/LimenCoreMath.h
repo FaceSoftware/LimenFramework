@@ -28,7 +28,9 @@ struct FConeData
 
 	bool IsPossible() const
 	{
-		return !Apex.IsNearlyZero() && !FMath::IsNearlyZero(Angle) || !FMath::IsNearlyZero(Height);
+		return !Apex.ContainsNaN() && Orientation.IsNormalized() &&
+			FMath::IsFinite(Angle) && Angle > 0.f && Angle < 180.f &&
+			FMath::IsFinite(Height) && Height > 0.f;
 	}
 	
 	// The apex point of the cone
@@ -44,14 +46,14 @@ struct FConeData
 	{
 		if (!BaseCenterPoint.IsSet())
 		{
-			BaseCenterPoint = Apex + Orientation.GetRotationAxis().Normalize() * Height;
+			BaseCenterPoint = GetSafeBaseCenterPoint();
 		}
 
 		return BaseCenterPoint.GetValue();
 	}
 	FVector GetSafeBaseCenterPoint() const
 	{
-		return Apex + Orientation.GetRotationAxis().Normalize() * Height;
+		return Apex + Orientation.GetForwardVector() * Height;
 	}
 	
 	// The length of the cone's hypotenuse. Lazy evaluation
@@ -59,8 +61,7 @@ struct FConeData
 	{
 		if (!HypotenuseLength.IsSet())
 		{
-			HypotenuseLength = GetHeight() * FMath::Tan(FMath::DegreesToRadians(GetAngle() / 2));
-			// HypotenuseLength = FMath::Sqrt(FMath::Square(GetBaseRadius()) + FMath::Square(GetHeight()));
+			HypotenuseLength = FMath::Sqrt(FMath::Square(GetBaseRadius()) + FMath::Square(GetHeight()));
 		}
 
 		return HypotenuseLength.GetValue();
@@ -70,7 +71,7 @@ struct FConeData
 	{
 		if (!Volume.IsSet())
 		{
-			Volume = (1 / 3) * PI * FMath::Square(GetBaseRadius()) * Height;
+			Volume = (1.f / 3.f) * PI * FMath::Square(GetBaseRadius()) * Height;
 		}
 
 		return Volume.GetValue();
@@ -93,13 +94,13 @@ struct FConeData
 
 private:
 	// The apex point of the cone
-	FVector Apex;
+	FVector Apex = FVector::ZeroVector;
 	// The orientation of the cone
-	FQuat Orientation;
+	FQuat Orientation = FQuat::Identity;
 	// The full angle of the cone
-	float Angle;
+	float Angle = 0.f;
 	// The height of the cone
-	float Height;
+	float Height = 0.f;
 	// The base center point
 	mutable TOptional<FVector> BaseCenterPoint;
 	// The length of the cone's hypotenuse
@@ -139,7 +140,17 @@ public:
 	FLimenStringNumber(const FLimenStringNumber& Other);
 
 	template<typename T, typename = typename TEnableIf<TIsArithmetic<T>::Value>::Type>
-	FLimenStringNumber(T InValue) { FromString(FString::Printf(TEXT("%.15g"), InValue)); }
+	FLimenStringNumber(T InValue)
+	{
+		if constexpr (TIsIntegral<T>::Value)
+		{
+			FromString(LexToString(InValue));
+		}
+		else
+		{
+			FromString(FString::Printf(TEXT("%.17g"), static_cast<double>(InValue)));
+		}
+	}
 
 	// Arithmetic
 	FLimenStringNumber operator+(const FLimenStringNumber& Other) const;

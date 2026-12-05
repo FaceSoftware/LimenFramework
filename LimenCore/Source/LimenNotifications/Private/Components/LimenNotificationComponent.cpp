@@ -24,16 +24,27 @@ ULimenNotificationComponent::ULimenNotificationComponent(const FObjectInitialize
 
 void ULimenNotificationComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	for (auto& Notification : ActiveNotifications)
+	bHasEndedPlay = true;
+	if (UWorld* World = GetWorld())
 	{
-		GetWorld()->GetTimerManager().ClearTimer(Notification.Value);
+		for (auto& Notification : ActiveNotifications)
+		{
+			World->GetTimerManager().ClearTimer(Notification.Value);
+		}
 	}
+	ActiveNotifications.Empty();
+	PendingNotifications.Empty();
 	
 	Super::EndPlay(EndPlayReason);
 }
 
 void ULimenNotificationComponent::QueueNotification(const TSharedRef<const FLimenNotification>& InNotification)
 {
+	if (bHasEndedPlay)
+	{
+		return;
+	}
+
 	TryAssignPlayerController();
 	
 	if (bIgnoreDuplicate && IsNotificationDuplicate(InNotification))
@@ -71,12 +82,18 @@ void ULimenNotificationComponent::DisplayNextNotification()
 		return;
 	}
 	
-	const TSharedRef<const FLimenNotification> Notification = PendingNotifications.Pop(EAllowShrinking::Yes);
+	const TSharedRef<const FLimenNotification> Notification = PendingNotifications[0];
+	PendingNotifications.RemoveAt(0);
 	ActiveNotifications.Add(Notification, FTimerHandle());	
 
-	const float DisplayTime = Notification->UseCustomDisplayTime()
+	float DisplayTime = Notification->UseCustomDisplayTime()
 		? Notification->GetDisplayTime()
 		: DefaultNotificationDisplayTime;
+	if (!FMath::IsFinite(DisplayTime) || DisplayTime <= 0.f)
+	{
+		DisplayTime = FMath::IsFinite(DefaultNotificationDisplayTime) && DefaultNotificationDisplayTime > 0.f
+			? DefaultNotificationDisplayTime : 3.f;
+	}
 
 	const FTimerDelegate Delegate = FTimerDelegate::CreateUObject(this, &ThisClass::NotificationDisplayTimeReached, Notification);
 	GetWorld()->GetTimerManager().SetTimer(ActiveNotifications[Notification], Delegate, DisplayTime, false);

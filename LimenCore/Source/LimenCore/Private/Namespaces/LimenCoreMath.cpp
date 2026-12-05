@@ -4,7 +4,10 @@
 #include "Namespaces/LimenCoreMath.h"
 
 
-FLimenStringNumber::FLimenStringNumber() {}
+FLimenStringNumber::FLimenStringNumber()
+{
+	Normalize();
+}
 
 FLimenStringNumber::FLimenStringNumber(const FString& InStr)
 {
@@ -33,11 +36,79 @@ void FLimenStringNumber::FromString(const FString& InStr)
 		Str.RightChopInline(1);
 	}
 
+	int32 Exponent = 0;
+	const int32 ExponentIndex = Str.Find(TEXT("e"), ESearchCase::IgnoreCase);
+	if (ExponentIndex != INDEX_NONE)
+	{
+		FString ExponentStr = Str.Mid(ExponentIndex + 1);
+		const bool bNegativeExponent = ExponentStr.StartsWith(TEXT("-"));
+		if (bNegativeExponent || ExponentStr.StartsWith(TEXT("+")))
+		{
+			ExponentStr.RightChopInline(1);
+		}
+		bool bValidExponent = !ExponentStr.IsEmpty();
+		for (const TCHAR Digit : ExponentStr)
+		{
+			const int64 NextExponent = static_cast<int64>(Exponent) * 10 + (Digit - '0');
+			if (Digit < '0' || Digit > '9' || NextExponent > static_cast<int64>(MAX_int32) - Str.Len() - 2)
+			{
+				bValidExponent = false;
+				break;
+			}
+			Exponent = static_cast<int32>(NextExponent);
+		}
+		Str.LeftInline(ExponentIndex);
+		bool bHasDigit = false;
+		bool bHasDecimalPoint = false;
+		for (const TCHAR Digit : Str)
+		{
+			if (Digit >= '0' && Digit <= '9')
+			{
+				bHasDigit = true;
+			}
+			else if (Digit == '.' && !bHasDecimalPoint)
+			{
+				bHasDecimalPoint = true;
+			}
+			else
+			{
+				bValidExponent = false;
+			}
+		}
+		if (!bValidExponent || !bHasDigit)
+		{
+			Str = TEXT("NaN");
+			Exponent = 0;
+			bIsNegative = false;
+		}
+		else if (bNegativeExponent)
+		{
+			Exponent = -Exponent;
+		}
+	}
+
 	TArray<FString> Parts;
-	Str.ParseIntoArray(Parts, TEXT("."));
+	Str.ParseIntoArray(Parts, TEXT("."), false);
 	IntegerPart = Parts.Num() > 0 ? Parts[0] : TEXT("0");
 	DecimalPart = Parts.Num() > 1 ? Parts[1] : TEXT("0");
 
+	Normalize();
+	if (Exponent == 0 || (IntegerPart == TEXT("0") && DecimalPart == TEXT("0")))
+	{
+		return;
+	}
+	if (Exponent > 0)
+	{
+		const int32 DigitsToMove = FMath::Min(Exponent, DecimalPart.Len());
+		IntegerPart += DecimalPart.Left(DigitsToMove) + FString::ChrN(Exponent - DigitsToMove, '0');
+		DecimalPart.RightChopInline(DigitsToMove);
+	}
+	else
+	{
+		const int32 DigitsToMove = FMath::Min(-Exponent, IntegerPart.Len());
+		DecimalPart = FString::ChrN(-Exponent - DigitsToMove, '0') + IntegerPart.Right(DigitsToMove) + DecimalPart;
+		IntegerPart.LeftChopInline(DigitsToMove);
+	}
 	Normalize();
 }
 
@@ -169,7 +240,8 @@ FString FLimenStringNumber::MultiplyStrings(const FString& A, const FString& B)
 
 FString FLimenStringNumber::DivideStrings(const FString& A, const FString& B, int32 Precision)
 {
-	if (B == "0")
+	const FString Denominator = TrimLeadingZeros(B);
+	if (Denominator.IsEmpty() || Denominator == TEXT("0"))
 		return "NaN";
 
 	FString Dividend = A + FString::ChrN(Precision, '0'); // shift for decimal
@@ -183,9 +255,9 @@ FString FLimenStringNumber::DivideStrings(const FString& A, const FString& B, in
 		Current = TrimLeadingZeros(Current);
 		int32 Count = 0;
 
-		while (!IsLessThan(Current, B))
+		while (!IsLessThan(Current, Denominator))
 		{
-			Current = SubtractStrings(Current, B);
+			Current = SubtractStrings(Current, Denominator);
 			++Count;
 		}
 
@@ -206,40 +278,36 @@ FString FLimenStringNumber::DivideStrings(const FString& A, const FString& B, in
 
 FLimenStringNumber FLimenStringNumber::operator+(const FLimenStringNumber& Other) const
 {
-	// Same sign? Just add and carry the sign.
-	if (bIsNegative == Other.bIsNegative)
-	{
-		// [existing same-sign addition code here…]
-	}
-
-	// Mixed signs: compute |A| and |B|
-	FLimenStringNumber AbsA = *this;  AbsA.bIsNegative = false;
-	FLimenStringNumber AbsB = Other;  AbsB.bIsNegative = false;
-
-	// Decide which magnitude is larger
-	bool bALarger = AbsA.IntegerPart.Len() > AbsB.IntegerPart.Len() ||
-					(AbsA.IntegerPart.Len() == AbsB.IntegerPart.Len() && AbsA.IntegerPart > AbsB.IntegerPart) ||
-					(AbsA.IntegerPart == AbsB.IntegerPart && AbsA.DecimalPart.Len() > AbsB.DecimalPart.Len()) ||
-					(AbsA.IntegerPart == AbsB.IntegerPart && AbsA.DecimalPart == AbsB.DecimalPart);
+	FString DecA = DecimalPart, DecB = Other.DecimalPart;
+	AlignDecimals(DecA, DecB);
+	const int32 DecimalCount = DecA.Len();
+	const FString A = TrimLeadingZeros(IntegerPart + DecA);
+	const FString B = TrimLeadingZeros(Other.IntegerPart + DecB);
 
 	FLimenStringNumber Result;
-	if (bALarger)
+	FString Magnitude;
+	if (bIsNegative == Other.bIsNegative)
 	{
-		// |A| > |B|  → result magnitude = |A| - |B|, sign = sign of A
-		Result = AbsA;
-		Result.IntegerPart = SubtractStrings(AbsA.IntegerPart, AbsB.IntegerPart);               // integer part
-		// subtract decimals with borrow if needed… or reuse existing Subtraction with aligned decimals
-		// (you can call a helper that handles both integer+decimal subtraction)
+		Magnitude = AddStrings(A, B);
 		Result.bIsNegative = bIsNegative;
+	}
+	else if (IsLessThan(A, B))
+	{
+		Magnitude = SubtractStrings(B, A);
+		Result.bIsNegative = Other.bIsNegative;
 	}
 	else
 	{
-		// |B| >= |A| → result magnitude = |B| - |A|, sign = sign of Other
-		Result = AbsB;
-		Result.IntegerPart = SubtractStrings(AbsB.IntegerPart, AbsA.IntegerPart);
-		Result.bIsNegative = Other.bIsNegative;
+		Magnitude = SubtractStrings(A, B);
+		Result.bIsNegative = bIsNegative;
 	}
 
+	if (Magnitude.Len() <= DecimalCount)
+	{
+		Magnitude = FString::ChrN(DecimalCount + 1 - Magnitude.Len(), '0') + Magnitude;
+	}
+	Result.IntegerPart = Magnitude.Left(Magnitude.Len() - DecimalCount);
+	Result.DecimalPart = Magnitude.Right(DecimalCount);
 	Result.Normalize();
 	return Result;
 }
@@ -258,6 +326,10 @@ FLimenStringNumber FLimenStringNumber::operator*(const FLimenStringNumber& Other
 	int32 TotalDecimals = DecimalPart.Len() + Other.DecimalPart.Len();
 
 	FString Mul = MultiplyStrings(A, B);
+	if (Mul.Len() <= TotalDecimals)
+	{
+		Mul = FString::ChrN(TotalDecimals + 1 - Mul.Len(), '0') + Mul;
+	}
 
 	FString IntPart = Mul.Left(Mul.Len() - TotalDecimals);
 	FString DecPart = Mul.Right(TotalDecimals);
@@ -272,37 +344,19 @@ FLimenStringNumber FLimenStringNumber::operator*(const FLimenStringNumber& Other
 
 FLimenStringNumber FLimenStringNumber::operator/(const FLimenStringNumber& Other) const
 {
-	// 1) Build raw integer strings
-	const FString ARaw = IntegerPart + DecimalPart;
-	const FString BRaw = Other.IntegerPart + Other.DecimalPart;
+	FString DecA = DecimalPart, DecB = Other.DecimalPart;
+	AlignDecimals(DecA, DecB);
+	const FString ARaw = TrimLeadingZeros(IntegerPart + DecA);
+	const FString BRaw = TrimLeadingZeros(Other.IntegerPart + DecB);
 
-	// 2) Calculate how many positions to shift the decimal
-	//    (B has D₂ decimals, A has D₁ decimals)
-	int32 Shift = Other.DecimalPart.Len() - DecimalPart.Len();
-
-	// 3) Do the long division with extra precision
-	//    (we’ll get a "." in the right spot for `Precision` digits)
+	// Matching decimal scales keep the quotient at the requested precision.
 	constexpr int32 Precision = 20;
-	FString Div = DivideStrings(ARaw, BRaw, Precision);
-
-	// 4) Apply the shift: move the decimal point SHIFT places
-	int32 DotPos = Div.Find(TEXT("."), ESearchCase::IgnoreCase, ESearchDir::FromStart);
-	if (DotPos == INDEX_NONE)
+	const FString Div = DivideStrings(ARaw, BRaw, Precision);
+	if (Div == TEXT("NaN"))
 	{
-		// no dot? treat as integer
-		Div += TEXT(".");
-		DotPos = Div.Len() - 1;
+		return FLimenStringNumber(Div);
 	}
 
-	int32 NewDotPos = DotPos + Shift;
-	// clamp within [0..len]
-	NewDotPos = FMath::Clamp(NewDotPos, 0, Div.Len() - 1);
-
-	// remove old dot and re-insert
-	Div.RemoveAt(DotPos, 1);
-	Div.InsertAt(NewDotPos, TEXT("."));
-
-	// 5) Build result
 	FLimenStringNumber Result(Div);
 	Result.bIsNegative = bIsNegative != Other.bIsNegative;
 	Result.Normalize();
