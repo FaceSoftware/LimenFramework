@@ -11,6 +11,7 @@
 #include "FMODStudioModule.h"
 #include "HAL/PlatformTime.h"
 #include "LimenFMODVolumeTestAccess.h"
+#include "LimenFMODRuntimeTestFixture.h"
 #include "UObject/StrongObjectPtr.h"
 #include "fmod_errors.h"
 #include "fmod_studio.hpp"
@@ -139,9 +140,9 @@ private:
 			Fail(TEXT("FMOD runtime banks are not loaded; stage Content/FMOD/Desktop and enable normal bank loading"));
 			return false;
 		}
-		UFMODEvent* Event = LoadObject<UFMODEvent>(nullptr,
-			TEXT("/Game/FMOD/Events/Ambience/EV_Amb_AcousticSync.EV_Amb_AcousticSync"));
-		if (!Test->TestNotNull(TEXT("Real AcousticSync ambience event asset"), Event)) return false;
+		EventFixture.Reset(NewObject<UFMODEvent>());
+		if (!LimenFMODRuntimeTests::EventGuid(Test, EventFixture->AssetGuid)) return false;
+		UFMODEvent* Event = EventFixture.Get();
 		FMOD::Studio::EventDescription* Description = Module.GetEventDescription(Event, EFMODSystemContext::Runtime);
 		if (!Description || !Description->isValid())
 		{
@@ -281,13 +282,14 @@ private:
 	float OriginalParameter = 0.f;
 	bool bRestoreGlobal = false;
 	int Stage = 0;
+	TStrongObjectPtr<UFMODEvent> EventFixture;
 	int InitialTimeline = INDEX_NONE;
 	double Deadline = 0.0;
 };
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenFMODComponentAudioIntegrationTest, "LimenIntegration.Audio.FMOD.ComponentLifecycle",
-	EAutomationTestFlags::ClientContext | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 
 bool FLimenFMODComponentAudioIntegrationTest::RunTest(const FString& Parameters)
 {
@@ -296,7 +298,7 @@ bool FLimenFMODComponentAudioIntegrationTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenFMODVolumeAudioIntegrationTest, "LimenIntegration.Audio.FMOD.VolumeLifecycle",
-	EAutomationTestFlags::ClientContext | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 
 bool FLimenFMODVolumeAudioIntegrationTest::RunTest(const FString& Parameters)
 {

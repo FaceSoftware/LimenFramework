@@ -38,7 +38,7 @@ bool FLimenMeshGridTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenMeshRegenerationTest, "Limen.ProceduralGeneration.Mesh.Regeneration",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenMeshRegenerationTest::RunTest(const FString& Parameters)
 {

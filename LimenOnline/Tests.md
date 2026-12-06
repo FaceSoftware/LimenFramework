@@ -1,4 +1,30 @@
-### Binary-safe encryption follow-up
+### Categories and workload additions
+
+The combined DebugGame build, Fast regressions and local Performance/Stress suites passed; see `../Validation.md` for current reports. Historical pass counts below are separate. The user confirmed that no real service endpoint exists: **external backend/Steam contract implementation and validation are explicitly excluded**. No endpoint, credentials, authentication schema, or business contract was guessed. No secret is needed for the new local tests, and no new level/content asset is created.
+
+#### Categories and selection
+
+Every test has exactly one category. Reusable backend/HTTP/encryption/manager infrastructure tests remain `EngineFilter`; delivered chat gameplay tests are now `ProductFilter`, with existing names unchanged. New measurements use only `PerfFilter` and new stress cases only `StressFilter`.
+
+| Test | Category | Coverage/metrics |
+| --- | --- | --- |
+| `LimenPerformance.Online.Encryption.PayloadScaling` | Perf | Deterministic seeded binary payloads of 16/1024/65536/1048576 bytes, trailing zeros, exact round-trip assertions, encryption/decryption time and MiB/s, ciphertext growth. Uses the real utility, not backend legacy encryption. |
+| `LimenPerformance.Online.Chat.HistoryScaling` | Perf | 16/256/4096 messages, reverse chronological insertion, exact unique identities/counts and local notifications; real snapshot callback sorting; registration, history-copy, 32 snapshot-notification times, shallow history array capacity bytes (not total string heap). |
+| `LimenPerformance.Online.Backend.ThroughputAndQueueLatency` | Perf | Extends the existing real `FHttpModule`/nonblocking loopback fixture: a 3x3 matrix of 64/1024/16384 payload characters and 1/2/4 outstanding requests, 12 requests per cell. Checks full JSON wire payload, response/status, exact completion count, retained capture release and capacity rejection. Logs requests/s, mean/p95 submit-to-complete-request-on-wire delay and p95 end-to-end delay. |
+| `LimenStress.Online.Backend.TimeoutCancelTeardownCapacity` | Stress | 24 rounds: 8 successes, 8 configured timeouts, 8 cancellation/teardown cases with a response sent before teardown. 64 capacity rejection attempts each round; one/zero expected callbacks, delegate lifetime checks, capacity recovery, post-destroy rejection, late callback suppression across later HTTP ticks, GC/weak-lifetime checks every four bridges. |
+| `LimenStress.Online.Manager.GenerationAndTeardown` | Stress | 128 local manager generations, 32 queued member events each; bounded unique member storage, old-generation suppression, repeated teardown, late event suppression, collection every eight retired managers. Uses the existing real manager callback-access fixture; this is not live Steam acceptance. |
+
+Run `LimenPerformance.Online.` and `LimenStress.Online.` separately from Fast. There are no new Online multi-process variants or additional command-line options. The existing `Limen.Online.Backend.RealHttpLoopback` and `Limen.Online.` suites remain useful regression runs after the parent's combined build.
+
+#### Prerequisites, interpretation, and exclusions
+
+Local HTTP must be enabled and `127.0.0.1` socket binding allowed; loopback must bypass proxies. Only ephemeral IPv4 loopback ports are bound. The fixture serializes server-side service while allowing multiple native HTTP requests outstanding, so **submit-to-wire includes native HTTP/connection queueing, socket transmission and automation scheduling**. It is an observable combined queue delay, not instrumentation of a private queue or a production-service latency claim. The bridge itself rejects overflow rather than maintaining an unbounded queue. Timeout inputs are `0.2` seconds; per-case watchdogs are 15 seconds (stress) / 30 seconds (measurement), strictly hang protection rather than user latency budgets. Eight backend network-failure errors and eight specifically matched timeout warnings are expected by the new stress test; unexpected failures still fail visibly.
+
+All new performance output uses `AddInfo`; the user authorized recording baselines without latency/throughput thresholds. Preserve machine/build/tick-rate metadata and reports when comparing runs. Cancellation is exercised through the bridge's real teardown path (there is no public standalone cancel API). Resource bounds are checked via admission rejection, released delegate captures, bounded membership and collectible retired UObjects; no claim of OS-wide memory/handle profiling is made. Local chat callback measurements do not establish multiplayer chat replication. Backend legacy encryption/TLS interoperability and real Steam service operations remain unvalidated and explicitly skipped under the clarified scope.
+
+Files: additions are in existing `LimenBackendHttpTests.cpp`, `LimenOnlineUtilsTests.cpp`, `LimenChatHandlerTests.cpp`, `LimenOnlineManagerTests.cpp`, and this plugin's `Tests.md`. The loopback server backlog now permits queued local connections and does not accept a replacement before the previous completed response is retired. No runtime Online implementation or shared runner was changed.
+
+### Binary-safe encryption follow-up (historical)
 
 `FLimenOnlineUtils::Encrypt` now writes `LimenAES1:` followed by Base64 AES ciphertext with PKCS#7 padding. Nonempty inputs always receive padding, including a complete block when aligned. Trailing zero bytes, all-zero buffers, and embedded zeros are preserved exactly. Empty input retains the existing empty-output contract. The UTF-8/SHA1-derived AES key is unchanged.
 

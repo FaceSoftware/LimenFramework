@@ -7,7 +7,7 @@
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGridInventoryChildDefinitionTest,
 	"Limen.Interaction.GridInventory.ChildDefinition",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenGridInventoryChildDefinitionTest::RunTest(const FString& Parameters)
 {

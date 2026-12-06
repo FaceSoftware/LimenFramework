@@ -19,7 +19,7 @@ namespace
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAttributeValueLimitsTest,
 	"Limen.AbilitySystem.Attributes.ValueLimits",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenAttributeValueLimitsTest::RunTest(const FString& Parameters)
 {
@@ -48,7 +48,7 @@ bool FLimenAttributeValueLimitsTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAttributeModifyMaximumTest,
 	"Limen.AbilitySystem.Attributes.ModifyMaximum",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenAttributeModifyMaximumTest::RunTest(const FString& Parameters)
 {
@@ -69,7 +69,7 @@ bool FLimenAttributeModifyMaximumTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAttributeModifyMaximumPercentageTest,
 	"Limen.AbilitySystem.Attributes.ModifyMaximumPercentage",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenAttributeModifyMaximumPercentageTest::RunTest(const FString& Parameters)
 {
@@ -91,7 +91,7 @@ bool FLimenAttributeModifyMaximumPercentageTest::RunTest(const FString& Paramete
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAttributeSafeModifyOverflowTest,
 	"Limen.AbilitySystem.Attributes.SafeModifyOverflow",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenAttributeSafeModifyOverflowTest::RunTest(const FString& Parameters)
 {

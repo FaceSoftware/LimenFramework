@@ -10,7 +10,7 @@
 #include <limits>
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSelectionStateTest, "Limen.ModularSettings.Selection.ApplyState",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenSelectionStateTest::RunTest(const FString& Parameters)
 {
@@ -33,7 +33,7 @@ bool FLimenSelectionStateTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenValueStateTest, "Limen.ModularSettings.Value.BoundsAndApplyState",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenValueStateTest::RunTest(const FString& Parameters)
 {
@@ -58,7 +58,7 @@ bool FLimenValueStateTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSettingsRegistryTest, "Limen.ModularSettings.RegisterAndReset",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenSettingsRegistryTest::RunTest(const FString& Parameters)
 {
@@ -91,7 +91,7 @@ bool FLimenSettingsRegistryTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenValueInvalidRangeTest, "Limen.ModularSettings.Value.InvalidRanges",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenValueInvalidRangeTest::RunTest(const FString& Parameters)
 {

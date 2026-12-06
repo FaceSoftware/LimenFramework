@@ -6,7 +6,7 @@
 #include "Settings/LimenResolutionSetting.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenResolutionConfirmationTest, "Limen.Settings.Resolution.Confirmation",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenResolutionConfirmationTest::RunTest(const FString& Parameters)
 {

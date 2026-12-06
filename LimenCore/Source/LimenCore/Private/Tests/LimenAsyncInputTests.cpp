@@ -29,7 +29,7 @@ struct FAsyncInputWorld
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAsyncInputWorldTest, "Limen.Core.AsyncInput.WorldIsolation",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenAsyncInputWorldTest::RunTest(const FString& Parameters)
 {
@@ -55,7 +55,7 @@ bool FLimenAsyncInputWorldTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAsyncInputRepeatedActivationTest, "Limen.Core.AsyncInput.RepeatedActivation",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenAsyncInputRepeatedActivationTest::RunTest(const FString& Parameters)
 {
@@ -79,7 +79,7 @@ bool FLimenAsyncInputRepeatedActivationTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAsyncInputValidationTest, "Limen.Core.AsyncInput.InvalidController",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenAsyncInputValidationTest::RunTest(const FString& Parameters)
 {
@@ -93,7 +93,7 @@ bool FLimenAsyncInputValidationTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAsyncInputWorldCleanupTest, "Limen.Core.AsyncInput.WorldCleanup",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenAsyncInputWorldCleanupTest::RunTest(const FString& Parameters)
 {

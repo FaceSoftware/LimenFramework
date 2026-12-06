@@ -1,7 +1,7 @@
 ### LimenCore automation tests
 
-Tests live in `Source/LimenCore/Private/Tests` and
-`Source/LimenAbilitySystem/Private/Tests`. They use Unreal's automation framework
+Tests live throughout the modules' `Private/Tests` directories and the thread
+pool's `Private/AutomationTests`. They use Unreal's automation framework
 and are compiled only with `WITH_DEV_AUTOMATION_TESTS`. No extra plugin or test
 dependency is required.
 
@@ -53,8 +53,10 @@ payloads; this is not a portable, versioned persistence format.
 
 ### Run
 
-In the editor, open **Session Frontend → Automation**, enable the **Engine**
-filter, and run tests matching `Limen.`.
+In the editor, open **Session Frontend → Automation**, select **Standard Tests**,
+and run tests matching `Limen.`. This includes Smoke, Engine and Product tests
+with that prefix. New Performance and Stress workloads use separate prefixes;
+see `../Tests.md` for their runner commands and `../Validation.md` for results.
 
 The following PowerShell commands were verified from the project root using
 Unreal Engine 5.8.4. Adjust the engine location for another installation.
@@ -66,7 +68,7 @@ Unreal Engine 5.8.4. Adjust the engine location for another installation.
 After the build succeeds:
 
 ```powershell
-& 'C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Win64-DebugGame-Cmd.exe' 'C:\Repos\HollowMile\UnrealProject\HollowMile.uproject' '-unattended' '-nop4' '-nosplash' '-NullRHI' '-nosound' '-ExecCmds=Automation RunTests Limen.' '-TestExit=Automation Test Queue Empty' '-ReportExportPath=C:\Repos\HollowMile\UnrealProject\Saved\Automation\LimenFinal' '-abslog=C:\Repos\HollowMile\UnrealProject\Saved\Logs\LimenFinal.log' '-stdout' '-FullStdOutLogOutput'
+& 'C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Win64-DebugGame-Cmd.exe' 'C:\Repos\HollowMile\UnrealProject\HollowMile.uproject' '-unattended' '-nop4' '-nosplash' '-NullRHI' '-nosound' '-ExecCmds=Automation SetFilter Standard;RunTests ^Limen.' '-TestExit=Automation Test Queue Empty' '-ReportExportPath=C:\Repos\HollowMile\UnrealProject\Saved\Automation\LimenFinal' '-abslog=C:\Repos\HollowMile\UnrealProject\Saved\Logs\LimenFinal.log' '-stdout' '-FullStdOutLogOutput'
 ```
 
 Use the matching DebugGame executable; the Development executable does not load

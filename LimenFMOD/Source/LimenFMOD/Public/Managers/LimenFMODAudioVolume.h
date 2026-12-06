@@ -46,6 +46,7 @@ private:
 	FFMODEventInstance EventInstance = {};
 	FTimerHandle CollisionActivationTimerHandle;
 	TArray<TWeakObjectPtr<ALimenFMODAudioVolume>> IntersectingVolumes;
+	TArray<TWeakObjectPtr<AActor>> TriggeringActors;
 
 	void StartPlayingEvent();
 	void StopPlayingEvent();

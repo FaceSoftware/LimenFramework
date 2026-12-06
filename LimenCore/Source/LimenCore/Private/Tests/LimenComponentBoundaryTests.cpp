@@ -38,7 +38,7 @@ struct FCoreComponentWorld
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenCommandActivationTest, "Limen.Core.Components.CommandActivationAndPayload",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenCommandActivationTest::RunTest(const FString& Parameters)
 {
@@ -61,7 +61,7 @@ bool FLimenCommandActivationTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGridSpawnerBoundaryTest, "Limen.Core.Components.GridSpawnerBoundsAndCleanup",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenGridSpawnerBoundaryTest::RunTest(const FString& Parameters)
 {
@@ -95,7 +95,7 @@ bool FLimenGridSpawnerBoundaryTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSnapAnchorLifecycleTest, "Limen.Core.Components.SnapAnchorLifecycle",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenSnapAnchorLifecycleTest::RunTest(const FString& Parameters)
 {

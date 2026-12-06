@@ -7,6 +7,7 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "HAL/PlatformTime.h"
 #include "Misc/AutomationTest.h"
 #include "PhysicsEngine/PhysicsHandleComponent.h"
 #include "UObject/StrongObjectPtr.h"
@@ -61,7 +62,7 @@ void Detect(ULimenInteractionComponent* Component)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenLineDetectionTest, "Limen.Interaction.Detection.LineFilteringAndDestruction",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenLineDetectionTest::RunTest(const FString& Parameters)
 {
@@ -99,7 +100,7 @@ bool FLimenLineDetectionTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProximityDetectionTest, "Limen.Interaction.Detection.ProximityMembership",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenProximityDetectionTest::RunTest(const FString& Parameters)
 {
@@ -134,7 +135,7 @@ bool FLimenProximityDetectionTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInteractionSessionTest, "Limen.Interaction.Detection.SessionAndEventOrder",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenInteractionSessionTest::RunTest(const FString& Parameters)
 {
@@ -182,7 +183,7 @@ bool FLimenInteractionSessionTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenPhysicsDetectionTest, "Limen.Interaction.Detection.PhysicsTraceFiltering",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenPhysicsDetectionTest::RunTest(const FString& Parameters)
 {
@@ -212,7 +213,7 @@ bool FLimenPhysicsDetectionTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenPhysicsGrabLifecycleTest, "Limen.Interaction.Detection.PhysicsGrabLifecycle",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenPhysicsGrabLifecycleTest::RunTest(const FString& Parameters)
 {
@@ -264,7 +265,7 @@ bool FLimenPhysicsGrabLifecycleTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenDetectionNegativeTest, "Limen.Interaction.Detection.DetachedAndCollisionRestore",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenDetectionNegativeTest::RunTest(const FString& Parameters)
 {
@@ -306,6 +307,40 @@ bool FLimenDetectionNegativeTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Authored physics interaction flag honored"), Area->AllowPhysicsInteraction());
 	Area->EnablePhysicsInteraction(false);
 	TestFalse(TEXT("Physics interaction can be disabled"), Area->AllowPhysicsInteraction());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenDetectionScalingTest, "LimenPerformance.Interaction.Detection.NearbyActors",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
+
+bool FLimenDetectionScalingTest::RunTest(const FString& Parameters)
+{
+	for (const int32 Count : {1, 32, 128})
+	{
+		FDetectionWorld Context;
+		auto* Pawn = Context.Spawn<ALimenDetectionTestPawn>();
+		auto* Line = Context.Detector<ULimenDetectionTestLine>(Pawn);
+		auto* Proximity = Context.Detector<ULimenProximityInteractionComponent>(Pawn);
+		ULimenDetectionTestArea* Nearest = nullptr;
+		for (int32 Index = 0; Index < Count; ++Index)
+		{
+			auto* Target = Context.Spawn<ALimenDetectionTestTarget>(FVector(100 + Index * 2, 0, 0));
+			auto* Area = Context.Area(Target);
+			if (Index == 0) { Nearest = Area; }
+		}
+		Proximity->RestartInteraction();
+		TestEqual(TEXT("All nearby components discovered"), Proximity->GetAllInteractablesInRange().Num(), Count);
+		for (auto* Detector : TArray<ULimenInteractionComponent*>{Line, Proximity})
+		{
+			Detect(Detector);
+			const double Start = FPlatformTime::Seconds();
+			for (int32 Iteration = 0; Iteration < 256; ++Iteration) { Detect(Detector); }
+			const double Elapsed = FPlatformTime::Seconds() - Start;
+			TestTrue(TEXT("Measurement retains nearest target"), Detector->GetCurrentInteractableComponent() == Nearest);
+			AddInfo(FString::Printf(TEXT("Detection actors=%d detector=%s iterations=256 total_ms=%.3f us_per_tick=%.3f"),
+				Count, *Detector->GetClass()->GetName(), Elapsed * 1000, Elapsed * 1000000 / 256));
+		}
+	}
 	return true;
 }
 

@@ -8,7 +8,7 @@
 #include "UObject/UnrealType.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenLevelPathLookupTest, "Limen.Levels.Settings.PathLookup",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenLevelPathLookupTest::RunTest(const FString& Parameters)
 {

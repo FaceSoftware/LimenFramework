@@ -42,6 +42,7 @@ class ULimenAutomationMapParameters : public UProceduralMapParameters
 
 public:
 	int32 Seed = 12345;
+	int32 SampleCount = 16;
 	bool bInvalid = false;
 
 #if WITH_EDITOR
@@ -77,7 +78,8 @@ protected:
 		ThreadState->bOffGameThread.Store(!IsInGameThread());
 		FRandomStream Random(CastChecked<ULimenAutomationMapParameters>(MapParameters)->Seed);
 		ULimenAutomationProceduralMap* Map = CastChecked<ULimenAutomationProceduralMap>(OutGeneratedMap);
-		for (int32 Index = 0; Index < 16; ++Index) { Map->Samples.Add(Random.GetUnsignedInt()); }
+		const int32 SampleCount = CastChecked<ULimenAutomationMapParameters>(MapParameters)->SampleCount;
+		for (int32 Index = 0; Index < SampleCount; ++Index) { Map->Samples.Add(Random.GetUnsignedInt()); }
 		ThreadState->Started->Trigger();
 		if (bWaitForCancellation)
 		{

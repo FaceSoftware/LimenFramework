@@ -7,7 +7,7 @@
 #include "UObject/UnrealType.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenHintDismissalRuntimeTest, "Limen.Core.Hints.VisibilityAndDismissalEvents",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenHintDismissalRuntimeTest::RunTest(const FString& Parameters)
 {
@@ -35,7 +35,7 @@ bool FLimenHintDismissalRuntimeTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenHintMissingContextRuntimeTest, "Limen.Core.Hints.MissingContextSafety",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenHintMissingContextRuntimeTest::RunTest(const FString& Parameters)
 {

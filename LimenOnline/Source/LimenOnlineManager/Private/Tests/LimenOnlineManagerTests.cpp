@@ -174,4 +174,49 @@ bool FLimenOnlineCallbacksTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenOnlineManagerStressTest, "LimenStress.Online.Manager.GenerationAndTeardown",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::StressFilter)
+
+bool FLimenOnlineManagerStressTest::RunTest(const FString& Parameters)
+{
+	TStrongObjectPtr<UGameInstance> Instance(NewObject<UGameInstance>());
+	TStrongObjectPtr<ULimenOnlineManagerTestReceiver> Receiver(NewObject<ULimenOnlineManagerTestReceiver>());
+	TArray<TWeakObjectPtr<ULimenSteamOnlineManager>> Retired;
+	for (int32 Round = 0; Round < 128; ++Round)
+	{
+		TStrongObjectPtr<ULimenSteamOnlineManager> Manager(NewObject<ULimenSteamOnlineManager>(Instance.Get()));
+		Manager->OnLobbyMemberUpdated.AddDynamic(Receiver.Get(), &ULimenOnlineManagerTestReceiver::Notify);
+		FLimenOnlineManagerTestAccess::Activate(*Manager);
+		FLimenOnlineManagerTestAccess::Seed(*Manager);
+		for (int32 Event = 0; Event < 32; ++Event)
+		{
+			FLimenOnlineManagerTestAccess::Member(*Manager, FLimenOnlineManagerTestAccess::Lobby(), k_EChatMemberStateChangeEntered);
+		}
+		TestEqual(TEXT("Callback burst does not duplicate member storage"), FLimenOnlineManagerTestAccess::Members(*Manager), 2);
+		FLimenOnlineManagerTestAccess::Deactivate(*Manager);
+		Manager->LeaveLobby();
+		FLimenOnlineManagerTestAccess::Activate(*Manager);
+		FLimenOnlineManagerTestAccess::Seed(*Manager);
+		FTaskGraphInterface::Get().ProcessThreadUntilIdle(ENamedThreads::GameThread);
+		TestEqual(TEXT("Previous generation burst is suppressed"), Receiver->Notifications, 0);
+		FLimenOnlineManagerTestAccess::Member(*Manager, FLimenOnlineManagerTestAccess::Lobby(), k_EChatMemberStateChangeLeft);
+		Manager->Deinitialize();
+		Manager->Deinitialize();
+		FLimenOnlineManagerTestAccess::Member(*Manager, FLimenOnlineManagerTestAccess::Lobby(), k_EChatMemberStateChangeEntered);
+		TestTrue(TEXT("Repeated teardown and late event leave bounded empty state"), FLimenOnlineManagerTestAccess::Cleared(*Manager));
+		Retired.Add(Manager.Get());
+		Manager.Reset();
+		if (Round % 8 == 7)
+		{
+			CollectGarbage(RF_NoFlags);
+			for (const auto& Weak : Retired) { TestFalse(TEXT("Retired manager is collectible before queued callback dispatch"), Weak.IsValid()); }
+			Retired.Reset();
+		}
+		FTaskGraphInterface::Get().ProcessThreadUntilIdle(ENamedThreads::GameThread);
+		TestEqual(TEXT("No stale callbacks escape teardown"), Receiver->Notifications, 0);
+	}
+	AddInfo(TEXT("Manager stress: 128 generations; 32 queued member events per generation; GC every 8 retired managers; no external Steam calls validated."));
+	return true;
+}
+
 #endif

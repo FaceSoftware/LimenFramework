@@ -6,6 +6,7 @@
 #include "Async/TaskGraphInterfaces.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "HAL/PlatformTime.h"
 #include "Misc/AutomationTest.h"
 #include "UObject/StrongObjectPtr.h"
 #include "UObject/UnrealType.h"
@@ -30,7 +31,7 @@ struct FInventoryBoundaryWorld
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryInheritanceTest, "Limen.Interaction.Inventory.InheritanceIsolation",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenInventoryInheritanceTest::RunTest(const FString& Parameters)
 {
@@ -53,7 +54,7 @@ bool FLimenInventoryInheritanceTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryRestoreIdentityTest, "Limen.Interaction.Inventory.RestoreDistinctIdentities",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenInventoryRestoreIdentityTest::RunTest(const FString& Parameters)
 {
@@ -76,7 +77,7 @@ bool FLimenInventoryRestoreIdentityTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryCapacityTest, "Limen.Interaction.Inventory.CapacityValidation",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenInventoryCapacityTest::RunTest(const FString& Parameters)
 {
@@ -94,7 +95,7 @@ bool FLimenInventoryCapacityTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryStackTransferTest, "Limen.Interaction.Inventory.StackTransferConservation",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenInventoryStackTransferTest::RunTest(const FString& Parameters)
 {
@@ -116,7 +117,7 @@ bool FLimenInventoryStackTransferTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryReplicationSnapshotTest, "Limen.Interaction.Inventory.ReplicationCallbackSnapshot",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenInventoryReplicationSnapshotTest::RunTest(const FString& Parameters)
 {
@@ -137,7 +138,7 @@ bool FLimenInventoryReplicationSnapshotTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryReplicationCapacityTest, "Limen.Interaction.Inventory.ReplicationBypassesPredictionCapacity",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenInventoryReplicationCapacityTest::RunTest(const FString& Parameters)
 {
@@ -160,7 +161,7 @@ bool FLimenInventoryReplicationCapacityTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryUnresolvedReplicationTest, "Limen.Interaction.Inventory.UnresolvedReplicationLifecycle",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenInventoryUnresolvedReplicationTest::RunTest(const FString& Parameters)
 {
@@ -200,7 +201,7 @@ bool FLimenInventoryUnresolvedReplicationTest::RunTest(const FString& Parameters
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSlotInventoryLifecycleTest, "Limen.Interaction.Slots.LifecycleAndCompatibility",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenSlotInventoryLifecycleTest::RunTest(const FString& Parameters)
 {
@@ -237,7 +238,7 @@ bool FLimenSlotInventoryLifecycleTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSlotInventoryDynamicTest, "Limen.Interaction.Slots.DynamicLifecycle",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenSlotInventoryDynamicTest::RunTest(const FString& Parameters)
 {
@@ -269,7 +270,7 @@ bool FLimenSlotInventoryDynamicTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSlotInventoryReplicationTest, "Limen.Interaction.Slots.ReplicationCallbacks",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenSlotInventoryReplicationTest::RunTest(const FString& Parameters)
 {
@@ -307,6 +308,47 @@ bool FLimenSlotInventoryReplicationTest::RunTest(const FString& Parameters)
 	FTaskGraphInterface::Get().ProcessThreadUntilIdle(ENamedThreads::GameThread);
 	TestFalse(TEXT("Replicated removal clears slot"), Owner->Slots->DoesSlotExist(TEXT("Replica")));
 	TestEqual(TEXT("Replicated removal emits one notification"), Removed, 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryScalingTest, "LimenPerformance.Interaction.Inventory.OperationsByItemCount",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
+
+bool FLimenInventoryScalingTest::RunTest(const FString& Parameters)
+{
+	for (const int32 Count : {16, 128, 512})
+	{
+		FInventoryBoundaryWorld Fixture;
+		auto* Owner = Fixture.World->SpawnActor<ALimenNetworkTestInventory>();
+		if (!TestNotNull(TEXT("Inventory owner"), Owner)) { return false; }
+		TArray<ILimenInventory::FItemScriptInterface> Items;
+		for (int32 Index = 0; Index < Count; ++Index) { Items.Add(Fixture.World->SpawnActor<ALimenNetworkTestItem>()); }
+		int32 Added = 0;
+		int32 Removed = 0;
+		Owner->Source->OnItemAdded.AddLambda([&](const auto&) { ++Added; });
+		Owner->Source->OnItemRemoved.AddLambda([&](const auto&) { ++Removed; });
+		const double Start = FPlatformTime::Seconds();
+		const int32 Accepted = Owner->Source->AddItems(Items);
+		const double Filled = FPlatformTime::Seconds();
+		bool bFound = true;
+		for (const auto& Item : Items) { bFound &= Owner->Source->ContainsItem(Item); }
+		const double Queried = FPlatformTime::Seconds();
+		const auto Snapshot = Owner->Source->SaveInventory();
+		const double Saved = FPlatformTime::Seconds();
+		const auto Drained = Owner->Source->GetItems();
+		const double End = FPlatformTime::Seconds();
+		TestEqual(TEXT("All items accepted"), Accepted, Count);
+		TestTrue(TEXT("Membership queries preserve identities"), bFound);
+		TestEqual(TEXT("Save enumerates every item"), Snapshot.Num(), Count);
+		TestEqual(TEXT("Drain returns every item"), Drained.Num(), Count);
+		TestEqual(TEXT("One addition callback per item"), Added, Count);
+		TestEqual(TEXT("One removal callback per item"), Removed, Count);
+		TestTrue(TEXT("Drain leaves no load"), Owner->Source->IsEmpty());
+		AddInfo(FString::Printf(TEXT("Inventory items=%d add_ms=%.3f contains_ms=%.3f save_ms=%.3f drain_ms=%.3f"),
+			Count, (Filled - Start) * 1000, (Queried - Filled) * 1000, (Saved - Queried) * 1000, (End - Saved) * 1000));
+		Owner->Source->OnItemAdded.Clear();
+		Owner->Source->OnItemRemoved.Clear();
+	}
 	return true;
 }
 

@@ -39,6 +39,7 @@ void ALimenFMODAudioVolume::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	VolumeBounds->OnComponentBeginOverlap.RemoveAll(this);
 	VolumeBounds->OnComponentEndOverlap.RemoveAll(this);
 
+	TriggeringActors.Reset();
 	UFMODBlueprintStatics::EventInstanceStop(EventInstance, true);
 
 	Super::EndPlay(EndPlayReason);
@@ -62,6 +63,11 @@ void ALimenFMODAudioVolume::BoundsBeginOverlap(UPrimitiveComponent* OverlappedCo
 	}
 
 	if (!CanActorTriggerThis(OtherActor)) return;
+	TriggeringActors.RemoveAll([this](const TWeakObjectPtr<AActor>& Actor)
+	{
+		return !CanActorTriggerThis(Actor.Get());
+	});
+	TriggeringActors.AddUnique(TWeakObjectPtr(OtherActor));
 	StartPlayingEvent();
 
 	for (const auto& Volume : IntersectingVolumes)
@@ -83,7 +89,12 @@ void ALimenFMODAudioVolume::BoundsEndOverlap(UPrimitiveComponent* OverlappedComp
 		IntersectingVolumes.Remove(TWeakObjectPtr(OtherAudioVolume));
 	}
 
-	if (!CanActorTriggerThis(OtherActor)) return;
+	const int32 Removed = TriggeringActors.Remove(TWeakObjectPtr(OtherActor));
+	TriggeringActors.RemoveAll([this](const TWeakObjectPtr<AActor>& Actor)
+	{
+		return !CanActorTriggerThis(Actor.Get());
+	});
+	if (Removed == 0 || !TriggeringActors.IsEmpty()) return;
 	StopPlayingEvent();
 
 	int32 HighestPriority = -1;

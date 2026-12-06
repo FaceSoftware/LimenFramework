@@ -3,6 +3,7 @@
 #include "Actors/LimenChatHandler.h"
 
 #include "Engine/World.h"
+#include "HAL/PlatformTime.h"
 #include "Misc/AutomationTest.h"
 
 namespace LimenChatTests
@@ -23,7 +24,7 @@ namespace LimenChatTests
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenChatLocalRegistrationTest,
 	"Limen.Online.Chat.LocalRegistrationNotifiesListeners",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenChatLocalRegistrationTest::RunTest(const FString& Parameters)
 {
@@ -64,7 +65,7 @@ bool FLimenChatLocalRegistrationTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenChatReplicationNotificationTest,
 	"Limen.Online.Chat.ReplicationNotificationHandlesEmptyAndSortedHistory",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenChatReplicationNotificationTest::RunTest(const FString& Parameters)
 {
@@ -111,6 +112,61 @@ bool FLimenChatReplicationNotificationTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("History is newest last"), Messages[1].Id, Newer.Id);
 	}
 	Handler->OnNewChatMessageReceived.Clear();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenChatScalingTest, "LimenPerformance.Online.Chat.HistoryScaling",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
+
+bool FLimenChatScalingTest::RunTest(const FString& Parameters)
+{
+	for (const int32 Count : {16, 256, 4096})
+	{
+		LimenChatTests::FTestWorld Fixture;
+		auto* Handler = Fixture.World->SpawnActor<ALimenChatHandler>();
+		if (!TestNotNull(TEXT("Transient chat handler"), Handler)) { return false; }
+		TArray<FChatMessage> Input;
+		TSet<FGuid> Identities;
+		for (int32 Index = 0; Index < Count; ++Index)
+		{
+			FChatMessage Message(TEXT("assessment"), FString::ChrN(128, TCHAR('x')));
+			Message.Timestamp = FDateTime(2026, 1, 1) + FTimespan::FromSeconds(Count - Index);
+			Input.Add(Message);
+			Identities.Add(Message.Id);
+		}
+		int32 Notifications = 0;
+		Handler->OnNewChatMessageReceived.AddLambda([&](FChatMessage& Message) { ++Notifications; });
+		const double Start = FPlatformTime::Seconds();
+		for (const auto& Message : Input) { Handler->RegisterMessage(Message); }
+		const double Registered = FPlatformTime::Seconds();
+		const auto History = Handler->GetChatMessages();
+		const double Copied = FPlatformTime::Seconds();
+		TestEqual(TEXT("One notification per input message"), Notifications, Count);
+		TestEqual(TEXT("History conserves message count"), History.Num(), Count);
+		bool bIdentity = true;
+		for (int32 Index = 0; Index < History.Num(); ++Index)
+		{
+			bIdentity &= Identities.Remove(History[Index].Id) == 1;
+		}
+		TestTrue(TEXT("History preserves each unique message"), bIdentity && Identities.IsEmpty());
+		auto* OnRep = Handler->FindFunction(TEXT("OnRep_ChatMessages"));
+		if (!TestNotNull(TEXT("Chat replication callback"), OnRep)) { Handler->OnNewChatMessageReceived.Clear(); return false; }
+		const double NotifyStart = FPlatformTime::Seconds();
+		for (int32 Index = 0; Index < 32; ++Index) { Handler->UObject::ProcessEvent(OnRep, nullptr); }
+		const double End = FPlatformTime::Seconds();
+		TestEqual(TEXT("Each snapshot notification executes once"), Notifications, Count + 32);
+		const auto SortedHistory = Handler->GetChatMessages();
+		bool bOrdered = true;
+		for (int32 Index = 1; Index < SortedHistory.Num(); ++Index)
+		{
+			bOrdered &= SortedHistory[Index - 1].Timestamp <= SortedHistory[Index].Timestamp;
+		}
+		TestTrue(TEXT("Real snapshot callback sorts history"), bOrdered);
+		AddInfo(FString::Printf(TEXT("Chat messages=%d content_chars=128 register_ms=%.3f history_copy_ms=%.3f snapshot_notify_32_ms=%.3f history_capacity_bytes=%llu"),
+			Count, (Registered - Start) * 1000, (Copied - Registered) * 1000, (End - NotifyStart) * 1000,
+			static_cast<uint64>(History.GetAllocatedSize())));
+		Handler->OnNewChatMessageReceived.Clear();
+	}
 	return true;
 }
 

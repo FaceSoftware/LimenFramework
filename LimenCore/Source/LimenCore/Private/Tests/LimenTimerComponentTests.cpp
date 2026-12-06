@@ -9,7 +9,7 @@
 #include "Misc/AutomationTest.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenTimerLifecycleTest, "Limen.Core.Timer.Lifecycle",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenTimerLifecycleTest::RunTest(const FString& Parameters)
 {
@@ -43,7 +43,7 @@ bool FLimenTimerLifecycleTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenTimerClientBeginPlayTest, "Limen.Core.Timer.ClientBeginPlay",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenTimerClientBeginPlayTest::RunTest(const FString& Parameters)
 {

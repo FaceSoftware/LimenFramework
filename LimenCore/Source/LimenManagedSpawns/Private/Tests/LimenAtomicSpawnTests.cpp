@@ -41,7 +41,7 @@ namespace
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAtomicSpawnBatchTest, "Limen.ManagedSpawns.BatchesAndTags",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenAtomicSpawnBatchTest::RunTest(const FString& Parameters)
 {
@@ -96,7 +96,7 @@ bool FLimenAtomicSpawnBatchTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAtomicSpawnEmptyTest, "Limen.ManagedSpawns.EmptyRequests",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenAtomicSpawnEmptyTest::RunTest(const FString& Parameters)
 {
@@ -113,7 +113,7 @@ bool FLimenAtomicSpawnEmptyTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAtomicSpawnFailureTest, "Limen.ManagedSpawns.FailedSpawnWithFloorSnap",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenAtomicSpawnFailureTest::RunTest(const FString& Parameters)
 {
@@ -133,6 +133,53 @@ bool FLimenAtomicSpawnFailureTest::RunTest(const FString& Parameters)
 	Request.bSnapToFloor = true;
 	TestEqual(TEXT("Manager stops when every spawn fails"), Context.Manager->SpawnItems({ Request }).Num(), 0);
 	TestEqual(TEXT("Failed actors are not recorded"), Spawner->GetSpawnedItemsCount(), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAtomicSpawnScalingTest, "LimenPerformance.Core.ManagedSpawns.ActorScaling",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
+
+bool FLimenAtomicSpawnScalingTest::RunTest(const FString& Parameters)
+{
+	ULimenGlobalRandomStreamSubsystem* Random = ULimenGlobalRandomStreamSubsystem::Get();
+	if (!TestNotNull(TEXT("Global random subsystem exists"), Random)) return false;
+	TGuardValue<FRandomStream> Restore(Random->GetGlobalRandomStream().Get(), FRandomStream(173));
+	for (int32 SpawnerCount : {1, 8, 32})
+	{
+		for (int32 ActorCount : {16, 128, 512})
+		{
+			for (int32 Sample = 0; Sample < 3; ++Sample)
+			{
+				Random->GetGlobalRandomStream().Get().Initialize(173);
+				FAtomicSpawnTestWorld Context;
+				TArray<ULimenAtomicSpawner*> Spawners;
+				for (int32 Index = 0; Index < SpawnerCount; ++Index) Spawners.Add(Context.AddSpawner(TEXT("Workload")));
+				FAtomicSpawnParameters Request;
+				Request.SpawnTag = TEXT("Workload");
+				Request.ActorClass = AActor::StaticClass();
+				Request.TotalAmount = ActorCount;
+				Request.MinAmountPerSpawner = 1;
+				Request.bUseMaxAmountPerSpawner = false;
+				Request.bSnapToFloor = false;
+				const double Start = FPlatformTime::Seconds();
+				const TArray<AActor*> Spawned = Context.Manager->SpawnItems({ Request });
+				const double Elapsed = FPlatformTime::Seconds() - Start;
+				TestEqual(TEXT("Scaling workload spawns exact request"), Spawned.Num(), ActorCount);
+				TSet<AActor*> Unique;
+				for (AActor* Actor : Spawned)
+				{
+					TestTrue(TEXT("Every spawned actor belongs to real fixture world"), IsValid(Actor) && Actor->GetWorld() == Context.World);
+					Unique.Add(Actor);
+				}
+				TestEqual(TEXT("Every returned actor is unique"), Unique.Num(), ActorCount);
+				int32 Recorded = 0;
+				for (const ULimenAtomicSpawner* Spawner : Spawners) Recorded += Spawner->GetSpawnedItemsCount();
+				TestEqual(TEXT("Spawner accounting matches returned actors"), Recorded, ActorCount);
+				AddInfo(FString::Printf(TEXT("class=AActor floor_snap=false seed=173 spawners=%d actors=%d sample=%d spawn_ms=%.3f us/actor=%.3f; setup/validation/teardown excluded"),
+					SpawnerCount, ActorCount, Sample, Elapsed * 1000.0, Elapsed * 1000000.0 / ActorCount));
+			}
+		}
+	}
 	return true;
 }
 

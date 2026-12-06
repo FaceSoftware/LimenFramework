@@ -2,9 +2,9 @@
 
 The six plugins' fast development automation tests use the `Limen.` prefix.
 Process-level and bank-backed tests use `LimenIntegration.` and must be run in
-their required runtime, not included in an unconfigured headless fast run. This
-review continues the existing uncommitted tests and fixes rather than replacing
-them. Unrelated staged `LimenEditor` deletions are not part of this work.
+their required runtime, not included in an unconfigured headless fast run.
+Current category/workload results are recorded in [Validation.md](Validation.md);
+the historical verification sections below describe earlier test work.
 
 ### Coverage
 
@@ -51,7 +51,131 @@ records. The runner attempts cleanup even if Read fails. Audio runs `-game`
 without `-nosound`; native playback state/timeline is automated, subjective
 listening is not.
 
-For network tests, use three terminals with the same fresh 32-digit GUID:
+### Categories and opt-in workloads
+
+Each test has exactly one Unreal category flag. Low-level reusable utilities,
+serialization and concurrency contracts remain **Engine**. Delivered gameplay
+features and end-to-end integrations use **Product**. A small dependency-light
+subset uses **Smoke**; smoke tests must remain below one second each.
+Passing invalid-input/rejection regressions remain Engine or Product, not
+**Negative**. **Standard** is Unreal's combined Smoke/Engine/Product/Performance
+selection, not a flag to assign to tests.
+
+The runner limits category selections to Limen names; it does not run unrelated
+engine/project tests. Existing `Limen.*` names are preserved. New local
+benchmarks use `LimenPerformance.*` and sustained workloads use `LimenStress.*`,
+so neither enters Fast through a name-prefix match. Fast explicitly selects
+Standard categories within `Limen.*`; it is not the global Standard selection.
+Runtime-dependent workloads remain under `LimenIntegration.*` and require their
+own launch path even when their category is Product or Performance.
+
+### Forgejo category selection
+
+Custom and reusable builds expose `run_smoke_tests`, `run_engine_tests`,
+`run_product_tests`, `run_performance_tests`, `run_stress_tests` and
+`run_negative_tests`. Only Smoke defaults to enabled. Disable all six to skip
+the test-editor build and automation gate. Release explicitly enables Smoke
+and disables every other category, independently of reusable-workflow defaults.
+These replace the previous `run_tests` input; update any additional callers.
+
+Product includes local regressions, record/world persistence, settings, no-audio,
+audio, rendered acceptance, Product-only travel and multiplayer correctness.
+Performance includes local, audio, rendered and multiplayer benchmarks. Stress
+includes local, audio, Stress-only travel and multiplayer workloads. The optional
+categories require the documented runtime prerequisites on the Windows runner;
+missing FMOD banks, graphics or GPU timestamps are failures, not silent skips.
+The multiplayer runs use the dedicated-server topology; optional recovery,
+listen-host and impairment variants remain manual.
+
+There are currently no Limen Negative tests. Its opt-in switch selects
+`NegativeFilter` and deliberately fails on an empty report rather than treating
+zero executed tests as coverage. Standard has no separate switch: enable its
+constituent Smoke, Engine, Product and Performance categories instead.
+For mixed integration suites, `-TestCategory Product` or `-TestCategory Stress`
+restricts category selection and gives each run a distinct report directory.
+The direct runner's existing Fast default is unchanged.
+
+Workflow dispatch/default checks (including all 64 category combinations) run
+without Unreal from the repository root:
+
+```powershell
+.\.forgejo\tests\Test-WorkflowTestSelection.ps1
+```
+
+### Manual category and workload selection
+
+From the Unreal project directory:
+
+```powershell
+.\Plugins\LimenFramework\Scripts\Run-LimenTests.ps1 -Suite Smoke
+.\Plugins\LimenFramework\Scripts\Run-LimenTests.ps1 -Suite Engine
+.\Plugins\LimenFramework\Scripts\Run-LimenTests.ps1 -Suite Product
+.\Plugins\LimenFramework\Scripts\Run-LimenTests.ps1 -Suite Performance
+.\Plugins\LimenFramework\Scripts\Run-LimenTests.ps1 -Suite Stress
+.\Plugins\LimenFramework\Scripts\Run-LimenTests.ps1 -Suite Rendered -Render
+.\Plugins\LimenFramework\Scripts\Run-LimenTests.ps1 -Suite RenderPerformance -Render
+.\Plugins\LimenFramework\Scripts\Run-LimenTests.ps1 -Suite AudioPerformance
+.\Plugins\LimenFramework\Scripts\Run-LimenTests.ps1 -Suite AudioStress
+.\Plugins\LimenFramework\Scripts\Run-LimenTests.ps1 -Suite NoAudio
+.\Plugins\LimenFramework\Scripts\Run-LimenTests.ps1 -Suite Settings
+.\Plugins\LimenFramework\Scripts\Run-LimenTests.ps1 -Suite WorldPersistence
+.\Plugins\LimenFramework\Scripts\Run-LimenTests.ps1 -Suite Travel
+```
+
+Performance workloads initially **record baselines**, as agreed, rather than
+enforce uncalibrated hardware-specific timing limits. Correctness assertions
+still fail normally. Logs and exported test entries contain workload sizes and
+measurements; compare like-for-like builds, hardware and runtime settings.
+The minimap render benchmark records GPU timestamp duration separately from
+synchronized CPU wall time and requires GPU timestamp support. Its scene actors
+and render targets are transient, with engine basic-shape geometry.
+No dedicated project test level or external-service credentials are required;
+real external-endpoint validation is explicitly excluded. Audio workloads retain
+the existing documented FMOD bank/event prerequisites.
+
+WorldPersistence uses three separate processes and a fresh GUID-named disposable
+user profile. It refuses existing profiles and reparse-point ancestry before
+launching because the game-instance facade uses a fixed slot name. Do not copy
+these test flags into a launch using your normal user profile. The tests also
+verify the resolved saved directory and save ownership before slot access.
+NoAudio separately verifies the unavailable-audio path with `-nosound`.
+
+Use `-AdditionalArguments @('-SomeTestOption=value')` to forward test-specific
+options. Editor output is retained in the suite log; add `-Verbose` to mirror it
+to the console. Runner selection/report-validation checks can run without Unreal:
+
+```powershell
+.\Plugins\LimenFramework\Scripts\Tests\Test-RunLimenTests.ps1
+```
+
+Those checks substitute only the child editor process and exercise suite
+selection plus report rejection. They do not substitute for actual plugin test
+execution.
+
+For network performance or stress, add the same `-NetworkWorkload Performance`
+or `-NetworkWorkload Stress` to **all three** Server/Client/LateClient commands
+below. These are coordinated multi-process suites, not part of local
+Performance/Stress. Disconnect/reconnect recovery uses explicit milestones and
+replacement clients; see `LimenInteraction\Tests.md` for that sequence.
+Give its deliberately departed client a separate fresh `RunId`, and give the
+replacement another fresh `RunId` (or an unused participant report path).
+`RunId` isolates reports/profiles, not network connections; all peers connect
+through the same `Port`. Use distinct ports for concurrent independent runs.
+The departed client's missing/failed report is intentional, never a pass or a
+substitute for the three required clean final reports.
+
+**Do not run the inventory network `.Server` or `.Client` tests alone in Session
+Frontend.** They are coordinated multi-process integration tests, not standalone
+editor tests. Without one server and two separate clients in a running network
+world, they will time out (`Inventory transport timed out`); selecting both test
+names in a single editor session does not create those processes.
+
+For the normal inventory network scenario, use three PowerShell terminals at the
+project root with the same fresh 32-digit GUID. Build the matching development
+editor first; the runner does not build. Allow local loopback networking and use
+an available port (default `17877`, overridden with the same `-Port` on all peers).
+The runner supplies the engine Entry map and base game mode; no dedicated test
+level, Steam accounts, FMOD banks or rendering are required.
 
 ```powershell
 # Terminal 1
@@ -70,6 +194,24 @@ client must first observe the already-transferred/re-added stage, not initial
 state. The server requires acknowledgements from two actual remote connections.
 Inventory and equipment assertions cover identity, conservation, callback counts,
 dynamic slots, removal/re-addition, occupied late-join snapshots and actor cleanup.
+
+If the normal scenario times out:
+
+- Confirm the server log contains `GameNetDriver ... listening on port 17877`
+  (or your chosen port) before launching the clients.
+- Keep all three processes running together. Launch `LateClient` immediately
+  after `Client`, not after it finishes; the runner supplies the 15-second delay
+  and required late-join flag. Do not replace it with a second ordinary `Client`.
+- Check that both clients connect to the same server port and that local
+  networking is not blocked. Increasing the timeout does not fix a missing peer.
+- Inspect `Saved\Logs\Limen-<guid>-Network-{Server,Client,LateClient}.log` and
+  `Saved\Automation\Limen-<guid>\Network-{Server,Client,LateClient}\index.json`
+  for connection errors and failed assertions. All three reports must pass;
+  choose a fresh GUID before retrying.
+
+The disconnect/reconnect scenario has different timing and participant handling;
+follow [the recovery sequence](LimenInteraction/Tests.md#network-prerequisites-and-arguments)
+rather than applying the normal three-terminal timing to it.
 
 A packaged **client** executable cannot become a dedicated server through
 `-server`. Use the default editor executable for Dedicated, with packaged clients

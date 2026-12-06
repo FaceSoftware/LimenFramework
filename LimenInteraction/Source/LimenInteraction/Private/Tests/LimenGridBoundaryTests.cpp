@@ -7,6 +7,7 @@
 #include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "HAL/PlatformTime.h"
 #include "Misc/AutomationTest.h"
 #include "UObject/StrongObjectPtr.h"
 
@@ -52,7 +53,7 @@ struct FGridBoundaryFixture
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGridBoundaryOccupancyTest,
 	"Limen.Interaction.GridInventory.Boundary.OccupancyEdgesRemovalAndFull",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenGridBoundaryOccupancyTest::RunTest(const FString& Parameters)
 {
@@ -97,7 +98,7 @@ bool FLimenGridBoundaryOccupancyTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGridBoundaryRotationTest,
 	"Limen.Interaction.GridInventory.Boundary.RotationSearch",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenGridBoundaryRotationTest::RunTest(const FString& Parameters)
 {
@@ -123,7 +124,7 @@ bool FLimenGridBoundaryRotationTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGridBoundaryStackOriginTest,
 	"Limen.Interaction.GridInventory.Boundary.StackRequiresRoot",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenGridBoundaryStackOriginTest::RunTest(const FString& Parameters)
 {
@@ -142,7 +143,7 @@ bool FLimenGridBoundaryStackOriginTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGridBoundaryChildRemovalTest,
 	"Limen.Interaction.GridInventory.Boundary.ChildCoordinateRemoval",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenGridBoundaryChildRemovalTest::RunTest(const FString& Parameters)
 {
@@ -169,7 +170,7 @@ bool FLimenGridBoundaryChildRemovalTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGridBoundaryMissingDatabaseTest,
 	"Limen.Interaction.GridInventory.Boundary.MissingDatabase",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenGridBoundaryMissingDatabaseTest::RunTest(const FString& Parameters)
 {
@@ -183,6 +184,46 @@ bool FLimenGridBoundaryMissingDatabaseTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("No database rejects placement search"), Inventory->CanAddItem(Item, Coordinates, bRotate));
 	TestTrue(TEXT("Rejected operations preserve empty state"), Inventory->IsEmpty());
 	TestEqual(TEXT("Rejected operations create no membership"), Inventory->PeekItems().Num(), 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGridScalingTest, "LimenPerformance.Interaction.Grid.OperationsByItemCount",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
+
+bool FLimenGridScalingTest::RunTest(const FString& Parameters)
+{
+	for (const int32 Side : {4, 8, 16})
+	{
+		FGridBoundaryFixture Fixture(FIntVector2(Side, Side), FIntVector2(1, 1));
+		auto* Inventory = Fixture.Inventory.Get();
+		TArray<ALimenNetworkTestItem*> Items;
+		for (int32 Index = 0; Index < Side * Side; ++Index) { Items.Add(Fixture.SpawnItem()); }
+		const double Start = FPlatformTime::Seconds();
+		bool bAdded = true;
+		for (auto* Item : Items)
+		{
+			FIntVector2 Coordinates(-1, -1);
+			bool bRotate = false;
+			bAdded &= Inventory->CanAddItem(Item, Coordinates, bRotate) && Inventory->AddItem(Item, Coordinates, bRotate);
+		}
+		const double Filled = FPlatformTime::Seconds();
+		TestTrue(TEXT("Placement search fills grid"), bAdded && Inventory->IsFull());
+		TestEqual(TEXT("Grid conserves item count"), Inventory->PeekItems().Num(), Items.Num());
+		const double RemoveStart = FPlatformTime::Seconds();
+		bool bIdentity = true;
+		TSet<UObject*> Removed;
+		for (int32 X = 0; X < Side; ++X)
+			for (int32 Y = 0; Y < Side; ++Y)
+			{
+				const auto Item = Inventory->GetItem(FIntVector2(X, Y));
+				bIdentity &= Item && Items.Contains(Cast<ALimenNetworkTestItem>(Item.GetObject())) && !Removed.Contains(Item.GetObject());
+				Removed.Add(Item.GetObject());
+			}
+		const double End = FPlatformTime::Seconds();
+		TestTrue(TEXT("Every grid identity removed once"), bIdentity && Inventory->IsEmpty());
+		AddInfo(FString::Printf(TEXT("Grid items=%d search_add_ms=%.3f remove_ms=%.3f"), Items.Num(),
+			(Filled - Start) * 1000, (End - RemoveStart) * 1000));
+	}
 	return true;
 }
 

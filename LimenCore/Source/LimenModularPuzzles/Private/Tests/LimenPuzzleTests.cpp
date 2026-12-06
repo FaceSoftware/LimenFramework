@@ -67,7 +67,7 @@ namespace
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenPuzzleGraphProgressTest, "Limen.Puzzles.GraphProgress",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenPuzzleGraphProgressTest::RunTest(const FString& Parameters)
 {
@@ -88,7 +88,7 @@ bool FLimenPuzzleGraphProgressTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenPuzzleBindingTest, "Limen.Puzzles.MultipleElementsAndUnusedInputs",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenPuzzleBindingTest::RunTest(const FString& Parameters)
 {
@@ -104,6 +104,80 @@ bool FLimenPuzzleBindingTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Destroyed elements do not dilute completion"), Context.Controller->GetCompletionNormalized(), 1.f);
 	Context.Controller->EndPlay(EEndPlayReason::Destroyed);
 	TestEqual(TEXT("Teardown clears completion"), Context.Controller->GetCompletionNormalized(), 0.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenPuzzleScalingTest, "LimenPerformance.Core.Puzzles.RecomputationScaling",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
+
+bool FLimenPuzzleScalingTest::RunTest(const FString& Parameters)
+{
+	constexpr int32 RecomputationCount = 200;
+	constexpr int32 TogglePairs = 50;
+	for (int32 ElementCount : {16, 128, 512})
+	{
+		for (bool bBalanced : {false, true})
+		{
+			FPuzzleTestWorld Context(false, false);
+			Context.Controller->EndPlay(EEndPlayReason::Destroyed);
+			Context.Definition->PuzzleElementIds.Reset();
+			Context.Definition->Graph.Reset();
+			TArray<ULimenPuzzleElementComponent*> Elements;
+			TArray<FName> Inputs;
+			for (int32 Index = 0; Index < ElementCount; ++Index)
+			{
+				AActor* Owner = Context.World->SpawnActor<AActor>();
+				auto* Element = NewObject<ULimenPuzzleElementComponent>(Owner);
+				Owner->AddInstanceComponent(Element);
+				const FName Id(*FString::Printf(TEXT("Element%d"), Index));
+				Element->SetElementId(Id);
+				Element->RegisterComponent();
+				Element->Activate();
+				Elements.Add(Element);
+				Inputs.Add(Id);
+				Context.Definition->PuzzleElementIds.Add(Id);
+			}
+			int32 NodeCount = 0;
+			do
+			{
+				TArray<FName> NextInputs;
+				const int32 FanIn = bBalanced ? 4 : ElementCount;
+				for (int32 First = 0; First < Inputs.Num(); First += FanIn)
+				{
+					FPuzzleConditionNode Node;
+					Node.NodeId = FName(*FString::Printf(TEXT("Node%d"), NodeCount++));
+					Node.Operator = EPuzzleOp::And;
+					for (int32 Index = First; Index < FMath::Min(First + FanIn, Inputs.Num()); ++Index) Node.InputIDs.Add(Inputs[Index]);
+					NextInputs.Add(Node.NodeId);
+					Context.Definition->Graph.Add(MoveTemp(Node));
+				}
+				Inputs = MoveTemp(NextInputs);
+			} while (Inputs.Num() > 1);
+			Context.Definition->OutputId = Inputs[0];
+			Context.Controller->StateChangeCount = 0;
+			Context.Controller->BeginPlay();
+			TestTrue(TEXT("All-active authored graph solves"), Context.Controller->bLastSolved);
+			TestEqual(TEXT("All elements contribute to completion"), Context.Controller->GetCompletionNormalized(), 1.f);
+			const int32 InitialEvents = Context.Controller->StateChangeCount;
+			const double Start = FPlatformTime::Seconds();
+			for (int32 Index = 0; Index < RecomputationCount; ++Index) Context.Controller->RecomputeForTest();
+			const double RecomputeSeconds = FPlatformTime::Seconds() - Start;
+			TestEqual(TEXT("Unchanged recomputations do not rebroadcast"), Context.Controller->StateChangeCount, InitialEvents);
+			const double ToggleStart = FPlatformTime::Seconds();
+			for (int32 Index = 0; Index < TogglePairs; ++Index)
+			{
+				Elements.Last()->Deactivate();
+				TestFalse(TEXT("Last input invalidates cached solution"), Context.Controller->bLastSolved);
+				Elements.Last()->Activate();
+				TestTrue(TEXT("Restored input solves again"), Context.Controller->bLastSolved);
+			}
+			const double ToggleSeconds = FPlatformTime::Seconds() - ToggleStart;
+			TestEqual(TEXT("Each real state change broadcasts once"), Context.Controller->StateChangeCount - InitialEvents, TogglePairs * 2);
+			AddInfo(FString::Printf(TEXT("topology=%s elements=%d nodes=%d recomputations=%d recompute_ms=%.3f us/recompute=%.3f toggle_pairs=%d toggle_and_assert_ms=%.3f; setup/teardown excluded"),
+				bBalanced ? TEXT("balanced_fanin4") : TEXT("wide"), ElementCount, NodeCount, RecomputationCount,
+				RecomputeSeconds * 1000.0, RecomputeSeconds * 1000000.0 / RecomputationCount, TogglePairs, ToggleSeconds * 1000.0));
+		}
+	}
 	return true;
 }
 

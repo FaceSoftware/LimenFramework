@@ -11,7 +11,7 @@
 #include "UObject/StrongObjectPtr.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenArchiveRegistrationTest, "Limen.Interaction.Archives.RegistrationAndReadSave",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenArchiveRegistrationTest::RunTest(const FString& Parameters)
 {
@@ -47,7 +47,7 @@ bool FLimenArchiveRegistrationTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenArchivePersistenceTest, "Limen.Interaction.Archives.DynamicPersistenceAndText",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenArchivePersistenceTest::RunTest(const FString& Parameters)
 {
@@ -79,7 +79,7 @@ bool FLimenArchivePersistenceTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenArchiveMissingContextTest, "Limen.Interaction.Archives.WorldMissingValues",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenArchiveMissingContextTest::RunTest(const FString& Parameters)
 {

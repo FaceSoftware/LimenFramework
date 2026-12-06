@@ -22,14 +22,14 @@ bool HasLimenAudioTestRuntime()
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAudioVolumeNoRuntimeTest, "Limen.Settings.Audio.NoRuntime.Volume",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenAudioVolumeNoRuntimeTest::RunTest(const FString& Parameters)
 {
 	if (HasLimenAudioTestRuntime())
 	{
-		AddInfo(TEXT("No-runtime regression requires a process without FMOD Runtime (for example -game -nosound); not exercised here."));
-		return true;
+		AddError(TEXT("No-runtime regression requires a separate process without FMOD Runtime (for example -game -nosound)."));
+		return false;
 	}
 
 	ULimenVolumeLevelSetting* Setting = NewObject<ULimenVolumeLevelSetting>();
@@ -57,14 +57,14 @@ bool FLimenAudioVolumeNoRuntimeTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAudioDynamicRangeNoRuntimeTest, "Limen.Settings.Audio.NoRuntime.DynamicRange",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenAudioDynamicRangeNoRuntimeTest::RunTest(const FString& Parameters)
 {
 	if (HasLimenAudioTestRuntime())
 	{
-		AddInfo(TEXT("No-runtime regression requires a process without FMOD Runtime (for example -game -nosound); not exercised here."));
-		return true;
+		AddError(TEXT("No-runtime regression requires a separate process without FMOD Runtime (for example -game -nosound)."));
+		return false;
 	}
 
 	ULimenDynamicAudioRangeCompressionSetting* Setting = NewObject<ULimenDynamicAudioRangeCompressionSetting>();

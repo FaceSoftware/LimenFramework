@@ -39,7 +39,7 @@ struct FInventoryTestContext
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventorySpecificItemTest,
 	"Limen.Interaction.Inventory.SpecificItemRemoval",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenInventorySpecificItemTest::RunTest(const FString& Parameters)
 {
@@ -90,7 +90,7 @@ bool FLimenInventorySpecificItemTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryMembershipTest,
 	"Limen.Interaction.Inventory.MembershipWithoutRegistry",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenInventoryMembershipTest::RunTest(const FString& Parameters)
 {
@@ -109,7 +109,7 @@ bool FLimenInventoryMembershipTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryCountedRemovalTest,
 	"Limen.Interaction.Inventory.CountedRemovalBookkeeping",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenInventoryCountedRemovalTest::RunTest(const FString& Parameters)
 {
@@ -170,7 +170,7 @@ bool FLimenInventoryCountedRemovalTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryCountBoundariesTest,
 	"Limen.Interaction.Inventory.CountedRemovalBoundaries",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenInventoryCountBoundariesTest::RunTest(const FString& Parameters)
 {
@@ -227,7 +227,7 @@ bool FLimenInventoryCountBoundariesTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryAuthorityReplicationTest,
 	"Limen.Interaction.Inventory.AuthorityReplicationLifecycle",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenInventoryAuthorityReplicationTest::RunTest(const FString& Parameters)
 {

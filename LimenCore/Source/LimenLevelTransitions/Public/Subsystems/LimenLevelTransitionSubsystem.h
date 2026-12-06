@@ -42,6 +42,8 @@ protected:
 	virtual void BackendLoadingCompletedNotify();
 
 private:
+	friend struct FLimenTravelTestAccess;
+
 	TStrongObjectPtr<ULimenLoadingScreenLiaison> Backend;
 	
 	TMap<TSoftObjectPtr<UWorld>, TSoftObjectPtr<ULimenLoadingScreenParameters>> LoadingScreens;

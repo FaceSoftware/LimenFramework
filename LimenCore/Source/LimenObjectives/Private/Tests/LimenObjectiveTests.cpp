@@ -34,7 +34,7 @@ namespace
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenObjectiveLifecycleTest, "Limen.Objectives.Lifecycle",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenObjectiveLifecycleTest::RunTest(const FString& Parameters)
 {
@@ -57,7 +57,7 @@ bool FLimenObjectiveLifecycleTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenObjectiveResetTest, "Limen.Objectives.ResetAndReload",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenObjectiveResetTest::RunTest(const FString& Parameters)
 {

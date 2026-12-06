@@ -27,7 +27,7 @@ namespace
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenDoorTransitionsTest, "Limen.Interaction.Doors.WorldTransitions",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenDoorTransitionsTest::RunTest(const FString& Parameters)
 {
@@ -67,7 +67,7 @@ bool FLimenDoorTransitionsTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenLockWorldTest, "Limen.Interaction.Doors.LockKeywordsAndEvents",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenLockWorldTest::RunTest(const FString& Parameters)
 {
@@ -101,7 +101,7 @@ bool FLimenLockWorldTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenDoorKeySafetyTest, "Limen.Interaction.Doors.MissingWrongAndMatchingKeys",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenDoorKeySafetyTest::RunTest(const FString& Parameters)
 {

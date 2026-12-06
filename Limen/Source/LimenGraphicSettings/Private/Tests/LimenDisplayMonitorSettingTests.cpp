@@ -59,7 +59,7 @@ bool FLimenDisplayMonitorFallbackTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenDisplayMonitorDefaultsTest, "Limen.Settings.DisplayMonitor.DefaultsLifecycle",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenDisplayMonitorDefaultsTest::RunTest(const FString& Parameters)
 {

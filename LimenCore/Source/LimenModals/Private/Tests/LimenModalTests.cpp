@@ -8,7 +8,7 @@
 #include "Misc/AutomationTest.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenModalResponseTest, "Limen.Modals.NativeParamsAndResults",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenModalResponseTest::RunTest(const FString& Parameters)
 {
@@ -39,7 +39,7 @@ bool FLimenModalResponseTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenModalInvalidContextTest, "Limen.Modals.AsyncInvalidContext",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenModalInvalidContextTest::RunTest(const FString& Parameters)
 {

@@ -54,7 +54,7 @@ bool FLimenInputMappingLookupTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInputMappingReplacementTest, "Limen.Input.Mappings.Replacement",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenInputMappingReplacementTest::RunTest(const FString& Parameters)
 {
@@ -80,7 +80,7 @@ bool FLimenInputMappingReplacementTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInputMappingClassTest, "Limen.Input.Mappings.ClassSpecificity",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenInputMappingClassTest::RunTest(const FString& Parameters)
 {

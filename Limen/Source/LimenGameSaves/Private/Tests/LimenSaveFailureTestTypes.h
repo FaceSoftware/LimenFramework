@@ -31,3 +31,15 @@ class ULimenUnrelatedSaveTestData : public USaveGame
 {
 	GENERATED_BODY()
 };
+
+UCLASS(Transient)
+class ULimenSaveWorkloadTestHandler : public ULimenSavesHandler
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(SaveGame)
+	TArray<uint8> Payload;
+	UPROPERTY(SaveGame)
+	int32 HandlerIndex = 0;
+};

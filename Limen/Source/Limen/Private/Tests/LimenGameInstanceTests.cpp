@@ -8,7 +8,7 @@
 #include "UObject/StrongObjectPtr.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGameInstanceLookupTest, "Limen.GameInstance.ContextAndTypeIsolation",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenGameInstanceLookupTest::RunTest(const FString& Parameters)
 {

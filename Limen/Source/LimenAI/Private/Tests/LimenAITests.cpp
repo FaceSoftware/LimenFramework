@@ -115,7 +115,7 @@ bool FLimenExposureValidityTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenExposureLifecycleTest, "Limen.AI.Exposure.EventLifecycle",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenExposureLifecycleTest::RunTest(const FString& Parameters)
 {
@@ -152,7 +152,7 @@ bool FLimenExposureLifecycleTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAINodeMissingContextTest, "Limen.AI.BehaviorTree.MissingContext",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenAINodeMissingContextTest::RunTest(const FString& Parameters)
 {
@@ -173,7 +173,7 @@ bool FLimenAINodeMissingContextTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAILocationLifecycleTest, "Limen.AI.BehaviorTree.LocationLifecycle",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenAILocationLifecycleTest::RunTest(const FString& Parameters)
 {
@@ -221,7 +221,7 @@ bool FLimenAILocationLifecycleTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAITaskFailureTest, "Limen.AI.BehaviorTree.TaskFailures",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenAITaskFailureTest::RunTest(const FString& Parameters)
 {

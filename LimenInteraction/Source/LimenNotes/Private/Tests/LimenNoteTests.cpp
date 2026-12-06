@@ -8,7 +8,7 @@
 #include "Misc/AutomationTest.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenNoteWorldTest, "Limen.Interaction.Notes.WorldTextAndMissingClass",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenNoteWorldTest::RunTest(const FString& Parameters)
 {

@@ -10,7 +10,7 @@
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStepAudioInterpolationTest,
 	"Limen.Locomotion.StepAudio.UnorderedSpeedInterpolation",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenStepAudioInterpolationTest::RunTest(const FString& Parameters)
 {
@@ -39,7 +39,7 @@ bool FLimenStepAudioInterpolationTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStepAudioTickIntervalTest,
 	"Limen.Locomotion.StepAudio.TickInterval",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenStepAudioTickIntervalTest::RunTest(const FString& Parameters)
 {
@@ -50,7 +50,7 @@ bool FLimenStepAudioTickIntervalTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStepAudioMissingPerceptionTest,
 	"Limen.Locomotion.StepAudio.MissingPerceptionAndMovement",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenStepAudioMissingPerceptionTest::RunTest(const FString& Parameters)
 {

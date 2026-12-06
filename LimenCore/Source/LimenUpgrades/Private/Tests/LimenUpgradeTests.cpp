@@ -41,7 +41,7 @@ namespace
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenCreditsTransactionsTest, "Limen.Upgrades.Credits.Transactions",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenCreditsTransactionsTest::RunTest(const FString& Parameters)
 {
@@ -63,7 +63,7 @@ bool FLimenCreditsTransactionsTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenUpgradeMultiplierHistoryTest, "Limen.Upgrades.MultiplierHistory",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenUpgradeMultiplierHistoryTest::RunTest(const FString& Parameters)
 {
@@ -84,7 +84,7 @@ bool FLimenUpgradeMultiplierHistoryTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenUpgradePurchaseTest, "Limen.Upgrades.PurchaseAndLimits",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenUpgradePurchaseTest::RunTest(const FString& Parameters)
 {
@@ -115,7 +115,7 @@ bool FLimenUpgradePurchaseTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenUpgradeShopGenerationTest, "Limen.Upgrades.Shop.Generation",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenUpgradeShopGenerationTest::RunTest(const FString& Parameters)
 {
@@ -146,7 +146,7 @@ bool FLimenUpgradeShopGenerationTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenUpgradeShopRerollTest, "Limen.Upgrades.Shop.RerollAffordability",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenUpgradeShopRerollTest::RunTest(const FString& Parameters)
 {

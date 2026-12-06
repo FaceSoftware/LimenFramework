@@ -2,6 +2,8 @@
 
 #include "Utils/LimenOnlineUtils.h"
 
+#include "HAL/PlatformTime.h"
+#include "Math/RandomStream.h"
 #include "Misc/AES.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/Base64.h"
@@ -194,6 +196,44 @@ bool FLimenOnlineEncryptionPaddingTest::RunTest(const FString& Parameters)
 		FAES::EncryptData(Block.GetData(), Block.Num(), KeyBytes.GetData(), KeyBytes.Num());
 		TestTrue(FString::Printf(TEXT("Accepts independently constructed padding length %d"), Padding),
 			FLimenOnlineUtils::Decrypt(TEXT("LimenAES1:") + FBase64::Encode(Block), Key) == Payload);
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenEncryptionScalingTest, "LimenPerformance.Online.Encryption.PayloadScaling",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
+
+bool FLimenEncryptionScalingTest::RunTest(const FString& Parameters)
+{
+	for (const int32 Size : {16, 1024, 65536, 1048576})
+	{
+		TArray<uint8> Data;
+		Data.SetNumUninitialized(Size);
+		FRandomStream Random(20261205);
+		for (auto& Byte : Data) { Byte = static_cast<uint8>(Random.RandRange(0, 255)); }
+		Data.Last() = 0;
+		const FString Key = TEXT("assessment-key-not-a-service-credential");
+		const int32 Iterations = FMath::Max(4, 1048576 / Size);
+		FString Cipher;
+		double EncryptSeconds = 0;
+		double DecryptSeconds = 0;
+		bool bExact = true;
+		for (int32 Index = 0; Index < Iterations; ++Index)
+		{
+			const double Start = FPlatformTime::Seconds();
+			Cipher = FLimenOnlineUtils::Encrypt(Data, Key);
+			const double Encrypted = FPlatformTime::Seconds();
+			const auto Decoded = FLimenOnlineUtils::Decrypt(Cipher, Key);
+			const double End = FPlatformTime::Seconds();
+			EncryptSeconds += Encrypted - Start;
+			DecryptSeconds += End - Encrypted;
+			bExact &= Decoded == Data;
+		}
+		TestTrue(TEXT("Every binary payload round trip is exact"), bExact);
+		AddInfo(FString::Printf(TEXT("Encryption bytes=%d ciphertext_chars=%d iterations=%d encrypt_ms=%.3f decrypt_ms=%.3f encrypt_MiB_s=%.3f decrypt_MiB_s=%.3f"),
+			Size, Cipher.Len(), Iterations, EncryptSeconds * 1000, DecryptSeconds * 1000,
+			Size * static_cast<double>(Iterations) / FMath::Max(EncryptSeconds, 1.e-9) / 1048576,
+			Size * static_cast<double>(Iterations) / FMath::Max(DecryptSeconds, 1.e-9) / 1048576));
 	}
 	return true;
 }

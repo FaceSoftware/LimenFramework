@@ -47,7 +47,7 @@ namespace
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenCinematicInputTest, "Limen.Core.Cinematics.InputRestorationAndCancellation",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 bool FLimenCinematicInputTest::RunTest(const FString& Parameters)
 {
 	FCinematicRuntimeWorld Fixture;
@@ -107,7 +107,7 @@ bool FLimenCinematicInputTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSequenceTriggerTest, "Limen.Core.Cinematics.TriggerMissingAssetAndLifecycle",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 bool FLimenSequenceTriggerTest::RunTest(const FString& Parameters)
 {
 	FCinematicRuntimeWorld Fixture;
@@ -154,7 +154,7 @@ bool FLimenSequenceTriggerTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenDynamicSequenceTest, "Limen.Core.Cinematics.DynamicMissingAssetPendingStopAndTeardown",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 bool FLimenDynamicSequenceTest::RunTest(const FString& Parameters)
 {
 	auto* Detached = NewObject<ULimenSequenceRuntimeComponent>();

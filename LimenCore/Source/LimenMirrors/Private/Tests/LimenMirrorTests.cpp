@@ -19,7 +19,7 @@ struct FLimenMirrorTestAccess
 };
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenMirrorLifecycleTest, "Limen.Mirrors.Capture.HeadlessAndCameraLifecycle",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenMirrorLifecycleTest::RunTest(const FString& Parameters)
 {

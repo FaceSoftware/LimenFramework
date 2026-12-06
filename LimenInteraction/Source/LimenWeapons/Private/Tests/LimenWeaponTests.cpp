@@ -60,7 +60,7 @@ struct FWeaponWorld
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWeaponProcessedDamageTest, "Limen.Weapons.Damage.ProcessedPayload",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenWeaponProcessedDamageTest::RunTest(const FString& Parameters)
 {
@@ -92,7 +92,7 @@ bool FLimenWeaponProcessedDamageTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWeaponPersistentDamageTest, "Limen.Weapons.Damage.PersistentAndTeardown",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenWeaponPersistentDamageTest::RunTest(const FString& Parameters)
 {
@@ -121,7 +121,7 @@ bool FLimenWeaponPersistentDamageTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWeaponAmmoBoundsTest, "Limen.Weapons.Ammo.Bounds",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenWeaponAmmoBoundsTest::RunTest(const FString& Parameters)
 {
@@ -142,7 +142,7 @@ bool FLimenWeaponAmmoBoundsTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWeaponTriggerTest, "Limen.Weapons.Trigger.SemiAutomatic",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenWeaponTriggerTest::RunTest(const FString& Parameters)
 {
@@ -166,7 +166,7 @@ bool FLimenWeaponTriggerTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWeaponProjectileLifetimeTest, "Limen.Weapons.Projectile.IndependentLifetimes",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenWeaponProjectileLifetimeTest::RunTest(const FString& Parameters)
 {
@@ -196,7 +196,7 @@ bool FLimenWeaponProjectileLifetimeTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWeaponDamageReentrancyTest, "Limen.Weapons.Damage.ReentrantCallbacks",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenWeaponDamageReentrancyTest::RunTest(const FString& Parameters)
 {
@@ -238,7 +238,7 @@ bool FLimenWeaponDamageReentrancyTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWeaponWeakCalculationTest, "Limen.Weapons.Damage.WeakCalculationLifetime",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenWeaponWeakCalculationTest::RunTest(const FString& Parameters)
 {
@@ -276,7 +276,7 @@ bool FLimenWeaponWeakCalculationTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWeaponFiniteReloadTest, "Limen.Weapons.Ammo.FiniteReload",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenWeaponFiniteReloadTest::RunTest(const FString& Parameters)
 {
@@ -340,7 +340,7 @@ bool FLimenWeaponFiniteReloadTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWeaponLineTraceContextTest, "Limen.Weapons.LineTrace.NoAIAndInvalidContext",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenWeaponLineTraceContextTest::RunTest(const FString& Parameters)
 {

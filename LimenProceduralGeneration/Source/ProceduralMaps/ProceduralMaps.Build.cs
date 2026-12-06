@@ -29,6 +29,7 @@ public class ProceduralMaps : ModuleRules
                 "LimenCore",
                 "LimenGlobalRandomStream",
                 "LimenProceduralGeneration",
+                "ProceduralMesh",
             }
         );
     }

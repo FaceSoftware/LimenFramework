@@ -28,7 +28,7 @@ namespace
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenPlayerRegistryTest, "Limen.GameFramework.PlayerRegistry.BasicMembership",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenPlayerRegistryTest::RunTest(const FString& Parameters)
 {
@@ -58,7 +58,7 @@ bool FLimenPlayerRegistryTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenPawnBindingLifecycleTest, "Limen.GameFramework.PawnBindingLifecycle",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenPawnBindingLifecycleTest::RunTest(const FString& Parameters)
 {

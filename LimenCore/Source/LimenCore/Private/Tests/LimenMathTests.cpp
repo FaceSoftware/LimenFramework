@@ -9,7 +9,7 @@
 #include "Namespaces/LimenCoreMath.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenRoundingTest, "Limen.Core.Math.Rounding",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::SmokeFilter)
 
 bool FLimenRoundingTest::RunTest(const FString& Parameters)
 {
@@ -66,7 +66,7 @@ bool FLimenTransformTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAngleTest, "Limen.Core.Math.Angles",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::SmokeFilter)
 
 bool FLimenAngleTest::RunTest(const FString& Parameters)
 {
@@ -100,7 +100,7 @@ bool FLimenDirectionTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStringTest, "Limen.Core.String.Split",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::SmokeFilter)
 
 bool FLimenStringTest::RunTest(const FString& Parameters)
 {
@@ -123,7 +123,7 @@ bool FLimenStringTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGridTest, "Limen.Core.Grid.Coordinates",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::SmokeFilter)
 
 bool FLimenGridTest::RunTest(const FString& Parameters)
 {

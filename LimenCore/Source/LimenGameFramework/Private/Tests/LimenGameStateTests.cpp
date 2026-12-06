@@ -8,7 +8,7 @@
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGameStateRegistryTest,
 	"Limen.GameFramework.PlayerRegistry.Lifecycle",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenGameStateRegistryTest::RunTest(const FString& Parameters)
 {

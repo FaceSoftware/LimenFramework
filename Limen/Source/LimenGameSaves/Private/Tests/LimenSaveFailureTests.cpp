@@ -59,7 +59,7 @@ bool FLimenSaveRecordFailureTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGameSaveFailureStateTest, "Limen.GameSaves.Failures.SaveResult",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenGameSaveFailureStateTest::RunTest(const FString& Parameters)
 {
@@ -71,7 +71,7 @@ bool FLimenGameSaveFailureStateTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGameSaveHandlerFailureTest, "Limen.GameSaves.Failures.TruncatedHandler",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenGameSaveHandlerFailureTest::RunTest(const FString& Parameters)
 {
@@ -92,7 +92,7 @@ bool FLimenGameSaveHandlerFailureTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGameSaveRollbackTest, "Limen.GameSaves.Failures.PreservesPreviousData",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenGameSaveRollbackTest::RunTest(const FString& Parameters)
 {

@@ -10,7 +10,7 @@
 #include "Misc/AutomationTest.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWidgetVisibilityTest, "Limen.Widgets.ChildVisibilityCallbacks",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenWidgetVisibilityTest::RunTest(const FString& Parameters)
 {
@@ -59,7 +59,7 @@ bool FLimenWidgetVisibilityTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWidgetUnconstructedRemovalTest, "Limen.Widgets.UnconstructedRemoval",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenWidgetUnconstructedRemovalTest::RunTest(const FString& Parameters)
 {
@@ -80,7 +80,7 @@ bool FLimenWidgetUnconstructedRemovalTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWidgetPossessionTest, "Limen.Widgets.HudPossessionCleanup",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenWidgetPossessionTest::RunTest(const FString& Parameters)
 {
@@ -112,7 +112,7 @@ bool FLimenWidgetPossessionTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenNumberPadUnbuiltTest, "Limen.Widgets.NumberPad.UnbuiltInput",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenNumberPadUnbuiltTest::RunTest(const FString& Parameters)
 {

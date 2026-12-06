@@ -7,7 +7,7 @@
 #include "Misc/AutomationTest.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSocialLinkLookupTest, "Limen.Core.SocialLinks.LookupMissingAndEnumeration",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 bool FLimenSocialLinkLookupTest::RunTest(const FString& Parameters)
 {
 	auto* Settings = GetMutableDefault<ULimenSocialLinkSettings>();

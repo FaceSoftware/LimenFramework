@@ -22,6 +22,8 @@ class LIMENTHREADPOOL_API ULimenThreadPoolSubsystem : public UGameInstanceSubsys
 
 	friend class FThreadPoolSpec;
 	friend class FThreadPoolBoundarySpec;
+	friend class FLimenThreadPoolThroughputTest;
+	friend class FLimenThreadPoolChurnTest;
 
 public:
 	struct ISliceJob

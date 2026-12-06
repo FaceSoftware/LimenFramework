@@ -97,6 +97,8 @@ private:
 	friend class FLimenMeshGridTest;
 	friend class FLimenMeshRegenerationTest;
 	friend class FLimenMeshInvalidGeometryTest;
+	friend class FLimenMeshScalingPerformanceTest;
+	friend class FLimenMeshRepeatedLifecycleStressTest;
 #endif
 
 	TArray<int32> InstanceIndices;

@@ -33,7 +33,7 @@ public:
 		bool bValid = false;
 		Address->SetIp(TEXT("127.0.0.1"), bValid);
 		Address->SetPort(0);
-		if (!bValid || !Listener->SetNonBlocking(true) || !Listener->Bind(*Address) || !Listener->Listen(1)) return false;
+		if (!bValid || !Listener->SetNonBlocking(true) || !Listener->Bind(*Address) || !Listener->Listen(64)) return false;
 		Listener->GetAddress(*Address);
 		Port = Address->GetPort();
 		return Port > 0;
@@ -52,6 +52,7 @@ public:
 
 	bool Tick()
 	{
+		if (!Client && bComplete) { return true; }
 		if (!Client)
 		{
 			bool bPending = false;
@@ -338,6 +339,250 @@ bool FLimenBackendRealHttpTest::RunTest(const FString& Parameters)
 {
 	AddExpectedError(TEXT("Network connection failed or timed out."), EAutomationExpectedErrorFlags::Contains, 3);
 	ADD_LATENT_AUTOMATION_COMMAND(LimenBackendHttpTests::FExerciseHttp(this));
+	return true;
+}
+
+namespace LimenBackendHttpTests
+{
+class FHttpPerformanceCommand : public IAutomationLatentCommand
+{
+public:
+	explicit FHttpPerformanceCommand(FAutomationTestBase* InTest) : Test(InTest) {}
+	virtual ~FHttpPerformanceCommand() override { if (Bridge.IsValid()) { Bridge->ConditionalBeginDestroy(); } }
+	virtual bool Update() override
+	{
+		const double Now = FPlatformTime::Seconds();
+		if (!bStarted)
+		{
+			if (!Test->TestTrue(TEXT("Performance fixture binds only ephemeral loopback"), Server.Start())) { return true; }
+			bStarted = true;
+			StartRound(Now);
+		}
+		if (Now - RoundStart > 30) { Test->AddError(TEXT("HTTP performance fixture watchdog expired")); return true; }
+		if (!Server.Tick()) { Test->AddError(TEXT("HTTP performance loopback socket failed")); return true; }
+		if (Server.bComplete && Serving == INDEX_NONE)
+		{
+			const int32 Position = Server.Headers.Find(TEXT("id="));
+			Serving = Position == INDEX_NONE ? INDEX_NONE : FCString::Atoi(*Server.Headers.Mid(Position + 3));
+			if (Serving < 0 || Serving >= Submitted)
+			{
+				Test->AddError(TEXT("Unexpected assessment request identity")); return true;
+			}
+			SubmitToWire.Add((Now - SubmitTimes[Serving]) * 1000);
+			TSharedPtr<FJsonObject> Json;
+			FString Text;
+			Test->TestTrue(TEXT("Growing payload survives real HTTP transport"),
+				FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Server.Body), Json) && Json.IsValid() &&
+				Json->TryGetStringField(TEXT("message"), Text) && Text == PayloadText);
+			Server.Reply(200, TEXT("{\"ok\":true}"));
+		}
+		if (Serving != INDEX_NONE && States[Serving]->Calls > 0)
+		{
+			Test->TestEqual(TEXT("Completed response code"), States[Serving]->Code, 200);
+			Test->TestEqual(TEXT("Completed response body"), States[Serving]->Body, FString(TEXT("{\"ok\":true}")));
+			Test->TestFalse(TEXT("HTTP completion releases callback captures"), Lifetimes[Serving].IsValid());
+			Server.ResetConnection();
+			Serving = INDEX_NONE;
+		}
+		while (Submitted < 12 && Submitted - Completed < Window())
+		{
+			const int32 Index = Submitted++;
+			States.Add(MakeShared<FCallbackState>());
+			SubmitTimes.Add(FPlatformTime::Seconds());
+			TSharedPtr<int32> Lifetime = MakeShared<int32>(Index);
+			Lifetimes.Add(Lifetime);
+			ILimenBackendInterface::FOnBackendResponse Callback;
+			Callback.BindLambda([this, Index, State = States[Index], Lifetime](int32 Code, const FString& Body)
+			{
+				++State->Calls;
+				State->Code = Code;
+				State->Body = Body;
+				++Completed;
+				EndToEnd.Add((FPlatformTime::Seconds() - SubmitTimes[Index]) * 1000);
+			});
+			if (!Test->TestTrue(TEXT("HTTP request starts within configured capacity"), Bridge->SendRequest(
+				ILimenBackendInterface::EHttpVerb::POST, FString::Printf(TEXT("/assessment?id=%d"), Index), Payload, Callback))) { return true; }
+		}
+		if (Submitted - Completed == Window())
+		{
+			Test->TestFalse(TEXT("Saturated bridge rejects overflow without queue growth"), Bridge->SendRequest(
+				ILimenBackendInterface::EHttpVerb::GET, TEXT("/overflow-must-not-start"), nullptr, {}));
+		}
+		if (Completed < 12 || Serving != INDEX_NONE) { return false; }
+		for (const auto& State : States) { Test->TestEqual(TEXT("Exactly one completion per request"), State->Calls, 1); }
+		for (const auto& Weak : Lifetimes) { Test->TestFalse(TEXT("No callback capture retained after batch"), Weak.IsValid()); }
+		SubmitToWire.Sort();
+		EndToEnd.Sort();
+		double Sum = 0;
+		for (double Value : SubmitToWire) { Sum += Value; }
+		Test->AddInfo(FString::Printf(TEXT("HTTP payload_chars=%d concurrency=%d requests=12 requests_s=%.3f submit_to_complete_wire_mean_ms=%.3f submit_to_complete_wire_p95_ms=%.3f end_to_end_p95_ms=%.3f"),
+			PayloadText.Len(), Window(), 12 / FMath::Max(Now - RoundStart, 1.e-9), Sum / 12,
+			SubmitToWire[FMath::CeilToInt(0.95 * SubmitToWire.Num()) - 1], EndToEnd[FMath::CeilToInt(0.95 * EndToEnd.Num()) - 1]));
+		Bridge->ConditionalBeginDestroy();
+		Bridge.Reset();
+		if (++Round == 9) { return true; }
+		StartRound(Now);
+		return false;
+	}
+private:
+	int32 Window() const { return 1 << (Round % 3); }
+	void StartRound(double Now)
+	{
+		const int32 Sizes[] = {64, 1024, 16384};
+		PayloadText = FString::ChrN(Sizes[Round / 3], TCHAR('x'));
+		Payload = MakeShared<FJsonObject>();
+		Payload->SetStringField(TEXT("message"), PayloadText);
+		Bridge.Reset(NewObject<ULimenJsonBackendBridge>());
+		FBackendConfig Config;
+		Config.TargetPort = Server.Port;
+		Config.MaxPendingRequestsAllowed = Window();
+		Bridge->InitializeBackend(Config);
+		States.Reset(); Lifetimes.Reset(); SubmitTimes.Reset(); SubmitToWire.Reset(); EndToEnd.Reset();
+		Submitted = Completed = 0;
+		Serving = INDEX_NONE;
+		RoundStart = Now;
+		Server.ResetConnection();
+	}
+	FAutomationTestBase* Test;
+	FLoopbackServer Server;
+	TStrongObjectPtr<ULimenJsonBackendBridge> Bridge;
+	TSharedPtr<FJsonObject> Payload;
+	FString PayloadText;
+	TArray<TSharedPtr<FCallbackState>> States;
+	TArray<TWeakPtr<int32>> Lifetimes;
+	TArray<double> SubmitTimes, SubmitToWire, EndToEnd;
+	int32 Round = 0, Submitted = 0, Completed = 0, Serving = INDEX_NONE;
+	double RoundStart = 0;
+	bool bStarted = false;
+};
+
+class FHttpStressCommand : public IAutomationLatentCommand
+{
+public:
+	explicit FHttpStressCommand(FAutomationTestBase* InTest) : Test(InTest) {}
+	virtual ~FHttpStressCommand() override
+	{
+		if (Bridge.IsValid() && !Bridge->HasAnyFlags(RF_BeginDestroyed)) { Bridge->ConditionalBeginDestroy(); }
+	}
+	virtual bool Update() override
+	{
+		const double Now = FPlatformTime::Seconds();
+		if (!bStarted)
+		{
+			if (!Test->TestTrue(TEXT("Stress fixture binds ephemeral loopback"), Server.Start())) { return true; }
+			bStarted = true;
+			StartRound(Now);
+		}
+		if (Now - RoundStart > 15) { Test->AddError(TEXT("HTTP stress case watchdog expired")); return true; }
+		if (!Server.Tick()) { Test->AddError(TEXT("HTTP stress loopback socket failed")); return true; }
+		if (Server.bComplete && !bReceived)
+		{
+			bReceived = true;
+			Test->TestTrue(TEXT("Stress request identity reaches wire"), Server.Headers.Contains(FString::Printf(TEXT("/stress?round=%d "), Round)));
+			if (Round % 3 == 0) { Server.Reply(200, TEXT("{}")); }
+			if (Round % 3 == 2)
+			{
+				Server.Reply(200, TEXT("{\"late\":true}"));
+				Test->TestTrue(TEXT("Late response enters real transport before teardown"), Server.Tick());
+				Bridge->ConditionalBeginDestroy();
+				Test->TestFalse(TEXT("Cancel/teardown immediately releases delegate captures"), Lifetime.IsValid());
+				Test->TestFalse(TEXT("Destroyed bridge rejects requests"), Bridge->SendRequest(ILimenBackendInterface::EHttpVerb::GET, TEXT("/after-destroy"), nullptr, {}));
+				SettledAt = Now;
+			}
+		}
+		if (Round % 3 != 2 && State->Calls > 0 && !SettledAt)
+		{
+			Test->TestEqual(TEXT("Success or configured timeout completes once"), State->Calls, 1);
+			Test->TestEqual(TEXT("Timeout is a transport failure, success is HTTP 200"), State->Code, Round % 3 == 1 ? 0 : 200);
+			Test->TestFalse(TEXT("Completed request releases its captures"), Lifetime.IsValid());
+			FLoopbackServer CapacityServer;
+			if (!Test->TestTrue(TEXT("Capacity probe gets a separate ephemeral listener"), CapacityServer.Start())) { return true; }
+			Bridge->SetTargetPort(CapacityServer.Port);
+			Test->TestTrue(TEXT("Capacity recovers after completion/timeout"), Bridge->SendRequest(
+				ILimenBackendInterface::EHttpVerb::GET, TEXT("/capacity-recovered"), nullptr, {}));
+			Bridge->ConditionalBeginDestroy();
+			SettledAt = Now;
+		}
+		if (!SettledAt || Now - SettledAt < 0.75) { return false; }
+		Test->TestTrue(TEXT("Request reached server before settlement"), bReceived);
+		for (const auto& Entry : RetainedStates) { Test->TestEqual(TEXT("No callbacks repeat across subsequent HTTP ticks"), Entry.Key->Calls, Entry.Value); }
+		const int32 Expected = Round % 3 == 2 ? 0 : 1;
+		Test->TestEqual(TEXT("Late response suppressed after teardown"), State->Calls, Expected);
+		RetainedStates.Emplace(State, Expected);
+		Retired.Add(Bridge.Get());
+		Bridge.Reset();
+		if (Round % 4 == 3)
+		{
+			CollectGarbage(RF_NoFlags);
+			for (const auto& Weak : Retired) { Test->TestFalse(TEXT("Torn-down bridge has no retention root"), Weak.IsValid()); }
+			Retired.Reset();
+		}
+		if (++Round == 24)
+		{
+			Test->AddInfo(TEXT("HTTP stress: 24 rounds; 8 success, 8 configured timeout, 8 cancellation/teardown with late reply; 64 saturation attempts per round; GC every 4 bridges."));
+			return true;
+		}
+		StartRound(Now);
+		return false;
+	}
+private:
+	void StartRound(double Now)
+	{
+		Server.ResetConnection();
+		State = MakeShared<FCallbackState>();
+		Bridge.Reset(NewObject<ULimenJsonBackendBridge>());
+		FBackendConfig Config;
+		Config.TargetPort = Server.Port;
+		Config.MaxPendingRequestsAllowed = 1;
+		Config.DefaultRequestTimeout = Round % 3 == 1 ? 0.2f : 10.f;
+		Bridge->InitializeBackend(Config);
+		if (Round % 3 == 1)
+		{
+			Test->AddExpectedMessage(FString::Printf(TEXT("HTTP request timed out after 0\\.20 seconds URL=http://127\\.0\\.0\\.1:%d/stress\\?round=%d$"), Server.Port, Round),
+				ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+		}
+		ILimenBackendInterface::FOnBackendResponse Callback;
+		TSharedPtr<int32> Capture = MakeShared<int32>(Round);
+		Lifetime = Capture;
+		Callback.BindLambda([Captured = State, Capture](int32 Code, const FString& Body) { ++Captured->Calls; Captured->Code = Code; Captured->Body = Body; });
+		Test->TestTrue(TEXT("Stress request starts"), Bridge->SendRequest(ILimenBackendInterface::EHttpVerb::GET,
+			FString::Printf(TEXT("/stress?round=%d"), Round), nullptr, Callback));
+		for (int32 Attempt = 0; Attempt < 64; ++Attempt)
+		{
+			Test->TestFalse(TEXT("Saturation is bounded and rejects without callbacks"), Bridge->SendRequest(
+				ILimenBackendInterface::EHttpVerb::GET, TEXT("/must-not-start"), nullptr, Callback));
+		}
+		RoundStart = Now;
+		SettledAt = 0;
+		bReceived = false;
+	}
+	FAutomationTestBase* Test;
+	FLoopbackServer Server;
+	TStrongObjectPtr<ULimenJsonBackendBridge> Bridge;
+	TSharedPtr<FCallbackState> State;
+	TWeakPtr<int32> Lifetime;
+	TArray<TPair<TSharedPtr<FCallbackState>, int32>> RetainedStates;
+	TArray<TWeakObjectPtr<ULimenJsonBackendBridge>> Retired;
+	int32 Round = 0;
+	double RoundStart = 0, SettledAt = 0;
+	bool bStarted = false, bReceived = false;
+};
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenBackendPerformanceTest, "LimenPerformance.Online.Backend.ThroughputAndQueueLatency",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
+bool FLimenBackendPerformanceTest::RunTest(const FString& Parameters)
+{
+	ADD_LATENT_AUTOMATION_COMMAND(LimenBackendHttpTests::FHttpPerformanceCommand(this));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenBackendStressTest, "LimenStress.Online.Backend.TimeoutCancelTeardownCapacity",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::StressFilter)
+bool FLimenBackendStressTest::RunTest(const FString& Parameters)
+{
+	AddExpectedError(TEXT("Network connection failed or timed out."), EAutomationExpectedErrorFlags::Contains, 8);
+	ADD_LATENT_AUTOMATION_COMMAND(LimenBackendHttpTests::FHttpStressCommand(this));
 	return true;
 }
 

@@ -51,7 +51,7 @@ namespace
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenTransitionInitializerTest,
 	"Limen.Core.LevelTransitions.ZeroMultipleAndLateInitializers",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 bool FLimenTransitionInitializerTest::RunTest(const FString& Parameters)
 {
 	FTransitionWorld Fixture;
@@ -91,7 +91,7 @@ bool FLimenTransitionInitializerTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenTransitionCompletionTest,
 	"Limen.Core.LevelTransitions.CompletionOnceRepeatedAndTeardown",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 bool FLimenTransitionCompletionTest::RunTest(const FString& Parameters)
 {
 	FTransitionWorld Fixture;
@@ -134,7 +134,7 @@ bool FLimenTransitionCompletionTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenTransitionSelectionTest,
 	"Limen.Core.LevelTransitions.RepeatedSelectionAndMissingWorld",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 bool FLimenTransitionSelectionTest::RunTest(const FString& Parameters)
 {
 	FTransitionWorld Fixture;
@@ -160,7 +160,7 @@ bool FLimenTransitionSelectionTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenTransitionAbsentBackendTest,
 	"Limen.Core.LevelTransitions.AbsentBackendAndRepeatedTeardown",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 bool FLimenTransitionAbsentBackendTest::RunTest(const FString& Parameters)
 {
 	TStrongObjectPtr<UGameInstance> GameInstance(NewObject<UGameInstance>());
@@ -176,7 +176,7 @@ bool FLimenTransitionAbsentBackendTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenTransitionMovieLifecycleTest,
 	"Limen.Core.LevelTransitions.MovieLifecycleAndTeardown",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 bool FLimenTransitionMovieLifecycleTest::RunTest(const FString& Parameters)
 {
 	TStrongObjectPtr<ULimenMoviePlayerLoadingScreenLiaison> Liaison(NewObject<ULimenMoviePlayerLoadingScreenLiaison>());

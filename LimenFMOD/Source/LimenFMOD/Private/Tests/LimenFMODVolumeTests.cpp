@@ -11,7 +11,7 @@
 #include "Misc/ScopeExit.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenFMODVolumeFilterTest, "Limen.FMOD.Volumes.TriggerFilter",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenFMODVolumeFilterTest::RunTest(const FString& Parameters)
 {
@@ -36,7 +36,7 @@ bool FLimenFMODVolumeFilterTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenFMODVolumeOverlapTest, "Limen.FMOD.Volumes.OverlapBookkeeping",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenFMODVolumeOverlapTest::RunTest(const FString& Parameters)
 {
@@ -65,7 +65,7 @@ bool FLimenFMODVolumeOverlapTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenFMODVolumeInvalidOverlapTest, "Limen.FMOD.Volumes.InvalidOverlap",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenFMODVolumeInvalidOverlapTest::RunTest(const FString& Parameters)
 {

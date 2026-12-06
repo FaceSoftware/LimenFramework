@@ -36,7 +36,7 @@ namespace
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAbilityOwnerWorldTest, "Limen.AbilitySystem.Active.OwnerWorld",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenAbilityOwnerWorldTest::RunTest(const FString& Parameters)
 {
@@ -64,7 +64,7 @@ bool FLimenAbilityOwnerWorldTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAbilitySustainedCooldownTest, "Limen.AbilitySystem.Active.SustainedCooldown",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenAbilitySustainedCooldownTest::RunTest(const FString& Parameters)
 {
@@ -109,7 +109,7 @@ bool FLimenAbilitySustainedCooldownTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAbilityDelayedCancellationTest, "Limen.AbilitySystem.Active.DelayedCancellation",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenAbilityDelayedCancellationTest::RunTest(const FString& Parameters)
 {
@@ -141,7 +141,7 @@ bool FLimenAbilityDelayedCancellationTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAbilityOneShotTest, "Limen.AbilitySystem.Active.OneShotAndStartDisabled",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenAbilityOneShotTest::RunTest(const FString& Parameters)
 {

@@ -69,7 +69,7 @@ namespace
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenDialoguePlayerLifecycleTest, "Limen.Core.Subtitles.PlayerFinishAndStopEvents",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 bool FLimenDialoguePlayerLifecycleTest::RunTest(const FString& Parameters)
 {
 	auto* Player = NewObject<ULimenSubtitleRuntimePlayer>();
@@ -89,7 +89,7 @@ bool FLimenDialoguePlayerLifecycleTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenDialogueTimingTest, "Limen.Core.Subtitles.DelayedPlaybackStopAndTeardown",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 bool FLimenDialogueTimingTest::RunTest(const FString& Parameters)
 {
 	FSubtitleRuntimeWorld Fixture(0.2f);
@@ -124,7 +124,7 @@ bool FLimenDialogueTimingTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenDialogueCallbackTest, "Limen.Core.Subtitles.ConcurrentCompletionCallbacks",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 bool FLimenDialogueCallbackTest::RunTest(const FString& Parameters)
 {
 	FSubtitleRuntimeWorld Fixture;
@@ -154,7 +154,7 @@ bool FLimenDialogueCallbackTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenDialogueMissingDataTest, "Limen.Core.Subtitles.MissingDataAndPlayerClass",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 bool FLimenDialogueMissingDataTest::RunTest(const FString& Parameters)
 {
 	FSubtitleRuntimeWorld Fixture;
@@ -171,7 +171,7 @@ bool FLimenDialogueMissingDataTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenDialogueSpeakerLifecycleTest, "Limen.Core.Subtitles.SpeakerRegistrationLifecycle",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 bool FLimenDialogueSpeakerLifecycleTest::RunTest(const FString& Parameters)
 {
 	FSubtitleRuntimeWorld Fixture;

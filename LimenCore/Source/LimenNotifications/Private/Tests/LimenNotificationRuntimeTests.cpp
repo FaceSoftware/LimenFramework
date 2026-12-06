@@ -59,7 +59,7 @@ namespace
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenNotificationQueueTimingTest, "Limen.Core.Notifications.QueueTimingAndDuplicates",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenNotificationQueueTimingTest::RunTest(const FString& Parameters)
 {
@@ -92,7 +92,7 @@ bool FLimenNotificationQueueTimingTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenNotificationTeardownTest, "Limen.Core.Notifications.InvalidDurationAndTeardown",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenNotificationTeardownTest::RunTest(const FString& Parameters)
 {

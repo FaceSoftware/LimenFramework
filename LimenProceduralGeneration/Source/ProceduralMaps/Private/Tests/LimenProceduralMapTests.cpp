@@ -34,7 +34,7 @@ namespace
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapCollectionsTest, "Limen.ProceduralGeneration.Maps.Collections",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenProceduralMapCollectionsTest::RunTest(const FString& Parameters)
 {
@@ -66,7 +66,7 @@ bool FLimenProceduralMapCollectionsTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapLifecycleTest, "Limen.ProceduralGeneration.Maps.LifecycleAndNotifications",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenProceduralMapLifecycleTest::RunTest(const FString& Parameters)
 {
@@ -166,7 +166,7 @@ struct FLimenProceduralMapTestAccess
 };
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapBuildFailureTest, "Limen.ProceduralGeneration.Maps.FailedBuildReleasesManagerAndRetries",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenProceduralMapBuildFailureTest::RunTest(const FString& Parameters)
 {
@@ -200,7 +200,7 @@ bool FLimenProceduralMapBuildFailureTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapDuplicateBuildTest, "Limen.ProceduralGeneration.Maps.RejectsOverlappingBuilds",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenProceduralMapDuplicateBuildTest::RunTest(const FString& Parameters)
 {
@@ -225,7 +225,7 @@ bool FLimenProceduralMapDuplicateBuildTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapStaleGenerationTest, "Limen.ProceduralGeneration.Maps.StaleGenerationFailurePreservesLoadedMap",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenProceduralMapStaleGenerationTest::RunTest(const FString& Parameters)
 {
@@ -246,7 +246,7 @@ bool FLimenProceduralMapStaleGenerationTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapRetiredManagerTest, "Limen.ProceduralGeneration.Maps.RetiredManagerNotificationsIgnored",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenProceduralMapRetiredManagerTest::RunTest(const FString& Parameters)
 {
@@ -281,7 +281,7 @@ bool FLimenProceduralMapRetiredManagerTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapTeardownTest, "Limen.ProceduralGeneration.Maps.EndPlayDestroysManagers",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenProceduralMapTeardownTest::RunTest(const FString& Parameters)
 {
@@ -316,7 +316,7 @@ bool FLimenProceduralMapTeardownTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapStaleBuildTest, "Limen.ProceduralGeneration.Maps.StaleBuildCallbacksAndNullResult",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenProceduralMapStaleBuildTest::RunTest(const FString& Parameters)
 {
@@ -353,7 +353,7 @@ bool FLimenProceduralMapStaleBuildTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapStaleDestroyTest, "Limen.ProceduralGeneration.Maps.StaleDestroyCallbacksAndRetry",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenProceduralMapStaleDestroyTest::RunTest(const FString& Parameters)
 {
@@ -398,7 +398,7 @@ bool FLimenProceduralMapStaleDestroyTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapNullGenerationTest, "Limen.ProceduralGeneration.Maps.NullAndStaleGenerationResults",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenProceduralMapNullGenerationTest::RunTest(const FString& Parameters)
 {
@@ -428,7 +428,7 @@ bool FLimenProceduralMapNullGenerationTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapEndedCallbacksTest, "Limen.ProceduralGeneration.Maps.EndPlayIgnoresPendingCallbacks",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenProceduralMapEndedCallbacksTest::RunTest(const FString& Parameters)
 {
@@ -467,7 +467,7 @@ bool FLimenProceduralMapEndedCallbacksTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapInvalidTransitionsTest, "Limen.ProceduralGeneration.Maps.RejectsInvalidTransitions",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenProceduralMapInvalidTransitionsTest::RunTest(const FString& Parameters)
 {

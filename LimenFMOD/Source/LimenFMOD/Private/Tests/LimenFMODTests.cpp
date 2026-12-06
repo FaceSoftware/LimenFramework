@@ -17,7 +17,7 @@
 #include "TimerManager.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenFMODVolumeActorFilterTest, "Limen.FMOD.Volumes.ActorFilter",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenFMODVolumeActorFilterTest::RunTest(const FString& Parameters)
 {
@@ -42,7 +42,7 @@ bool FLimenFMODVolumeActorFilterTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenFMODVolumeOverlapTrackingTest, "Limen.FMOD.Volumes.OverlapTracking",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenFMODVolumeOverlapTrackingTest::RunTest(const FString& Parameters)
 {
@@ -82,7 +82,7 @@ bool FLimenFMODVolumeOverlapTrackingTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenFMODStepDistanceTest, "Limen.FMOD.Steps.Distance",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenFMODStepDistanceTest::RunTest(const FString& Parameters)
 {
@@ -122,7 +122,7 @@ bool FLimenFMODStepDistanceTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenFMODStepActivationTest, "Limen.FMOD.Steps.Activation",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenFMODStepActivationTest::RunTest(const FString& Parameters)
 {
@@ -160,7 +160,7 @@ bool FLimenFMODMaterialLookupTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenFMODWorldLifecycleTest, "Limen.FMOD.WorldLifecycle",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenFMODWorldLifecycleTest::RunTest(const FString& Parameters)
 {
@@ -190,7 +190,7 @@ bool FLimenFMODWorldLifecycleTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenFMODVolumeDeferredCollisionTest, "Limen.FMOD.Volumes.DeferredCollisionLifecycle",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenFMODVolumeDeferredCollisionTest::RunTest(const FString& Parameters)
 {

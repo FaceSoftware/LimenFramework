@@ -31,6 +31,7 @@ public class LimenGameSaves : ModuleRules
                 "LimenHints", 
                 "LimenLevels", 
                 "LimenModals",
+                "LimenThreadPool",
             }
         );
     }

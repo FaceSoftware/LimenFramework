@@ -63,7 +63,7 @@ struct FLimenSaveCompletionProbe
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSaveDiskTest, "Limen.GameSaves.Persistence.DiskRoundTrip",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenSaveDiskTest::RunTest(const FString& Parameters)
 {
@@ -113,15 +113,19 @@ bool FLimenSaveAsyncValidationTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSaveAsyncRoundTripTest, "Limen.GameSaves.Async.RoundTripAndOverlap",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenSaveAsyncRoundTripTest::RunTest(const FString& Parameters)
 {
 	auto State = MakeShared<FLimenSaveTestState>();
+	State->ExpectedCallbacks = 2;
+	State->Data->GameLevelIndex = 7;
+	if (!TestTrue(TEXT("Previous save exists before overlap"), State->Subsystem->SaveData(State->Data.Get(), State->Slot))) { return false; }
 	State->Data->GameLevelIndex = 42;
 	TestTrue(TEXT("Async save starts"), State->Subsystem->SaveDataAsync(State->Data.Get(), State->Slot,
 		[this, State](const FString& Slot, int32 User, bool bSuccess)
 		{
+			++State->Callbacks;
 			TestTrue(TEXT("Save completion reports success"), bSuccess);
 			TestEqual(TEXT("Save callback identifies slot"), Slot, State->Slot);
 			TestEqual(TEXT("Save callback identifies user"), User, 0);
@@ -138,9 +142,15 @@ bool FLimenSaveAsyncRoundTripTest::RunTest(const FString& Parameters)
 						TestEqual(TEXT("Async load restores data"), Loaded->GameLevelIndex, 42);
 					}
 				}));
+			TestFalse(TEXT("Save is rejected while load is pending"), State->Subsystem->SaveDataAsync(State->Data.Get(), State->Slot,
+				[this](const FString&, int32, bool) { AddError(TEXT("Save rejected during load invoked callback")); }));
+			TestFalse(TEXT("Second load is rejected while load is pending"), State->Subsystem->LoadDataAsync(FName(*State->Slot),
+				[this](const FString&, int32, ULimenSaveData*) { AddError(TEXT("Load rejected during load invoked callback")); }));
 		}));
 	TestTrue(TEXT("Save immediately marks subsystem busy"), State->Subsystem->IsAsyncOperationInProgress());
-	TestFalse(TEXT("Overlapping save is rejected"), State->Subsystem->SaveDataAsync(State->Data.Get(), State->Slot,
+	TStrongObjectPtr<ULimenGameSaveData> Rejected(NewObject<ULimenGameSaveData>());
+	Rejected->GameLevelIndex = 99;
+	TestFalse(TEXT("Overlapping replacement save is rejected"), State->Subsystem->SaveDataAsync(Rejected.Get(), State->Slot,
 		[this](const FString&, int32, bool) { AddError(TEXT("Rejected overlapping save invoked callback")); }));
 	TestFalse(TEXT("Overlapping load is rejected"), State->Subsystem->LoadDataAsync(FName(*State->Slot),
 		[this](const FString&, int32, ULimenSaveData*) { AddError(TEXT("Rejected overlapping load invoked callback")); }));
@@ -149,7 +159,7 @@ bool FLimenSaveAsyncRoundTripTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSaveAsyncMissingTest, "Limen.GameSaves.Async.MissingSlot",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenSaveAsyncMissingTest::RunTest(const FString& Parameters)
 {
@@ -168,7 +178,7 @@ bool FLimenSaveAsyncMissingTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSaveAsyncTeardownTest, "Limen.GameSaves.Async.DeinitializeWhilePending",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenSaveAsyncTeardownTest::RunTest(const FString& Parameters)
 {
@@ -186,7 +196,7 @@ bool FLimenSaveAsyncTeardownTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSaveAsyncWriteFailureTest, "Limen.GameSaves.Async.WriteFailure",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenSaveAsyncWriteFailureTest::RunTest(const FString& Parameters)
 {
@@ -205,6 +215,33 @@ bool FLimenSaveAsyncWriteFailureTest::RunTest(const FString& Parameters)
 			TestFalse(TEXT("Failed write clears busy state before callback"), State->Subsystem->IsAsyncOperationInProgress());
 			TestEqual(TEXT("Failure identifies requested slot"), Slot, State->Slot);
 		}));
+	ADD_LATENT_AUTOMATION_COMMAND(FLimenWaitForSave(this, State));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSaveRejectedOverwriteTest, "Limen.GameSaves.Async.RejectedOverwritePreservesPrevious",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FLimenSaveRejectedOverwriteTest::RunTest(const FString& Parameters)
+{
+	auto State = MakeShared<FLimenSaveTestState>();
+	State->Data->GameLevelIndex = 7;
+	if (!TestTrue(TEXT("Seed previous disk save"), State->Subsystem->SaveData(State->Data.Get(), State->Slot))) { return false; }
+	TestTrue(TEXT("Accepted load starts"), State->Subsystem->LoadDataAsync(FName(*State->Slot),
+		[this, State](const FString& Slot, int32 User, ULimenSaveData* Data)
+		{
+			++State->Callbacks;
+			State->bComplete = true;
+			TestEqual(TEXT("Accepted load identifies previous slot"), Slot, State->Slot);
+			TestEqual(TEXT("Accepted load identifies user"), User, 0);
+			const auto* Loaded = Cast<ULimenGameSaveData>(Data);
+			if (TestNotNull(TEXT("Previous save loaded"), Loaded)) { TestEqual(TEXT("Rejected overwrite cannot replace accepted load payload"), Loaded->GameLevelIndex, 7); }
+			TStrongObjectPtr<ULimenGameSaveData> Persisted(State->Subsystem->LoadData<ULimenGameSaveData>(State->Slot));
+			if (TestNotNull(TEXT("Previous save remains on disk"), Persisted.Get())) { TestEqual(TEXT("Rejected overwrite never touches previous disk data"), Persisted->GameLevelIndex, 7); }
+		}));
+	State->Data->GameLevelIndex = 99;
+	TestFalse(TEXT("Busy load rejects overwrite"), State->Subsystem->SaveDataAsync(State->Data.Get(), State->Slot,
+		[this](const FString&, int32, bool) { AddError(TEXT("Rejected overwrite invoked completion")); }));
 	ADD_LATENT_AUTOMATION_COMMAND(FLimenWaitForSave(this, State));
 	return true;
 }

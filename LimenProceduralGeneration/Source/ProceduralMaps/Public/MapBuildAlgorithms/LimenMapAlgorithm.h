@@ -56,6 +56,7 @@ protected:
 private:
 #if WITH_DEV_AUTOMATION_TESTS
 	friend struct FLimenMapAlgorithmTestAccess;
+	friend struct FLimenTransientContentTestAccess;
 #endif
 
 	TStrongObjectPtr<ULimenProceduralMap> GeneratedMap;

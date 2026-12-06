@@ -34,7 +34,7 @@ struct FToolTestWorld
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenFlashlightLifecycleTest,
 	"Limen.Tools.Flashlight.StartActiveAndTeardown",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenFlashlightLifecycleTest::RunTest(const FString& Parameters)
 {
@@ -80,7 +80,7 @@ bool FLimenFlashlightLifecycleTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenFlashlightInactiveTest,
 	"Limen.Tools.Flashlight.StartInactive",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenFlashlightInactiveTest::RunTest(const FString& Parameters)
 {
@@ -103,7 +103,7 @@ bool FLimenFlashlightInactiveTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenBatteryBoundariesTest,
 	"Limen.Tools.Battery.DrainAndRechargeBoundaries",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenBatteryBoundariesTest::RunTest(const FString& Parameters)
 {
