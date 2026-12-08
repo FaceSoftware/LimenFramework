@@ -10,14 +10,21 @@
 
 namespace
 {
+	/** @brief Owns an isolated world containing puzzle elements, a definition, and its controller. */
 	struct FPuzzleTestWorld
 	{
+		/** @brief Isolated game world hosting the fixture actors. */
 		UWorld* World;
+		/** @brief Controller under test. */
 		ULimenTestPuzzleController* Controller;
+		/** @brief First puzzle element, identified as A. */
 		ULimenPuzzleElementComponent* A;
+		/** @brief Second puzzle element, identified as B. */
 		ULimenPuzzleElementComponent* B;
+		/** @brief Puzzle graph and element configuration used by the controller. */
 		UPuzzleDefinition* Definition;
 
+		/** @brief Creates a puzzle fixture with optional shared element ownership and nested graph nodes. */
 		FPuzzleTestWorld(bool bSharedOwner, bool bNestedGraph)
 		{
 			const UWorld::InitializationValues Values = UWorld::InitializationValues()
@@ -58,6 +65,7 @@ namespace
 			Controller->BeginPlay();
 		}
 
+		/** @brief Ends controller play and destroys the fixture world. */
 		~FPuzzleTestWorld()
 		{
 			if (Controller->HasBegunPlay()) Controller->EndPlay(EEndPlayReason::Destroyed);
@@ -66,9 +74,11 @@ namespace
 	};
 }
 
+/** @brief Verifies nested graph evaluation, completion normalization, and change notifications. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenPuzzleGraphProgressTest, "Limen.Puzzles.GraphProgress",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** @brief Runs graph-progress and solved-state notification assertions. */
 bool FLimenPuzzleGraphProgressTest::RunTest(const FString& Parameters)
 {
 	FPuzzleTestWorld Context(false, true);
@@ -87,9 +97,11 @@ bool FLimenPuzzleGraphProgressTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies binding multiple elements on one actor and excludes destroyed elements from progress. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenPuzzleBindingTest, "Limen.Puzzles.MultipleElementsAndUnusedInputs",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** @brief Runs element binding and completion-count assertions. */
 bool FLimenPuzzleBindingTest::RunTest(const FString& Parameters)
 {
 	FPuzzleTestWorld Context(true, false);
@@ -107,9 +119,11 @@ bool FLimenPuzzleBindingTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Measures puzzle recomputation cost across graph sizes and fan-in shapes. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenPuzzleScalingTest, "LimenPerformance.Core.Puzzles.RecomputationScaling",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
 
+/** @brief Runs recomputation and state-toggle measurements over several graph sizes. */
 bool FLimenPuzzleScalingTest::RunTest(const FString& Parameters)
 {
 	constexpr int32 RecomputationCount = 200;

@@ -12,6 +12,7 @@
 #include "Styling/UMGCoreStyle.h"
 
 
+/** @brief Initializes combo-box styling and default Slate behavior. */
 ULimenComboBoxSettingEntry::ULimenComboBoxSettingEntry(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
 {
 PRAGMA_DISABLE_DEPRECATION_WARNINGS
@@ -44,6 +45,7 @@ PRAGMA_DISABLE_DEPRECATION_WARNINGS
 PRAGMA_ENABLE_DEPRECATION_WARNINGS
 }
 
+/** @brief Adds the configured default options after object initialization. */
 void ULimenComboBoxSettingEntry::PostInitProperties()
 {
 	Super::PostInitProperties();
@@ -55,6 +57,7 @@ void ULimenComboBoxSettingEntry::PostInitProperties()
 	}
 }
 
+/** @brief Releases the Slate combo box and its content widget. */
 void ULimenComboBoxSettingEntry::ReleaseSlateResources(bool bReleaseChildren)
 {
 	Super::ReleaseSlateResources(bReleaseChildren);
@@ -63,6 +66,7 @@ void ULimenComboBoxSettingEntry::ReleaseSlateResources(bool bReleaseChildren)
 	ComboBoxContent.Reset();
 }
 
+/** @brief Serializes this widget with the editor object custom version. */
 void ULimenComboBoxSettingEntry::Serialize(FArchive& Ar)
 {
 	Super::Serialize(Ar);
@@ -70,6 +74,7 @@ void ULimenComboBoxSettingEntry::Serialize(FArchive& Ar)
 	Ar.UsingCustomVersion(FEditorObjectVersion::GUID);
 }
 
+/** @brief Restores default options and migrates legacy gamepad navigation state. */
 void ULimenComboBoxSettingEntry::PostLoad()
 {
 	Super::PostLoad();
@@ -88,6 +93,7 @@ PRAGMA_ENABLE_DEPRECATION_WARNINGS
 	}
 }
 
+/** @brief Constructs and returns the Slate combo-box widget. */
 TSharedRef<SWidget> ULimenComboBoxSettingEntry::RebuildWidget()
 {
 	const int32 InitialIndex = FindOptionIndex(SelectedOptionId);
@@ -125,6 +131,7 @@ PRAGMA_ENABLE_DEPRECATION_WARNINGS
 	return MyComboBox.ToSharedRef();
 }
 
+/** @brief Adds an option and refreshes the Slate list. */
 void ULimenComboBoxSettingEntry::AddOption(const FSelectionSettingEntry& Option)
 {
 	Options.Add(MakeShareable(new FSelectionSettingEntry(Option)));
@@ -132,6 +139,7 @@ void ULimenComboBoxSettingEntry::AddOption(const FSelectionSettingEntry& Option)
 	RefreshOptions();
 }
 
+/** @brief Removes an option by identifier, clearing it first if selected. */
 bool ULimenComboBoxSettingEntry::RemoveOption(const FName& Option)
 {
 	const int32 OptionIndex = FindOptionIndex(Option);
@@ -153,6 +161,7 @@ bool ULimenComboBoxSettingEntry::RemoveOption(const FName& Option)
 	return false;
 }
 
+/** @brief Returns the index of an option identifier, or -1 if absent. */
 int32 ULimenComboBoxSettingEntry::FindOptionIndex(const FName& Option) const
 {
 	for ( int32 OptionIndex = 0; OptionIndex < Options.Num(); OptionIndex++ )
@@ -168,6 +177,7 @@ int32 ULimenComboBoxSettingEntry::FindOptionIndex(const FName& Option) const
 	return -1;
 }
 
+/** @brief Returns the option at an index, or an empty entry if out of range. */
 FSelectionSettingEntry ULimenComboBoxSettingEntry::GetOptionAtIndex(int32 Index) const
 {
 	if (Index >= 0 && Index < Options.Num())
@@ -177,6 +187,7 @@ FSelectionSettingEntry ULimenComboBoxSettingEntry::GetOptionAtIndex(int32 Index)
 	return FSelectionSettingEntry();
 }
 
+/** @brief Clears all options and the current selection. */
 void ULimenComboBoxSettingEntry::ClearOptions()
 {
 	ClearSelection();
@@ -189,6 +200,7 @@ void ULimenComboBoxSettingEntry::ClearOptions()
 	}
 }
 
+/** @brief Clears the current option and displayed combo-box content. */
 void ULimenComboBoxSettingEntry::ClearSelection()
 {
 	CurrentOptionPtr.Reset();
@@ -204,6 +216,7 @@ void ULimenComboBoxSettingEntry::ClearSelection()
 	}
 }
 
+/** @brief Refreshes the Slate list from the current options array. */
 void ULimenComboBoxSettingEntry::RefreshOptions()
 {
 	if ( MyComboBox.IsValid() )
@@ -212,12 +225,14 @@ void ULimenComboBoxSettingEntry::RefreshOptions()
 	}
 }
 
+/** @brief Selects an option by identifier when it exists. */
 void ULimenComboBoxSettingEntry::SetSelectedOption(const FName& OptionId)
 {
 	const int32 InitialIndex = FindOptionIndex(OptionId);
 	SetSelectedIndex(InitialIndex);
 }
 
+/** @brief Selects the option at the given valid index. */
 void ULimenComboBoxSettingEntry::SetSelectedIndex(const int32 Index)
 {
 	if (Options.IsValidIndex(Index))
@@ -241,6 +256,7 @@ void ULimenComboBoxSettingEntry::SetSelectedIndex(const int32 Index)
 		}
 	}
 }
+/** @brief Returns the currently selected option, or an empty entry. */
 FSelectionSettingEntry ULimenComboBoxSettingEntry::GetSelectedOption() const
 {
 	if (CurrentOptionPtr.IsValid())
@@ -250,6 +266,7 @@ FSelectionSettingEntry ULimenComboBoxSettingEntry::GetSelectedOption() const
 	return FSelectionSettingEntry();
 }
 
+/** @brief Returns the selected option's index, or -1 when none is selected. */
 int32 ULimenComboBoxSettingEntry::GetSelectedIndex() const
 {
 	if (CurrentOptionPtr.IsValid())
@@ -266,17 +283,20 @@ int32 ULimenComboBoxSettingEntry::GetSelectedIndex() const
 	return -1;
 }
 
+/** @brief Returns the number of available options. */
 int32 ULimenComboBoxSettingEntry::GetOptionCount() const
 {
 	return Options.Num();
 }
 
+/** @brief Returns whether the combo-box menu is open. */
 bool ULimenComboBoxSettingEntry::IsOpen() const
 {
 	return MyComboBox.IsValid() && MyComboBox->IsOpen();
 }
 
 PRAGMA_DISABLE_DEPRECATION_WARNINGS
+/** @brief Sets the combo-box button content padding. */
 void  ULimenComboBoxSettingEntry::SetContentPadding(FMargin InPadding)
 {
 	ContentPadding = InPadding;
@@ -286,11 +306,13 @@ void  ULimenComboBoxSettingEntry::SetContentPadding(FMargin InPadding)
 	}
 }
 
+/** @brief Returns the combo-box button content padding. */
 FMargin  ULimenComboBoxSettingEntry::GetContentPadding() const
 {
 	return ContentPadding;
 }
 
+/** @brief Enables or disables gamepad navigation mode. */
 void ULimenComboBoxSettingEntry::SetEnableGamepadNavigationMode(bool InEnableGamepadNavigationMode)
 {
 	EnableGamepadNavigationMode = InEnableGamepadNavigationMode;
@@ -300,16 +322,19 @@ void ULimenComboBoxSettingEntry::SetEnableGamepadNavigationMode(bool InEnableGam
 	}
 }
 
+/** @brief Returns whether gamepad navigation mode is enabled. */
 bool ULimenComboBoxSettingEntry::IsEnableGamepadNavigationMode() const
 {
 	return EnableGamepadNavigationMode;
 }
 
+/** @brief Returns whether the combo box displays its down arrow. */
 bool ULimenComboBoxSettingEntry::IsHasDownArrow() const
 {
 	return HasDownArrow;
 }
 
+/** @brief Shows or hides the combo-box down arrow. */
 void ULimenComboBoxSettingEntry::SetHasDownArrow(bool InHasDownArrow)
 {
 	HasDownArrow = InHasDownArrow;
@@ -319,11 +344,13 @@ void ULimenComboBoxSettingEntry::SetHasDownArrow(bool InHasDownArrow)
 	}
 }
 
+/** @brief Returns the maximum height of the option list. */
 float ULimenComboBoxSettingEntry::GetMaxListHeight() const
 {
 	return MaxListHeight;
 }
 
+/** @brief Sets the maximum height of the option list. */
 void ULimenComboBoxSettingEntry::SetMaxListHeight(float InMaxHeight)
 {
 	MaxListHeight = InMaxHeight;
@@ -333,36 +360,43 @@ void ULimenComboBoxSettingEntry::SetMaxListHeight(float InMaxHeight)
 	}
 }
 
+/** @brief Returns the font used for generated option labels. */
 const FSlateFontInfo&  ULimenComboBoxSettingEntry::GetFont() const
 {
 	return Font;
 }
 
+/** @brief Returns the combo-box widget style. */
 const FComboBoxStyle& ULimenComboBoxSettingEntry::GetWidgetStyle() const
 {
 	return WidgetStyle;
 }
 
+/** @brief Returns the option row style. */
 const FTableRowStyle& ULimenComboBoxSettingEntry::GetItemStyle() const
 {
 	return ItemStyle;
 }
 
+/** @brief Returns the option-list scroll bar style. */
 const FScrollBarStyle& ULimenComboBoxSettingEntry::GetScrollBarStyle() const
 {
 	return ScrollBarStyle;
 }
 
+/** @brief Returns whether the combo box can receive keyboard focus. */
 bool ULimenComboBoxSettingEntry::IsFocusable() const
 {
 	return bIsFocusable;
 }
 
+/** @brief Returns the foreground color used by the combo box. */
 FSlateColor ULimenComboBoxSettingEntry::GetForegroundColor() const
 {
 	return ForegroundColor;
 }
 
+/** @brief Sets the combo-box style and invalidates the current Slate style. */
 void ULimenComboBoxSettingEntry::SetWidgetStyle(const FComboBoxStyle& InWidgetStyle)
 {
 	WidgetStyle = InWidgetStyle;
@@ -372,6 +406,7 @@ void ULimenComboBoxSettingEntry::SetWidgetStyle(const FComboBoxStyle& InWidgetSt
 	}
 }
 
+/** @brief Sets the option row style and invalidates existing row styling. */
 void ULimenComboBoxSettingEntry::SetItemStyle(const FTableRowStyle& InItemStyle)
 {
 	ItemStyle = InItemStyle;
@@ -381,24 +416,28 @@ void ULimenComboBoxSettingEntry::SetItemStyle(const FTableRowStyle& InItemStyle)
 	}
 }
 
+/** @brief Sets the scroll bar style before the Slate widget is created. */
 void ULimenComboBoxSettingEntry::InitScrollBarStyle(const FScrollBarStyle& InScrollBarStyle)
 {
 	ensureMsgf(!MyComboBox.IsValid(), TEXT("The widget is already created."));
 	ScrollBarStyle = InScrollBarStyle;
 }
 
+/** @brief Sets the option label font before the Slate widget is created. */
 void ULimenComboBoxSettingEntry::InitFont(const FSlateFontInfo& InFont)
 {
 	ensureMsgf(!MyComboBox.IsValid(), TEXT("The widget is already created."));
 	Font = InFont;
 }
 
+/** @brief Sets keyboard focus behavior before the Slate widget is created. */
 void ULimenComboBoxSettingEntry::InitIsFocusable(const bool InIsFocusable)
 {
 	ensureMsgf(!MyComboBox.IsValid(), TEXT("The widget is already created."));
 	bIsFocusable = InIsFocusable;
 }
 
+/** @brief Sets the foreground color before the Slate widget is created. */
 void ULimenComboBoxSettingEntry::InitForegroundColor(const FSlateColor& InForegroundColor)
 {
 	ensureMsgf(!MyComboBox.IsValid(), TEXT("The widget is already created."));
@@ -407,6 +446,7 @@ void ULimenComboBoxSettingEntry::InitForegroundColor(const FSlateColor& InForegr
 
 PRAGMA_ENABLE_DEPRECATION_WARNINGS
 
+/** @brief Updates the displayed option text or generates its content widget. */
 void ULimenComboBoxSettingEntry::UpdateOrGenerateWidget(TSharedPtr<FSelectionSettingEntry> Item)
 {
 	// If no custom widget was supplied and the default STextBlock already exists,
@@ -423,6 +463,7 @@ void ULimenComboBoxSettingEntry::UpdateOrGenerateWidget(TSharedPtr<FSelectionSet
 	}
 }
 
+/** @brief Generates custom option content or the default text row. */
 TSharedRef<SWidget> ULimenComboBoxSettingEntry::HandleGenerateWidget(TSharedPtr<FSelectionSettingEntry> Item) const
 {
 	const FSelectionSettingEntry Entry = Item.IsValid() ? *Item : FSelectionSettingEntry();
@@ -446,6 +487,7 @@ PRAGMA_DISABLE_DEPRECATION_WARNINGS
 PRAGMA_ENABLE_DEPRECATION_WARNINGS
 }
 
+/** @brief Updates selection state and broadcasts the selection change. */
 void ULimenComboBoxSettingEntry::HandleSelectionChanged(TSharedPtr<FSelectionSettingEntry> Item, ESelectInfo::Type SelectionType)
 {
 	CurrentOptionPtr = Item;
@@ -464,6 +506,7 @@ void ULimenComboBoxSettingEntry::HandleSelectionChanged(TSharedPtr<FSelectionSet
 	}
 }
 
+/** @brief Broadcasts that the combo-box menu is opening. */
 void ULimenComboBoxSettingEntry::HandleOpening()
 {
 	OnOpening.Broadcast();
@@ -471,6 +514,7 @@ void ULimenComboBoxSettingEntry::HandleOpening()
 
 #if WITH_EDITOR
 
+/** @brief Returns the editor palette category for this widget. */
 const FText ULimenComboBoxSettingEntry::GetPaletteCategory()
 {
 	return NSLOCTEXT("ComboBoxSettingEntry", "Input", "Input");

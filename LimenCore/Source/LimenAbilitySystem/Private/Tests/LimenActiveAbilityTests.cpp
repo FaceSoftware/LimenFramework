@@ -11,10 +11,14 @@
 
 namespace
 {
+	/** @brief Owns a minimal game world and actor for active-ability lifecycle tests. */
 	struct FActiveAbilityTestWorld
 	{
+		/** @brief Test world used for ability timers and world lookups. */
 		UWorld* World;
+		/** @brief Actor that owns test abilities. */
 		AActor* Owner;
+		/** @brief Creates the world, owner actor, and initial timer tick. */
 		FActiveAbilityTestWorld()
 		{
 			const UWorld::InitializationValues Values = UWorld::InitializationValues()
@@ -25,8 +29,10 @@ namespace
 			Advance(0.f);
 		}
 
+		/** @brief Destroys the test world. */
 		~FActiveAbilityTestWorld() { World->DestroyWorld(false); }
 
+		/** @brief Advances the frame counter and ticks world timers. */
 		void Advance(float Seconds)
 		{
 			++GFrameCounter;

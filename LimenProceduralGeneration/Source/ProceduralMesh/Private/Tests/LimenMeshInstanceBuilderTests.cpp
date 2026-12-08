@@ -1,11 +1,15 @@
 // Copyright Face Software. All Rights Reserved.
 
+// Automation tests for ULimenMeshInstanceBuilder: boundary shell grid generation,
+// regeneration/replacement behavior and invalid geometry rejection.
+
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Misc/AutomationTest.h"
 #include "Components/LimenMeshInstanceBuilder.h"
 #include "Engine/StaticMesh.h"
 
+// Verifies the generated points form exactly the boundary shell of a 3x3x3 grid, offset correctly.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenMeshGridTest, "Limen.ProceduralGeneration.Mesh.BoundaryGrid",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -37,6 +41,7 @@ bool FLimenMeshGridTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// Regeneration replaces all previous instances; verifies counts, indices and world-space transforms.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenMeshRegenerationTest, "Limen.ProceduralGeneration.Mesh.Regeneration",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
@@ -77,6 +82,7 @@ bool FLimenMeshRegenerationTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// Missing mesh, zero/negative spacing and invalid boxes are rejected without generating points.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenMeshInvalidGeometryTest, "Limen.ProceduralGeneration.Mesh.InvalidGeometry",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 

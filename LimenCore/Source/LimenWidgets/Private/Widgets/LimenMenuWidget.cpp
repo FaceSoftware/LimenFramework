@@ -5,6 +5,7 @@
 
 #include "Blueprint/WidgetTree.h"
 
+/** Initializes the menu's visibility defaults and widget level. */
 ULimenMenuWidget::ULimenMenuWidget(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
 {
 	DefaultVisibleState = ESlateVisibility::Visible;
@@ -12,6 +13,7 @@ ULimenMenuWidget::ULimenMenuWidget(const FObjectInitializer& ObjectInitializer) 
 	SetWidgetLevel(10);
 }
 
+/** Assigns the controller to this menu and its nested menu widgets. */
 void ULimenMenuWidget::BindPlayerController(APlayerController* InPlayerController)
 {	
 	SetOwningPlayer(InPlayerController);

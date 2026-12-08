@@ -56,6 +56,7 @@ void ALimenNetworkTestPeer::ServerAcknowledge_Implementation(int32 Stage)
 namespace
 {
 
+/** Finds the active game world matching the requested server or client role. */
 UWorld* FindNetworkWorld(bool bServer)
 {
 	for (const FWorldContext& Context : GEngine->GetWorldContexts())
@@ -70,14 +71,17 @@ UWorld* FindNetworkWorld(bool bServer)
 	return nullptr;
 }
 
+/** Drives one side of the replicated inventory transport automation scenario. */
 class FInventoryTransportCommand : public IAutomationLatentCommand
 {
 public:
+	/** Initializes a transport participant and its timeout. */
 	FInventoryTransportCommand(FAutomationTestBase* InTest, bool bInServer)
 		: Test(InTest), bServer(bInServer), Deadline(FPlatformTime::Seconds() + 100.0)
 	{
 		if (FParse::Param(FCommandLine::Get(), TEXT("LimenReconnectRecovery"))) { Deadline += 200.0; }
 	}
+	/** Unbinds callbacks and destroys server-owned test actors. */
 	virtual ~FInventoryTransportCommand() override
 	{
 		if (Inventory.IsValid())
@@ -99,6 +103,7 @@ public:
 		}
 	}
 
+	/** Advances the transport scenario until completion or timeout. */
 	virtual bool Update() override
 	{
 		if (FPlatformTime::Seconds() > Deadline)
@@ -113,34 +118,62 @@ public:
 	}
 
 private:
+	/** Automation test receiving assertions and diagnostics. */
 	FAutomationTestBase* Test;
+	/** Whether this command is driving the authoritative server. */
 	bool bServer;
+	/** Absolute deadline for the scenario. */
 	double Deadline;
+	/** Most recent replicated transport stage. */
 	int32 LastStage = 0;
+	/** Replicated inventory actor under test. */
 	TWeakObjectPtr<ALimenNetworkTestInventory> Inventory;
+	/** Owner-relevant peers participating in the scenario. */
 	TArray<TWeakObjectPtr<ALimenNetworkTestPeer>> Peers;
+	/** Consecutive stable frames used to settle replication state. */
 	int32 StableFrames = 0;
+	/** Time at which the scenario may finish after its final stage. */
 	double FinishTime = 0.0;
+	/** First stage observed by this client. */
 	int32 FirstObservedStage = 0;
+	/** Number of source inventory additions observed. */
 	int32 SourceAdded = 0;
+	/** Number of source inventory removals observed. */
 	int32 SourceRemoved = 0;
+	/** Number of destination inventory additions observed. */
 	int32 DestinationAdded = 0;
+	/** Number of destination inventory removals observed. */
 	int32 DestinationRemoved = 0;
+	/** Number of slot item updates observed. */
 	int32 SlotUpdates = 0;
+	/** Number of replicated slot creations observed. */
 	int32 SlotsCreated = 0;
+	/** Number of replicated slot removals observed. */
 	int32 SlotsRemoved = 0;
+	/** Whether reconnect recovery has been announced. */
 	bool bRecoveryAnnounced = false;
+	/** Whether the selected recovery connection has disconnected. */
 	bool bObservedDisconnect = false;
+	/** Connection selected for reconnect recovery. */
 	TWeakObjectPtr<UNetConnection> RecoveryConnection;
+	/** Peer that must remain connected during recovery. */
 	TWeakObjectPtr<ALimenNetworkTestPeer> InitialPeer;
+	/** Handle for the source-add callback. */
 	FDelegateHandle SourceAddedHandle;
+	/** Handle for the source-remove callback. */
 	FDelegateHandle SourceRemovedHandle;
+	/** Handle for the destination-add callback. */
 	FDelegateHandle DestinationAddedHandle;
+	/** Handle for the destination-remove callback. */
 	FDelegateHandle DestinationRemovedHandle;
+	/** Handle for the slot-update callback. */
 	FDelegateHandle SlotUpdatedHandle;
+	/** Handle for the slot-created callback. */
 	FDelegateHandle SlotCreatedHandle;
+	/** Handle for the slot-removed callback. */
 	FDelegateHandle SlotRemovedHandle;
 
+	/** Advances authoritative inventory state and handles peer synchronization. */
 	bool UpdateServer(UWorld* World)
 	{
 		if (!Inventory.IsValid())
@@ -265,6 +298,7 @@ private:
 		return false;
 	}
 
+	/** Validates replicated inventory state and acknowledges it to the server. */
 	bool UpdateClient(UWorld* World)
 	{
 		ALimenNetworkTestPeer* LocalPeer = nullptr;
@@ -375,6 +409,7 @@ private:
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryTransportServerTest, "LimenIntegration.Network.Inventory.Server",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Runs the authoritative side of the replicated inventory transport scenario. */
 bool FLimenInventoryTransportServerTest::RunTest(const FString& Parameters)
 {
 	if (FParse::Param(FCommandLine::Get(), TEXT("LimenDepartForRecovery")) &&
@@ -390,6 +425,7 @@ bool FLimenInventoryTransportServerTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryTransportClientTest, "LimenIntegration.Network.Inventory.Client",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Runs a client participant in the replicated inventory transport scenario. */
 bool FLimenInventoryTransportClientTest::RunTest(const FString& Parameters)
 {
 	if (FParse::Param(FCommandLine::Get(), TEXT("LimenDepartForRecovery")))
@@ -403,11 +439,14 @@ bool FLimenInventoryTransportClientTest::RunTest(const FString& Parameters)
 
 namespace
 {
+/** Runs repeated inventory load, transfer, and drain rounds over the network. */
 class FInventoryLoadCommand : public IAutomationLatentCommand
 {
 public:
+	/** Initializes a load-test participant and selects performance or stress mode. */
 	FInventoryLoadCommand(FAutomationTestBase* InTest, bool bInServer, bool bInStress)
 		: Test(InTest), bServer(bInServer), bStress(bInStress), Deadline(FPlatformTime::Seconds() + 300.0) {}
+	/** Unbinds callbacks and destroys server-owned test actors and items. */
 	virtual ~FInventoryLoadCommand() override
 	{
 		if (Inventory.IsValid())
@@ -425,6 +464,7 @@ public:
 			}
 		}
 	}
+	/** Advances a load-test round until completion or watchdog timeout. */
 	virtual bool Update() override
 	{
 		if (FPlatformTime::Seconds() > Deadline) { Test->AddError(TEXT("Inventory load watchdog: requires server and two clients running matching tests")); return true; }
@@ -433,8 +473,11 @@ public:
 		return bServer ? Server(World) : Client(World);
 	}
 private:
+	/** Returns the number of load rounds for the selected mode. */
 	int32 Rounds() const { return bStress ? 64 : 3; }
+	/** Returns the item count for a load round. */
 	int32 Count(int32 Round) const { return bStress ? 8 : 16 << (Round * 2); }
+	/** Totals outgoing bytes across active client connections. */
 	uint64 SentBytes(UWorld* World) const
 	{
 		uint64 Total = 0;
@@ -444,6 +487,7 @@ private:
 		}
 		return Total;
 	}
+	/** Performs the server side of the current load-test phase. */
 	bool Server(UWorld* World)
 	{
 		if (!Inventory.IsValid())
@@ -523,6 +567,7 @@ private:
 		Inventory->ForceNetUpdate();
 		return false;
 	}
+	/** Validates client state and acknowledges each stable phase. */
 	bool Client(UWorld* World)
 	{
 		ALimenNetworkTestPeer* LocalPeer = nullptr;
@@ -586,27 +631,50 @@ private:
 		if (!FinishTime) { FinishTime = FPlatformTime::Seconds() + 1.0; }
 		return FPlatformTime::Seconds() >= FinishTime;
 	}
+	/** Automation test receiving assertions and diagnostics. */
 	FAutomationTestBase* Test;
+	/** Whether this command is driving the authoritative server. */
 	bool bServer;
+	/** Whether the high-volume stress profile is selected. */
 	bool bStress;
+	/** Absolute deadline for the load test. */
 	double Deadline;
+	/** Start time of the current stage measurement. */
 	double StageStart = 0;
+	/** Earliest completion time after the last stage. */
 	double FinishTime = 0;
+	/** Outgoing byte total at the start of the current stage. */
 	uint64 BytesStart = 0;
+	/** Replicated inventory actor under test. */
 	TWeakObjectPtr<ALimenNetworkTestInventory> Inventory;
+	/** Owner-relevant peers participating in the load test. */
 	TArray<TWeakObjectPtr<ALimenNetworkTestPeer>> Peers;
+	/** Items currently created for the server-side load round. */
 	TArray<TWeakObjectPtr<ALimenNetworkTestItem>> Items;
+	/** Item actors retained by the client for lifetime checks. */
 	TArray<TWeakObjectPtr<AActor>> ClientItems;
+	/** Item identities expected through the current round's callbacks. */
 	TSet<UObject*> RoundIdentities;
-	FDelegateHandle SourceAdd, SourceRemove, DestinationAdd, DestinationRemove, SlotUpdate;
-	int32 SourceAdded = 0, SourceRemoved = 0, DestinationAdded = 0, DestinationRemoved = 0, SlotUpdates = 0;
-	int32 LastStage = 0, StableFrames = 0;
-	int32 LastAcknowledgedStage = 0, LastMeasuredStage = 0;
+	FDelegateHandle SourceAdd; /**< Handle for the source-add callback. */
+	FDelegateHandle SourceRemove; /**< Handle for the source-remove callback. */
+	FDelegateHandle DestinationAdd; /**< Handle for the destination-add callback. */
+	FDelegateHandle DestinationRemove; /**< Handle for the destination-remove callback. */
+	FDelegateHandle SlotUpdate; /**< Handle for the slot-update callback. */
+	int32 SourceAdded = 0; /**< Number of source additions observed by the client. */
+	int32 SourceRemoved = 0; /**< Number of source removals observed by the client. */
+	int32 DestinationAdded = 0; /**< Number of destination additions observed by the client. */
+	int32 DestinationRemoved = 0; /**< Number of destination removals observed by the client. */
+	int32 SlotUpdates = 0; /**< Number of slot updates observed by the client. */
+	int32 LastStage = 0; /**< Most recently observed stage. */
+	int32 StableFrames = 0; /**< Consecutive stable frames for the current stage. */
+	int32 LastAcknowledgedStage = 0; /**< Most recently acknowledged server stage. */
+	int32 LastMeasuredStage = 0; /**< Most recently measured server stage. */
 };
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryPerformanceServerTest, "LimenIntegration.Network.Performance.Inventory.Server",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
+/** Measures server-side inventory replication performance over the network. */
 bool FLimenInventoryPerformanceServerTest::RunTest(const FString& Parameters)
 {
 	ADD_LATENT_AUTOMATION_COMMAND(FInventoryLoadCommand(this, true, false));
@@ -615,6 +683,7 @@ bool FLimenInventoryPerformanceServerTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryPerformanceClientTest, "LimenIntegration.Network.Performance.Inventory.Client",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
+/** Measures client-side inventory replication performance over the network. */
 bool FLimenInventoryPerformanceClientTest::RunTest(const FString& Parameters)
 {
 	ADD_LATENT_AUTOMATION_COMMAND(FInventoryLoadCommand(this, false, false));
@@ -623,6 +692,7 @@ bool FLimenInventoryPerformanceClientTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryStressServerTest, "LimenIntegration.Network.Stress.Inventory.Server",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::StressFilter)
+/** Runs the server side of the high-volume inventory replication stress scenario. */
 bool FLimenInventoryStressServerTest::RunTest(const FString& Parameters)
 {
 	ADD_LATENT_AUTOMATION_COMMAND(FInventoryLoadCommand(this, true, true));
@@ -631,6 +701,7 @@ bool FLimenInventoryStressServerTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryStressClientTest, "LimenIntegration.Network.Stress.Inventory.Client",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::StressFilter)
+/** Runs the client side of the high-volume inventory replication stress scenario. */
 bool FLimenInventoryStressClientTest::RunTest(const FString& Parameters)
 {
 	ADD_LATENT_AUTOMATION_COMMAND(FInventoryLoadCommand(this, false, true));

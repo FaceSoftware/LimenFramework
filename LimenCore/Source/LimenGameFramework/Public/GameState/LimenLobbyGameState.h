@@ -8,6 +8,7 @@
 
 
 
+/** Game state specialization for lobby sessions. */
 UCLASS()
 class LIMENGAMEFRAMEWORK_API ALimenLobbyGameState : public ALimenGameStateBase
 {

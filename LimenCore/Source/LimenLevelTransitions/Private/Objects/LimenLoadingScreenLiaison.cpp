@@ -1,6 +1,12 @@
 ﻿// Copyright FaceSoftware. All rights reserved.
 
 
+/**
+ * @file
+ * Loading screen backend implementations: a ticked UMG widget backend (Lyra-like)
+ * and a MoviePlayer-based backend, both driven by ULimenLevelTransitionSubsystem.
+ */
+
 #include "Objects/LimenLoadingScreenLiaison.h"
 
 #include "ShaderPipelineCache.h"
@@ -17,6 +23,7 @@
 
 namespace
 {
+	// Scans all actors (and their registered components) for async initializers that are still working.
 	bool HasPendingInitializers(UWorld* World)
 	{
 		if (!World) { return false; }

@@ -1,5 +1,6 @@
 // Copyright Face Software. All Rights Reserved.
 
+/** @brief Automation tests for Limen component boundaries: command dispatch, grid spawner bounds and snap anchor lifecycle. */
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Tests/LimenComponentBoundaryTestTypes.h"
@@ -12,11 +13,16 @@
 
 namespace
 {
+/** @brief RAII fixture creating an isolated game world with helpers to spawn actors and attach components. */
 struct FCoreComponentWorld
 {
+	/** @brief Isolated game world owned by this fixture. */
 	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+	/** @brief Creates the world and makes it current for the engine. */
 	FCoreComponentWorld() { GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World); }
+	/** @brief Destroys the world and its context. */
 	~FCoreComponentWorld() { World->DestroyWorld(false); GEngine->DestroyWorldContext(World); }
+	/** @brief Spawns a bare actor with a registered root scene component. */
 	AActor* Actor()
 	{
 		AActor* Result = World->SpawnActor<AActor>();
@@ -26,6 +32,12 @@ struct FCoreComponentWorld
 		Root->RegisterComponent();
 		return Result;
 	}
+	/**
+	 * @brief Creates a component of type T on the owner, attached to its root and registered.
+	 * @tparam T Component type to create.
+	 * @param Owner Actor owning the component.
+	 * @return The created, registered component.
+	 */
 	template<typename T> T* Component(AActor* Owner)
 	{
 		T* Result = NewObject<T>(Owner);
@@ -37,6 +49,7 @@ struct FCoreComponentWorld
 };
 }
 
+/** @brief Verifies command dispatch, payload preservation and activation gating of ULimenCommandComponent. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenCommandActivationTest, "Limen.Core.Components.CommandActivationAndPayload",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
@@ -60,6 +73,7 @@ bool FLimenCommandActivationTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies grid spawner bounds checking, regeneration cleanup and invalid configuration rejection. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGridSpawnerBoundaryTest, "Limen.Core.Components.GridSpawnerBoundsAndCleanup",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
@@ -94,6 +108,7 @@ bool FLimenGridSpawnerBoundaryTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies snap anchor attach/detach behavior and cleanup when either side is destroyed. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSnapAnchorLifecycleTest, "Limen.Core.Components.SnapAnchorLifecycle",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 

@@ -1,5 +1,6 @@
 // Copyright Face Software. All Rights Reserved.
 
+/** @brief Automation tests for world-aware math: actor/pawn rotation, closest-object queries and cone traces. */
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Misc/AutomationTest.h"
@@ -12,10 +13,13 @@
 
 namespace
 {
+	/** @brief RAII fixture creating a physics-enabled game world with a helper to add blocking box components. */
 	struct FLimenTestWorld
 	{
+		/** @brief Physics-enabled game world owned by this fixture. */
 		UWorld* World;
 
+		/** @brief Creates the physics-enabled game world. */
 		FLimenTestWorld()
 		{
 			const UWorld::InitializationValues Values = UWorld::InitializationValues()
@@ -24,11 +28,18 @@ namespace
 			World = UWorld::CreateWorld(EWorldType::Game, false, NAME_None, nullptr, true, ERHIFeatureLevel::Num, &Values);
 		}
 
+		/** @brief Destroys the game world owned by this fixture. */
 		~FLimenTestWorld()
 		{
 			World->DestroyWorld(false);
 		}
 
+		/**
+		 * @brief Adds a registered 1-unit blocking box as the actor's root component and positions the actor.
+		 * @param Actor Actor to attach the box to.
+		 * @param Location Final actor location.
+		 * @return The created box component.
+		 */
 		UBoxComponent* AddBox(AActor* Actor, const FVector& Location)
 		{
 			UBoxComponent* Box = NewObject<UBoxComponent>(Actor);
@@ -43,6 +54,7 @@ namespace
 	};
 }
 
+/** @brief Verifies actor and pawn rotation around a point, including control rotation updates. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenActorRotationTest, "Limen.Core.Math.ActorRotation",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -71,6 +83,7 @@ bool FLimenActorRotationTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies closest actor/component queries, null handling and class filtering. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenClosestObjectTest, "Limen.Core.Math.ClosestObjects",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -95,6 +108,7 @@ bool FLimenClosestObjectTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies cone traces find blocking hits inside the cone and reject invalid inputs. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenConeTraceTest, "Limen.Core.Math.ConeTrace",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 

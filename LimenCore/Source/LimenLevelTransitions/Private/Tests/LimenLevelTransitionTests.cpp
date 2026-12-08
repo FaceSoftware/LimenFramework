@@ -12,43 +12,60 @@
 #include "UObject/StrongObjectPtr.h"
 #include "UObject/UObjectGlobals.h"
 
+/**
+ * @brief Friend access helper exposing the Lyra-like liaison's private state to tests.
+ */
 struct FLimenLevelTransitionTestAccess
 {
+	/** @brief Resets the cache and installs the given parameters as the current transition's settings. */
 	static void Begin(ULimenLyraLikeLoadingScreenLiaison* Liaison, ULimenLoadingScreenParameters* Settings)
 	{
 		Liaison->Cache = {};
 		Liaison->CurrentLoadingScreenSettings = TStrongObjectPtr<ULimenLoadingScreenParameters>(Settings);
 	}
+	/** @brief Returns whether the liaison currently considers a loading screen pending. */
 	static bool Pending(ULimenLyraLikeLoadingScreenLiaison* Liaison) { return Liaison->ShouldShowLoadingScreen(); }
+	/** @brief Invokes the private PreLoadMap handler for the given map. */
 	static void PreLoad(ULimenLyraLikeLoadingScreenLiaison* Liaison, const FWorldContext& Context, const FString& Map)
 	{
 		Liaison->HandlePreLoadMap(Context, Map);
 	}
+	/** @brief Installs parameters and fires the private movie-playback-started handler. */
 	static void StartMovie(ULimenMoviePlayerLoadingScreenLiaison* Liaison, ULimenLoadingScreenParameters* Settings)
 	{
 		Liaison->CurrentLoadingScreenSettings = TStrongObjectPtr<ULimenLoadingScreenParameters>(Settings);
 		Liaison->HandleMoviePlaybackStarted();
 	}
+	/** @brief Fires the private movie-playback-finished handler. */
 	static void FinishMovie(ULimenMoviePlayerLoadingScreenLiaison* Liaison) { Liaison->HandleMoviePlaybackFinished(); }
 };
 
 namespace
 {
+	/**
+	 * @brief RAII fixture creating a minimal game world with a timer manager for transition tests.
+	 */
 	struct FTransitionWorld
 	{
+		/** @brief Preserves the global frame counter while the fixture is alive. */
 		TGuardValue<uint64> FrameScope{GFrameCounter, GFrameCounter};
+		/** @brief Minimal game world used by transition tests. */
 		UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+		/** @brief Registers and initializes the world context and timer manager. */
 		FTransitionWorld()
 		{
 			GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
 			World->InitializeActorsForPlay(FURL());
 			Advance(0.f);
 		}
+		/** @brief Destroys the fixture world and unregisters its world context. */
 		~FTransitionWorld() { World->DestroyWorld(false); GEngine->DestroyWorldContext(World); }
+		/** @brief Advances the frame counter and ticks the world's timer manager by the given seconds. */
 		void Advance(float Seconds) { ++GFrameCounter; World->GetTimerManager().Tick(Seconds); }
 	};
 }
 
+/** @brief Verifies async initializers block completion exactly once each, including late joiners and component initializers. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenTransitionInitializerTest,
 	"Limen.Core.LevelTransitions.ZeroMultipleAndLateInitializers",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
@@ -89,6 +106,7 @@ bool FLimenTransitionInitializerTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies completion fires exactly once per transition and teardown detaches all delegates safely. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenTransitionCompletionTest,
 	"Limen.Core.LevelTransitions.CompletionOnceRepeatedAndTeardown",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
@@ -132,6 +150,7 @@ bool FLimenTransitionCompletionTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies per-map settings selection, fallback usage and safe handling of missing worlds/settings. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenTransitionSelectionTest,
 	"Limen.Core.LevelTransitions.RepeatedSelectionAndMissingWorld",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
@@ -158,6 +177,7 @@ bool FLimenTransitionSelectionTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies the subsystem behaves safely when no backend liaison is configured, including repeated teardown. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenTransitionAbsentBackendTest,
 	"Limen.Core.LevelTransitions.AbsentBackendAndRepeatedTeardown",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
@@ -174,6 +194,7 @@ bool FLimenTransitionAbsentBackendTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies movie player activation/deactivation lifecycle and that late or duplicate finish callbacks are ignored. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenTransitionMovieLifecycleTest,
 	"Limen.Core.LevelTransitions.MovieLifecycleAndTeardown",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)

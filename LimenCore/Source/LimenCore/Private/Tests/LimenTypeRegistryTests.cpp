@@ -1,5 +1,6 @@
 // Copyright Face Software. All Rights Reserved.
 
+/** @brief Automation test for FLimenTypeRegistry: concurrent type ID initialization stays unique and stable. */
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "LimenCore.h"
@@ -9,8 +10,14 @@
 
 namespace
 {
+/** @brief Unique marker type used to request a distinct type ID per template instantiation. */
 template<int32 Index> struct TLimenConcurrentRegistryType {};
 
+/**
+ * @brief Initializes many type IDs in parallel and checks they are unique, stable and non-zero.
+ * @param Test Automation test to report assertions through.
+ * @param Indices Compile-time sequence selecting how many types to check.
+ */
 template<int32... Indices>
 void CheckRegistryTypes(FAutomationTestBase& Test, std::integer_sequence<int32, Indices...>)
 {
@@ -30,6 +37,7 @@ void CheckRegistryTypes(FAutomationTestBase& Test, std::integer_sequence<int32, 
 }
 }
 
+/** @brief Verifies that 128 concurrently initialized type IDs are all distinct and stable. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenTypeRegistryConcurrentTest, "Limen.Core.TypeRegistry.ConcurrentTypeInitialization",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 

@@ -9,6 +9,7 @@
 #include "Misc/Base64.h"
 #include "Misc/SecureHash.h"
 
+/** @brief Verifies encryption round trips across block boundaries and empty inputs. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenOnlineEncryptionRoundTripTest,
 	"Limen.Online.Utils.EncryptionRoundTrip",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
@@ -46,6 +47,7 @@ bool FLimenOnlineEncryptionRoundTripTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies encryption keys use all UTF-8 bytes. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenOnlineUnicodeKeyTest,
 	"Limen.Online.Utils.UnicodeKeyUsesAllUtf8Bytes",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
@@ -73,6 +75,7 @@ bool FLimenOnlineUnicodeKeyTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies malformed and unsupported ciphertext is rejected. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenOnlineMalformedCiphertextTest,
 	"Limen.Online.Utils.RejectsMalformedCiphertext",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
@@ -100,6 +103,7 @@ bool FLimenOnlineMalformedCiphertextTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies binary plaintext preserves trailing zero bytes. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenOnlineTrailingZeroBytesTest,
 	"Limen.Online.Utils.TrailingZeroBytes",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
@@ -121,6 +125,7 @@ bool FLimenOnlineTrailingZeroBytesTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies compatibility with legacy zero-padded ciphertext. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenOnlineLegacyEncryptionTest,
 	"Limen.Online.Utils.LegacyCiphertextCompatibility",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
@@ -166,6 +171,7 @@ bool FLimenOnlineLegacyEncryptionTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies validation of versioned ciphertext padding. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenOnlineEncryptionPaddingTest,
 	"Limen.Online.Utils.VersionedPaddingValidation",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
@@ -200,6 +206,7 @@ bool FLimenOnlineEncryptionPaddingTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Measures encryption and decryption scaling across payload sizes. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenEncryptionScalingTest, "LimenPerformance.Online.Encryption.PayloadScaling",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
 

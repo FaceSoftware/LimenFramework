@@ -9,6 +9,7 @@
 #include "LogMacros/LimenLogMacros.h"
 
 
+/** Initializes visibility, focus, and z-order defaults for the widget. */
 ULimenWidget::ULimenWidget(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
 {
 	SetIsFocusable(false);
@@ -18,6 +19,7 @@ ULimenWidget::ULimenWidget(const FObjectInitializer& ObjectInitializer) : Super(
 	WidgetLevel = 0;
 }
 
+/** Registers internal visibility-change handling after construction. */
 void ULimenWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
@@ -27,6 +29,7 @@ void ULimenWidget::NativeConstruct()
 	OnLimenVisibilityChanged.AddUObject(this, &ThisClass::WidgetVisibilityChanged_Internal);
 }
 
+/** Clears delegates and animations before destruction. */
 void ULimenWidget::NativeDestruct()
 {
 	CurrentShownDelegate.Unbind();
@@ -39,14 +42,17 @@ void ULimenWidget::NativeDestruct()
 	Super::NativeDestruct();
 }
 
+/** Extension point called when the widget is shown. */
 void ULimenWidget::WidgetVisible()
 {
 }
 
+/** Extension point called when the widget is hidden. */
 void ULimenWidget::WidgetHidden()
 {
 }
 
+/** Shows the widget, optionally bypassing its show animation. */
 bool ULimenWidget::ShowWidget(const bool bSkipAnimation)
 {
 	if (bIsAnimating) return false;
@@ -79,6 +85,7 @@ bool ULimenWidget::ShowWidget(const bool bSkipAnimation)
 	return true;
 }
 
+/** Shows the widget and invokes a callback when showing completes. */
 void ULimenWidget::ShowWidget(const FLimenWidgetShown& OnWidgetShown)
 {
 	if (IsShowing() && !IsAnimating())
@@ -92,17 +99,20 @@ void ULimenWidget::ShowWidget(const FLimenWidgetShown& OnWidgetShown)
 	if (!ShowWidget(false)) CurrentShownDelegate.Unbind();
 }
 
+/** Returns the configured show animation duration, or zero if absent. */
 float ULimenWidget::GetShowAnimationDuration() const
 {
 	return ShowAnimation ? ShowAnimation->GetEndTime() : 0.f;
 }
 
+/** Stops a hide animation and forces the widget to show. */
 bool ULimenWidget::ForceShowWidget(bool bSkipAnimation)
 {
 	StopHideAnimationWithFlush();
 	return ShowWidget(bSkipAnimation);
 }
 
+/** Hides the widget, optionally skipping animation or overriding current state. */
 bool ULimenWidget::HideWidget(const bool bSkipAnimation, const bool bForce)
 {
 	if (bForce || (!bIsAnimating && !IsHiding()))
@@ -127,17 +137,20 @@ bool ULimenWidget::HideWidget(const bool bSkipAnimation, const bool bForce)
 	return false;
 }
 
+/** Returns the configured hide animation duration, or zero if absent. */
 float ULimenWidget::GetHideAnimationDuration() const
 {
 	return HideAnimation ? HideAnimation->GetEndTime() : 0.f;
 }
 
+/** Stops a show animation and forces the widget to hide. */
 bool ULimenWidget::ForceHideWidget(bool bSkipAnimation)
 {
 	StopShowAnimationWithFlush();
 	return HideWidget(bSkipAnimation);
 }
 
+/** Hides the widget and invokes a Blueprint callback when hiding completes. */
 void ULimenWidget::HideWidgetWithCallback(FLimenBlueprintWidgetHidden OnWidgetHidden)
 {
 	if (IsHiding() && !IsAnimating())
@@ -151,6 +164,7 @@ void ULimenWidget::HideWidgetWithCallback(FLimenBlueprintWidgetHidden OnWidgetHi
 	if (!HideWidget()) CurrentBlueprintDelegate.Unbind();
 }
 
+/** Hides the widget and invokes a native callback when hiding completes. */
 void ULimenWidget::HideWidget(const FLimenWidgetHidden& OnWidgetHidden, const bool bForce)
 {
 	if (!bForce && IsHiding() && !IsAnimating())
@@ -164,6 +178,7 @@ void ULimenWidget::HideWidget(const FLimenWidgetHidden& OnWidgetHidden, const bo
 	if (!HideWidget(false, bForce)) CurrentHiddenDelegate.Unbind();
 }
 
+/** Hides the widget before removing it from its parent. */
 void ULimenWidget::RemoveFromParent()
 {
 	if (!GetParent() && !IsInViewport())
@@ -182,11 +197,13 @@ void ULimenWidget::RemoveFromParent()
 	}));
 }
 
+/** Immediately removes the widget without playing a hide animation. */
 void ULimenWidget::InstantlyRemoveFromParent()
 {
 	Super::RemoveFromParent();
 }
 
+/** Toggles between the configured visible and hidden states. */
 void ULimenWidget::ToggleWidgetVisibility()
 {
 	if (IsShowing())
@@ -199,79 +216,94 @@ void ULimenWidget::ToggleWidgetVisibility()
 	}
 }
 
+/** Returns whether the widget is attached and in its visible state. */
 bool ULimenWidget::IsShowing() const
 {	
 	return (GetParent() || IsInViewport()) && GetVisibility() == DefaultVisibleState;
 }
 
+/** Returns whether the widget is attached and in its hidden state. */
 bool ULimenWidget::IsHiding() const
 {
 	return (GetParent() || IsInViewport()) && GetVisibility() == DefaultHiddenState;
 }
 
+/** Returns whether a show or hide animation is running. */
 bool ULimenWidget::IsAnimating() const
 {
 	return bIsAnimating;
 }
 
+/** Sets the viewport z-order used when showing this widget. */
 void ULimenWidget::SetWidgetLevel(const int32 NewLevel)
 {
 	WidgetLevel = NewLevel;
 }
 
+/** Returns this widget's viewport z-order. */
 uint8 ULimenWidget::GetWidgetLevel() const
 {
 	return WidgetLevel;
 }
 
+/** Sets the visibility assigned when the widget is shown. */
 void ULimenWidget::SetDefaultVisibleState(const ESlateVisibility NewDefaultVisibleState)
 {
 	DefaultVisibleState = NewDefaultVisibleState;
 }
 
+/** Sets the visibility assigned when the widget is hidden. */
 void ULimenWidget::SetDefaultHiddenState(const ESlateVisibility NewDefaultHiddenState)
 {
 	DefaultHiddenState = NewDefaultHiddenState;
 }
 
+/** Returns the configured visible state. */
 ESlateVisibility ULimenWidget::GetDefaultVisibleState() const
 {
 	return DefaultVisibleState;
 }
 
+/** Returns the configured hidden state. */
 ESlateVisibility ULimenWidget::GetDefaultHiddenState() const
 {
 	return DefaultHiddenState;
 }
 
+/** Stops and flushes the show animation. */
 void ULimenWidget::StopShowAnimationWithFlush()
 {
 	StopAnimation(ShowAnimation.Get());
 	FlushAnimations();
 }
 
+/** Stops and flushes the hide animation. */
 void ULimenWidget::StopHideAnimationWithFlush()
 {
 	StopAnimation(HideAnimation.Get());
 	FlushAnimations();
 }
 
+/** Stops and flushes all widget animations. */
 void ULimenWidget::StopAllAnimationsWithFlush()
 {
 	StopAllAnimations();
 	FlushAnimations();
 }
 
+/** Adds the widget to the viewport at its configured z-order. */
 void ULimenWidget::ShowWidgetMethod()
 {
 	AddToViewport(WidgetLevel);
 }
 
+/** Applies the configured hidden visibility state. */
 void ULimenWidget::HideWidgetMethod()
 {
 	SetVisibility(DefaultHiddenState);
 }
 
+/** Shows every nested Limen widget in the widget tree. */
 void ULimenWidget::ShowAllChildren()
 {
 	TArray<UWidget*> Widgets;
@@ -288,6 +320,7 @@ void ULimenWidget::ShowAllChildren()
 	}
 }
 
+/** Recursively hides nested Limen widgets. */
 void ULimenWidget::HideAllChildren()
 {
 	if (!WidgetTree)
@@ -311,6 +344,7 @@ void ULimenWidget::HideAllChildren()
 	}
 }
 
+/** Executes pending completion callbacks and broadcasts animation completion. */
 void ULimenWidget::WidgetAnimationEnd_Internal(const bool bVisible)
 {
 	if (bVisible)
@@ -340,10 +374,12 @@ void ULimenWidget::WidgetAnimationEnd_Internal(const bool bVisible)
 	
 }
 
+/** Internal hook for visibility-change notifications. */
 void ULimenWidget::WidgetVisibilityChanged_Internal(const bool bVisible)
 {
 }
 
+/** Removes and marks the widget for garbage collection after a hide. */
 void ULimenWidget::DestroyWidgetInternal(const bool bIsHideAnimation)
 {
 	if (!bIsHideAnimation)
@@ -356,11 +392,13 @@ void ULimenWidget::DestroyWidgetInternal(const bool bIsHideAnimation)
 	MarkAsGarbage();
 }
 
+/** Handles completion of the show animation state callback. */
 void ULimenWidget::ShowAnimationFinished(FWidgetAnimationState& State)
 {
 	ShowAnimationFinished();
 }
 
+/** Completes showing and notifies listeners. */
 void ULimenWidget::ShowAnimationFinished()
 {
 	bIsAnimating = false;
@@ -368,11 +406,13 @@ void ULimenWidget::ShowAnimationFinished()
 	OnLimenAnimationFinished.Broadcast(true);
 }
 
+/** Handles completion of the hide animation state callback. */
 void ULimenWidget::HideAnimationFinished(FWidgetAnimationState& State)
 {
 	HideAnimationFinished();
 }
 
+/** Completes hiding and notifies listeners. */
 void ULimenWidget::HideAnimationFinished()
 {
 	bIsAnimating = false;

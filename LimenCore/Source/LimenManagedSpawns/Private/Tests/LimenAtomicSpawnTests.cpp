@@ -11,11 +11,17 @@
 
 namespace
 {
+	/**
+	 * @brief RAII fixture creating a minimal game world with an atomic spawn manager and helper spawner setup.
+	 */
 	struct FAtomicSpawnTestWorld
 	{
+		/** @brief Isolated game world hosting the manager and spawn fixtures. */
 		UWorld* World;
+		/** @brief Atomic spawn manager under test. */
 		ALimenAtomicSpawnManager* Manager;
 
+		/** @brief Creates the test world (no physics, navigation or AI) and spawns the manager. */
 		FAtomicSpawnTestWorld()
 		{
 			const UWorld::InitializationValues Values = UWorld::InitializationValues()
@@ -25,8 +31,10 @@ namespace
 			Manager = World->SpawnActor<ALimenAtomicSpawnManager>();
 		}
 
+		/** @brief Destroys the fixture world and its actors. */
 		~FAtomicSpawnTestWorld() { World->DestroyWorld(false); }
 
+		/** @brief Spawns an owner actor with an active atomic spawner component carrying the given tag. */
 		ULimenAtomicSpawner* AddSpawner(FName Tag)
 		{
 			AActor* Owner = World->SpawnActor<AActor>();
@@ -40,9 +48,11 @@ namespace
 	};
 }
 
+/** @brief Verifies tag matching, per-spawner caps, inactive exclusion and exact-total distribution across passes. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAtomicSpawnBatchTest, "Limen.ManagedSpawns.BatchesAndTags",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** @brief Tests tag selection, inactive-spawner exclusion, per-spawner limits and repeated batch distribution. */
 bool FLimenAtomicSpawnBatchTest::RunTest(const FString& Parameters)
 {
 	ULimenGlobalRandomStreamSubsystem* Random = ULimenGlobalRandomStreamSubsystem::Get();
@@ -95,9 +105,11 @@ bool FLimenAtomicSpawnBatchTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies empty requests, zero amounts, null classes and inactive spawners are safe no-ops. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAtomicSpawnEmptyTest, "Limen.ManagedSpawns.EmptyRequests",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** @brief Tests empty and invalid spawn requests as safe no-ops. */
 bool FLimenAtomicSpawnEmptyTest::RunTest(const FString& Parameters)
 {
 	FAtomicSpawnTestWorld Context;
@@ -112,9 +124,11 @@ bool FLimenAtomicSpawnEmptyTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies failed spawns (abstract class, missing world) are excluded from results and floor snapping. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAtomicSpawnFailureTest, "Limen.ManagedSpawns.FailedSpawnWithFloorSnap",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** @brief Tests that missing worlds and failed actor spawns are excluded from results and bookkeeping. */
 bool FLimenAtomicSpawnFailureTest::RunTest(const FString& Parameters)
 {
 	ULimenGlobalRandomStreamSubsystem* Random = ULimenGlobalRandomStreamSubsystem::Get();
@@ -136,9 +150,11 @@ bool FLimenAtomicSpawnFailureTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Performance workload measuring spawn cost across spawner and actor count combinations. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAtomicSpawnScalingTest, "LimenPerformance.Core.ManagedSpawns.ActorScaling",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
 
+/** @brief Measures atomic spawning across a reproducible matrix of spawner and actor counts. */
 bool FLimenAtomicSpawnScalingTest::RunTest(const FString& Parameters)
 {
 	ULimenGlobalRandomStreamSubsystem* Random = ULimenGlobalRandomStreamSubsystem::Get();

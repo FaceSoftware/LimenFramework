@@ -17,16 +17,20 @@
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGameplayAssessmentTest, "Limen.Interaction.Gameplay.InteractInventoryEquipUseSaveRestore",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Exercises interaction, pickup, equipment, save, and restoration as one gameplay flow. */
 bool FLimenGameplayAssessmentTest::RunTest(const FString& Parameters)
 {
 	struct FWorldScope
 	{
+		/** Temporary gameplay world used by the assessment. */
 		UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+		/** Registers and initializes the temporary gameplay world. */
 		FWorldScope()
 		{
 			GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
 			World->InitializeActorsForPlay(FURL());
 		}
+		/** Destroys the world and releases its engine world context. */
 		~FWorldScope() { World->DestroyWorld(false); GEngine->DestroyWorldContext(World); }
 	} Scope;
 	auto* Controller = Scope.World->SpawnActor<APlayerController>();

@@ -6,9 +6,7 @@
 #include "Components/Widget.h"
 #include "LimenCenteredScrollBox.generated.h"
 
-/**
- * 
- */
+/** UMG widget intended to display scrollable content centered horizontally; it currently declares no custom properties or behavior. */
 UCLASS()
 class LIMENWIDGETS_API ULimenCenteredScrollBox : public UWidget
 {

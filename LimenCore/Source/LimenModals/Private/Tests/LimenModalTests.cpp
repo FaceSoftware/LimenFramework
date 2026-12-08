@@ -7,9 +7,11 @@
 #include "Subsystems/LimenModalsSubsystem.h"
 #include "Misc/AutomationTest.h"
 
+/** @brief Verifies modal parameters and accepted/rejected response delivery. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenModalResponseTest, "Limen.Modals.NativeParamsAndResults",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Checks parameter updates and delivery of accepted and rejected modal responses. */
 bool FLimenModalResponseTest::RunTest(const FString& Parameters)
 {
 	ULimenTestNativeModal* Modal = NewObject<ULimenTestNativeModal>();
@@ -38,9 +40,11 @@ bool FLimenModalResponseTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies async modal actions safely finish when their world context is invalid or lacks a game instance. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenModalInvalidContextTest, "Limen.Modals.AsyncInvalidContext",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Checks async modal actions terminate safely for invalid world contexts. */
 bool FLimenModalInvalidContextTest::RunTest(const FString& Parameters)
 {
 	ULimenTestNativeModal* Listener = NewObject<ULimenTestNativeModal>();

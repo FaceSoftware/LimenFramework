@@ -25,6 +25,7 @@ void ULimenProjectileFireMethod::ProcessFire(AController* Controller, APawn* Paw
 	}
 }
 
+/** Spawns a single projectile at the weapon's firing transform and schedules its expiry. */
 void ULimenProjectileFireMethod::ProcessFireInternal(AController* Controller, APawn* Pawn, ALimenWeapon* Weapon)
 {
 	FVector FiringLocation;
@@ -55,6 +56,7 @@ void ULimenProjectileFireMethod::Deinitialize()
 	Super::Deinitialize();
 }
 
+/** Destroys a still-valid projectile and removes its weak reference from tracking. */
 void ULimenProjectileFireMethod::RemoveProjectile(const TWeakObjectPtr<AActor>& Projectile)
 {
 	if (!Projectile.IsValid()) { return; }

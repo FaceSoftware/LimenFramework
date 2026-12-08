@@ -86,6 +86,8 @@ void ULimenNotificationComponent::DisplayNextNotification()
 	PendingNotifications.RemoveAt(0);
 	ActiveNotifications.Add(Notification, FTimerHandle());	
 
+	// Fall back to the component default when the notification's duration is invalid,
+	// and finally to 3 seconds if that is also unusable.
 	float DisplayTime = Notification->UseCustomDisplayTime()
 		? Notification->GetDisplayTime()
 		: DefaultNotificationDisplayTime;

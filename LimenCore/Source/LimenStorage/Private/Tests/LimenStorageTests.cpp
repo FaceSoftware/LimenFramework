@@ -15,13 +15,17 @@ namespace
 	class FTestStorage : public FLimenStorageSubsystem
 	{
 	public:
+		/** @brief Selects the storage mode used by this test adapter. */
 		explicit FTestStorage(EStorageType Type = EStorageType::Static) { StorageType = Type; }
 		using FLimenStorageSubsystem::AddItem;
 		using FLimenStorageSubsystem::RemoveItem;
 		using FLimenStorageSubsystem::GenerateNewSaveData;
 		using FLimenStorageSubsystem::GetCurrentSaveData;
+		/** @brief Returns the configured save slot name. */
 		const FString& GetSaveName() const { return SaveDataName; }
+		/** @brief Overrides the save slot name for an isolated test. */
 		void SetSaveName(const FString& Name) { SaveDataName = Name; }
+		/** @brief Runs the selected load operation against a serialized record. */
 		void LoadRecord(const UClass* Class, FObjectSaveData& Record) { GetLoadFunctor()(Class, Record); }
 	};
 }
@@ -29,6 +33,7 @@ namespace
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStorageRegistryTest, "Limen.Storage.Registry.DuplicateAndMissing",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
+/** @brief Verifies storage registration, duplicate handling, and missing-item behavior. */
 bool FLimenStorageRegistryTest::RunTest(const FString& Parameters)
 {
 	FTestStorage Storage;
@@ -52,6 +57,7 @@ bool FLimenStorageRegistryTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStorageFilterTest, "Limen.Storage.Lookup.ClassFilters",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
+/** @brief Verifies class-filtered storage lookups and category enumeration. */
 bool FLimenStorageFilterTest::RunTest(const FString& Parameters)
 {
 	FTestStorage Storage;
@@ -74,6 +80,7 @@ bool FLimenStorageFilterTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStorageInvalidRecordTest, "Limen.Storage.Load.EmptyRecord",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
+/** @brief Verifies empty serialized records preserve existing storage state. */
 bool FLimenStorageInvalidRecordTest::RunTest(const FString& Parameters)
 {
 	FTestStorage Storage;
@@ -92,6 +99,7 @@ bool FLimenStorageInvalidRecordTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStorageDynamicLoadTest, "Limen.Storage.Load.DynamicAndCorruptRecords",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
+/** @brief Verifies dynamic storage loading skips corrupt records and invalid classes. */
 bool FLimenStorageDynamicLoadTest::RunTest(const FString& Parameters)
 {
 	FTestStorage Storage(FLimenStorageSubsystem::EStorageType::Dynamic);
@@ -124,6 +132,7 @@ bool FLimenStorageDynamicLoadTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStorageInitializationTest, "Limen.Storage.Lifecycle.InitialSaveAndReload",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
+/** @brief Verifies initialization, persistence, reload, and teardown behavior. */
 bool FLimenStorageInitializationTest::RunTest(const FString& Parameters)
 {
 	TStrongObjectPtr<UGameInstance> GameInstance(NewObject<UGameInstance>());
@@ -164,6 +173,7 @@ bool FLimenStorageInitializationTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStorageDefaultSlotTest, "Limen.Storage.Lifecycle.DefaultSlotAndMissingDependency",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
+/** @brief Verifies default slot naming and handling of missing initialization dependencies. */
 bool FLimenStorageDefaultSlotTest::RunTest(const FString& Parameters)
 {
 	AddExpectedError(TEXT("Storage initialization requires a save subsystem"), EAutomationExpectedErrorFlags::Contains, 3);

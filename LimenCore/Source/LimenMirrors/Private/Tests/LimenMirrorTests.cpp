@@ -10,17 +10,24 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 
+/** @brief Provides controlled access to mirror components for lifecycle tests. */
 struct FLimenMirrorTestAccess
 {
+	/** @brief Returns the mirror's scene capture component. */
 	static USceneCaptureComponent2D* Capture(ALimenSceneCaptureMirror* Mirror) { return Mirror->SceneCapture; }
+	/** @brief Returns the mirror's capture pivot. */
 	static USceneComponent* Pivot(ALimenSceneCaptureMirror* Mirror) { return Mirror->SceneCapturePivot; }
+	/** @brief Returns the mirror surface mesh. */
 	static UStaticMeshComponent* Mesh(ALimenSceneCaptureMirror* Mirror) { return Mirror->MirrorMesh; }
+	/** @brief Assigns the cached local player controller. */
 	static void Controller(ALimenSceneCaptureMirror* Mirror, APlayerController* Controller) { Mirror->LocalPlayerController = Controller; }
 };
 
+/** @brief Verifies mirror capture setup and safe behavior across viewport, camera, and actor lifecycle changes. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenMirrorLifecycleTest, "Limen.Mirrors.Capture.HeadlessAndCameraLifecycle",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Exercises mirror capture setup and camera/view lifecycle behavior. */
 bool FLimenMirrorLifecycleTest::RunTest(const FString& Parameters)
 {
 	const UWorld::InitializationValues Values = UWorld::InitializationValues()

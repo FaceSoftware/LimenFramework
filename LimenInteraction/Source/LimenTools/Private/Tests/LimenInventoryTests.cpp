@@ -15,9 +15,12 @@ namespace
 
 struct FInventoryTestContext
 {
+	/** World used to spawn inventory item actors. */
 	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+	/** Inventory instance exercised by a test. */
 	TStrongObjectPtr<ULimenInventoryComponent> Inventory{NewObject<ULimenInventoryComponent>()};
 
+	/** Destroys the test world after its actors are no longer needed. */
 	~FInventoryTestContext()
 	{
 		if (World)
@@ -26,6 +29,7 @@ struct FInventoryTestContext
 		}
 	}
 
+	/** Spawns an item actor in the fixture world. */
 	template <typename T>
 	T* SpawnItem()
 	{
@@ -41,6 +45,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventorySpecificItemTest,
 	"Limen.Interaction.Inventory.SpecificItemRemoval",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies removal targets an exact item instance and emits events only on success. */
 bool FLimenInventorySpecificItemTest::RunTest(const FString& Parameters)
 {
 	FInventoryTestContext Context;
@@ -92,6 +97,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryMembershipTest,
 	"Limen.Interaction.Inventory.MembershipWithoutRegistry",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies inventory membership depends on its registry rather than global lookup. */
 bool FLimenInventoryMembershipTest::RunTest(const FString& Parameters)
 {
 	FInventoryTestContext Context;
@@ -111,6 +117,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryCountedRemovalTest,
 	"Limen.Interaction.Inventory.CountedRemovalBookkeeping",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies counted removal updates registries, events, and empty state consistently. */
 bool FLimenInventoryCountedRemovalTest::RunTest(const FString& Parameters)
 {
 	FInventoryTestContext Context;
@@ -172,6 +179,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryCountBoundariesTest,
 	"Limen.Interaction.Inventory.CountedRemovalBoundaries",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Covers extreme and ordinary request counts for counted inventory removal. */
 bool FLimenInventoryCountBoundariesTest::RunTest(const FString& Parameters)
 {
 	const int32 Counts[] = {MIN_int32, -1, 0, 1, 2, 3, MAX_int32};
@@ -229,6 +237,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryAuthorityReplicationTest,
 	"Limen.Interaction.Inventory.AuthorityReplicationLifecycle",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies authority-side inventory changes keep replicated entries synchronized. */
 bool FLimenInventoryAuthorityReplicationTest::RunTest(const FString& Parameters)
 {
 	FInventoryTestContext Context;

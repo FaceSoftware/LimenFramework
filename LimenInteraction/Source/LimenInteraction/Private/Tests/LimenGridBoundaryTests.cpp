@@ -14,12 +14,17 @@
 namespace
 {
 
+/** Owns the world, item database, and grid inventory used by boundary tests. */
 struct FGridBoundaryFixture
 {
+	/** Game world in which the test inventory and items are spawned. */
 	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+	/** Database containing the fixture's single item definition. */
 	TStrongObjectPtr<ULimenGridBoundaryDatabase> Database{NewObject<ULimenGridBoundaryDatabase>()};
+	/** Configured inventory under test. */
 	TStrongObjectPtr<ULimenGridBoundaryInventory> Inventory;
 
+	/** Creates and initializes a grid inventory with the requested test definition. */
 	FGridBoundaryFixture(const FIntVector2& GridSize, const FIntVector2& ItemSize, bool bStack = false, bool bDatabase = true)
 	{
 		GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
@@ -39,6 +44,7 @@ struct FGridBoundaryFixture
 		if (!Inventory->HasBeenInitialized()) { Inventory->InitializeComponent(); }
 	}
 
+	/** Destroys the inventory and releases the fixture world context. */
 	~FGridBoundaryFixture()
 	{
 		Inventory->DestroyComponent();
@@ -46,6 +52,7 @@ struct FGridBoundaryFixture
 		GEngine->DestroyWorldContext(World);
 	}
 
+	/** Spawns a test item in the fixture world. */
 	ALimenNetworkTestItem* SpawnItem() { return World->SpawnActor<ALimenNetworkTestItem>(); }
 };
 
@@ -55,6 +62,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGridBoundaryOccupancyTest,
 	"Limen.Interaction.GridInventory.Boundary.OccupancyEdgesRemovalAndFull",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies grid occupancy, boundaries, and cleanup when adding and removing items. */
 bool FLimenGridBoundaryOccupancyTest::RunTest(const FString& Parameters)
 {
 	FGridBoundaryFixture Fixture(FIntVector2(2, 2), FIntVector2(2, 2));
@@ -100,6 +108,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGridBoundaryRotationTest,
 	"Limen.Interaction.GridInventory.Boundary.RotationSearch",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies rotated footprints are considered during placement queries and insertion. */
 bool FLimenGridBoundaryRotationTest::RunTest(const FString& Parameters)
 {
 	FGridBoundaryFixture Fixture(FIntVector2(2, 3), FIntVector2(3, 2));
@@ -126,6 +135,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGridBoundaryStackOriginTest,
 	"Limen.Interaction.GridInventory.Boundary.StackRequiresRoot",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies stack operations are restricted to the footprint's root cell. */
 bool FLimenGridBoundaryStackOriginTest::RunTest(const FString& Parameters)
 {
 	FGridBoundaryFixture Fixture(FIntVector2(3, 1), FIntVector2(2, 1), true);
@@ -145,6 +155,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGridBoundaryChildRemovalTest,
 	"Limen.Interaction.GridInventory.Boundary.ChildCoordinateRemoval",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies removing an item through a child coordinate clears its full footprint. */
 bool FLimenGridBoundaryChildRemovalTest::RunTest(const FString& Parameters)
 {
 	FGridBoundaryFixture Fixture(FIntVector2(3, 3), FIntVector2(2, 2));
@@ -172,6 +183,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGridBoundaryMissingDatabaseTest,
 	"Limen.Interaction.GridInventory.Boundary.MissingDatabase",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies grid placement safely rejects operations without an item database. */
 bool FLimenGridBoundaryMissingDatabaseTest::RunTest(const FString& Parameters)
 {
 	FGridBoundaryFixture Fixture(FIntVector2(2, 2), FIntVector2(1, 1), false, false);
@@ -190,6 +202,7 @@ bool FLimenGridBoundaryMissingDatabaseTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGridScalingTest, "LimenPerformance.Interaction.Grid.OperationsByItemCount",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
 
+/** Measures grid placement and removal across increasing inventory sizes. */
 bool FLimenGridScalingTest::RunTest(const FString& Parameters)
 {
 	for (const int32 Side : {4, 8, 16})

@@ -1,6 +1,12 @@
 ﻿// Copyright Face Software. All Rights Reserved.
 
 
+/**
+ * @file
+ * Level transition subsystem implementation: creates the configured loading screen
+ * backend liaison and forwards its PSO progress and completion events.
+ */
+
 #include "Subsystems/LimenLevelTransitionSubsystem.h"
 
 #include "Developer/LimenLoadingScreenSettings.h"

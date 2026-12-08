@@ -7,6 +7,7 @@
 #include "BlueprintLibraries/LimenMath.h"
 
 
+/** @brief Initializes the numeric setting's default and current values. */
 ULimenValueSetting::ULimenValueSetting() : DefaultSettingValue(0.f),
                                            DecimalsDisplayed(0),
                                            CurrentSettingValue(0.f),
@@ -14,31 +15,37 @@ ULimenValueSetting::ULimenValueSetting() : DefaultSettingValue(0.f),
 {
 }
 
+/** @brief Returns the minimum increment used when changing the value. */
 float ULimenValueSetting::GetMinValuePerChange() const
 {
 	return MinValuePerChange;
 }
 
+/** @brief Returns the number of displayed decimal places. */
 int32 ULimenValueSetting::GetDecimalCount() const
 {
 	return DecimalsDisplayed;
 }
 
+/** @brief Returns the configured numeric range. */
 const TArray<float>& ULimenValueSetting::GetSettingValues() const &
 {
 	return ValueRange;
 }
 
+/** @brief Returns the current, potentially unapplied, numeric value. */
 float ULimenValueSetting::GetCurrentValue() const
 {
 	return CurrentSettingValue;
 }
 
+/** @brief Returns the numeric value most recently applied. */
 float ULimenValueSetting::GetAppliedValue() const
 {
 	return AppliedSettingValue;
 }
 
+/** @brief Checks that a value is finite and within the configured range. */
 bool ULimenValueSetting::IsValueValid(const float& Test)
 {
 	return ValueRange.Num() == 2 && FMath::IsFinite(Test)
@@ -46,6 +53,7 @@ bool ULimenValueSetting::IsValueValid(const float& Test)
 		&& Test >= ValueRange[0] && Test <= ValueRange[1];
 }
 
+/** @brief Validates and stores a new numeric value, notifying listeners on success. */
 bool ULimenValueSetting::SetNewValue(const float& NewValue)
 {	
 	if (!CanEdit() || !IsValueValid(NewValue))
@@ -62,18 +70,21 @@ bool ULimenValueSetting::SetNewValue(const float& NewValue)
 	return true;
 }
 
+/** @brief Derives the default value increment from the displayed precision. */
 void ULimenValueSetting::SetDefaults()
 {
 	// Super::SetDefaults();
 	MinValuePerChange = FMath::Pow(10.f, -DecimalsDisplayed);
 }
 
+/** @brief Restores the persisted numeric value after loading. */
 void ULimenValueSetting::PostDataLoaded()
 {
 	CurrentSettingValue = AppliedSettingValue = FCString::Atof(*StringValue);
 	Super::PostDataLoaded();
 }
 
+/** @brief Persists the current value as the applied value. */
 void ULimenValueSetting::StoreAppliedValueFromCurrentValue()
 {
 	// Super::StoreAppliedValueFromCurrentValue();
@@ -81,6 +92,7 @@ void ULimenValueSetting::StoreAppliedValueFromCurrentValue()
 	StringValue = FString::SanitizeFloat(AppliedSettingValue);
 }
 
+/** @brief Sets the current and persisted values to the configured default. */
 void ULimenValueSetting::SetDefaultValueImplementation()
 {
 	// Super::SetDefaultValueImplementation();

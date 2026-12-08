@@ -1,5 +1,9 @@
 // Copyright Face Software. All Rights Reserved.
 
+// Automation tests exercising the full transient content lifecycle: generate, build,
+// destroy and unload of procedurally generated room actors, including failure recovery,
+// scaling measurements and repeated teardown stress cycles.
+
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Misc/AutomationTest.h"
@@ -13,20 +17,26 @@
 #include "UObject/GarbageCollection.h"
 #include "../../../Tests/LimenProceduralMetrics.h"
 
+/** @brief Friend access helpers letting tests inspect the algorithm's worker thread and pending map. */
 struct FLimenTransientContentTestAccess
 {
+	/** @brief Waits for the generation worker thread to finish, if one exists. */
 	static void Join(ULimenMapAlgorithm* Algorithm)
 	{
 		if (Algorithm->MapGenerationThread) { Algorithm->MapGenerationThread->WaitForCompletion(); }
 	}
+	/** @return True if a generation worker thread handle is currently held. */
 	static bool HasThread(ULimenMapAlgorithm* Algorithm) { return Algorithm->MapGenerationThread.IsValid(); }
+	/** @return The map object created for the in-flight request, if any. */
 	static ULimenProceduralMap* PendingMap(ULimenMapAlgorithm* Algorithm) { return Algorithm->GeneratedMap.Get(); }
 };
 
 namespace
 {
+	/** @brief Processes queued game-thread tasks so asynchronous generation results can be delivered. */
 	void DrainContentTasks() { FTaskGraphInterface::Get().ProcessThreadUntilIdle(ENamedThreads::GameThread); }
 
+	/** @brief Counts valid actors owned by the procedural content builder in the world. */
 	int32 CountOwnedContentActors(UWorld* World, AActor* Builder)
 	{
 		int32 Count = 0;
@@ -39,10 +49,14 @@ namespace
 
 	struct FLimenTransientContentFixture
 	{
+		/** @brief Transient world used to exercise generation and content building. */
 		UWorld* World = nullptr;
+		/** @brief Builder actor under test. */
 		ALimenTransientContentBuilder* Builder = nullptr;
+		/** @brief Generation settings retained for this fixture's lifetime. */
 		TStrongObjectPtr<ULimenTransientContentParameters> Settings{NewObject<ULimenTransientContentParameters>(GetTransientPackage(), NAME_None, RF_Transient)};
 
+		/** @brief Creates a transient world, builder, and map collection for room content tests. */
 		FLimenTransientContentFixture()
 		{
 			const UWorld::InitializationValues Values = UWorld::InitializationValues()
@@ -64,6 +78,7 @@ namespace
 			Builder->AddMapCollection(MoveTemp(Collection));
 		}
 
+		/** @brief Destroys the builder and transient world, draining pending game-thread tasks first. */
 		~FLimenTransientContentFixture()
 		{
 			if (IsValid(Builder)) { Builder->Destroy(); }
@@ -76,6 +91,7 @@ namespace
 			}
 		}
 
+		/** @brief Verifies that the world, builder, mesh asset, and actor lifecycle are ready. */
 		bool CheckReady(FAutomationTestBase& Test) const
 		{
 			return Test.TestNotNull(TEXT("Transient world"), World) && Test.TestNotNull(TEXT("Transient builder"), Builder) &&
@@ -84,6 +100,7 @@ namespace
 		}
 	};
 
+	/** @brief Checks generated room actors, mesh shells, placement, ownership, and lifecycle state. */
 	bool ValidateBuiltContent(FAutomationTestBase& Test, FLimenTransientContentFixture& Fixture, const FGuid& Id)
 	{
 		ALimenTransientContentBuilder* Builder = Fixture.Builder;
@@ -134,6 +151,7 @@ namespace
 		return bValid;
 	}
 
+	/** @brief Loads a map through the public builder API and waits for worker generation to finish. */
 	bool GenerateContent(FAutomationTestBase& Test, FLimenTransientContentFixture& Fixture, FGuid& Id)
 	{
 		Id = Fixture.Builder->LoadMap(TEXT("TransientRooms"), 0);
@@ -145,6 +163,7 @@ namespace
 			Test.TestTrue(TEXT("Generation executes on worker"), Algorithm->State->bOffGameThread.Load());
 	}
 
+	/** @brief Adds generated objects and spawned content to a weak-reference list for GC checks. */
 	void TrackContent(ALimenTransientContentBuilder* Builder, const FGuid& Id, TArray<TWeakObjectPtr<UObject>>& Objects)
 	{
 		Objects.Add(Builder->GetMapAlgorithm(Id));
@@ -161,6 +180,7 @@ namespace
 	}
 }
 
+// Full generate/build/destroy/unload cycle: verifies content placement, lifecycle event order and GC reclamation.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenTransientContentAcceptanceTest, "Limen.ProceduralGeneration.Maps.TransientContentGenerateBuildUnload",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
@@ -198,6 +218,7 @@ bool FLimenTransientContentAcceptanceTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// Build fails cleanly when the selected mesh is missing, then succeeds once the mesh is restored.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenTransientContentMissingMeshTest, "Limen.ProceduralGeneration.Maps.TransientContentMissingMeshAndRetry",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
@@ -225,6 +246,7 @@ bool FLimenTransientContentMissingMeshTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// Baseline-only scaling measurements across seeds and room sizes; reports timings and memory deltas.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenTransientContentPerformanceTest, "LimenPerformance.ProceduralGeneration.Maps.TransientContentScaling",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
 
@@ -284,6 +306,7 @@ bool FLimenTransientContentPerformanceTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// 64 cycles of full lifecycle plus teardown with active/queued generation; asserts UObject and thread recovery.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenTransientContentLifecycleStressTest, "LimenStress.ProceduralGeneration.Maps.TransientContentLifecycle",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::StressFilter)
 

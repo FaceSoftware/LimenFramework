@@ -13,6 +13,7 @@
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenTriggerRuntimeTest, "Limen.Core.Triggers.DelegateLifecycleAndMissingHUD",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+/** Verifies trigger delegate lifecycle and safe notification dispatch without a HUD. */
 bool FLimenTriggerRuntimeTest::RunTest(const FString& Parameters)
 {
 	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);

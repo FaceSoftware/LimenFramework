@@ -8,10 +8,12 @@
 #include "Misc/AutomationTest.h"
 #include "UObject/UnrealType.h"
 
+/** @brief Verifies step delay/volume interpolation is order-independent, clamped at both ends and silent when empty. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStepAudioInterpolationTest,
 	"Limen.Locomotion.StepAudio.UnorderedSpeedInterpolation",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** @brief Exercises empty, unordered, boundary and singleton step-speed interpolation curves. */
 bool FLimenStepAudioInterpolationTest::RunTest(const FString& Parameters)
 {
 	auto* Component = NewObject<ULimenStepAudioTestComponent>();
@@ -37,10 +39,12 @@ bool FLimenStepAudioInterpolationTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies the step audio component ticks at the expected 32 Hz throttle interval. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStepAudioTickIntervalTest,
 	"Limen.Locomotion.StepAudio.TickInterval",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** @brief Checks the component's configured 32 Hz tick interval. */
 bool FLimenStepAudioTickIntervalTest::RunTest(const FString& Parameters)
 {
 	const auto* Component = NewObject<ULimenStepAudioTestComponent>();
@@ -48,10 +52,12 @@ bool FLimenStepAudioTickIntervalTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies step playback tolerates a missing AI perception system and stays safe after EndPlay or when detached. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStepAudioMissingPerceptionTest,
 	"Limen.Locomotion.StepAudio.MissingPerceptionAndMovement",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** @brief Checks safe step playback with missing AI perception, after end play and without an owner. */
 bool FLimenStepAudioMissingPerceptionTest::RunTest(const FString& Parameters)
 {
 	const UWorld::InitializationValues Values = UWorld::InitializationValues()

@@ -6,10 +6,12 @@
 #include "GameFramework/PlayerState.h"
 #include "Misc/AutomationTest.h"
 
+/** Verifies player-registry lifecycle behavior directly on the base game state. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGameStateRegistryTest,
 	"Limen.GameFramework.PlayerRegistry.Lifecycle",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Exercises duplicate, valid, removed, and null player-state registry entries. */
 bool FLimenGameStateRegistryTest::RunTest(const FString& Parameters)
 {
 	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);

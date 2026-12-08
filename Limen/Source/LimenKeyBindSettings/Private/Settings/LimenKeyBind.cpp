@@ -14,11 +14,13 @@
 #include "Subsystems/LimenKeyBindSubsystem.h"
 
 
+// Copies a key mapping into the serializable mapping wrapper.
 FSaveableEnhancedActionKeyMapping::FSaveableEnhancedActionKeyMapping(const FEnhancedActionKeyMapping& InKeyMapping)
 	: Super(InKeyMapping)
 {
 }
 
+// Serializes the key as a name so it can be restored independently of FKey internals.
 void FSaveableEnhancedActionKeyMapping::Serialize(FArchive& Ar)
 {
 	if (Ar.IsSaving())
@@ -34,6 +36,7 @@ void FSaveableEnhancedActionKeyMapping::Serialize(FArchive& Ar)
 	}
 }
 
+// Initializes key-binding setting metadata and mapping rebuild defaults.
 ULimenKeyBind::ULimenKeyBind()
 {
 	DevelopmentName = TEXT("");
@@ -46,6 +49,7 @@ ULimenKeyBind::ULimenKeyBind()
 	RebuiltMappingContextType = EInputMappingRebuildType::RebuildWithFlush;
 }
 
+// Serializes the applied mapping alongside the base setting data.
 void ULimenKeyBind::Serialize(FArchive& Ar)
 {
 	Super::Serialize(Ar);
@@ -53,6 +57,7 @@ void ULimenKeyBind::Serialize(FArchive& Ar)
 	AppliedKeyMappingCopy.Serialize(Ar);
 }
 
+// Finds and stores the configured default mapping for this input action.
 void ULimenKeyBind::SetDefaults()
 {
 	Super::SetDefaults();
@@ -85,11 +90,13 @@ void ULimenKeyBind::SetDefaults()
 	checkf(bFound, TEXT("Unbound input action!"));
 }
 
+// Combines base editability with the mappable-key-specific edit flag.
 bool ULimenKeyBind::CanEdit() const
 {
 	return Super::CanEdit() && bCanEdit;
 }
 
+// Initializes setting metadata and links the setting to its live input mapping.
 void ULimenKeyBind::InitializeSetting(ULimenModularSettingsSubsystem* InOwnerSubsystem, FEnhancedActionKeyMapping* InActionKeyMapping)
 {
 	check(InActionKeyMapping->IsPlayerMappable())
@@ -113,6 +120,7 @@ void ULimenKeyBind::InitializeSetting(ULimenModularSettingsSubsystem* InOwnerSub
 	Super::InitializeSetting(InOwnerSubsystem);
 }
 
+// Validates and stores a proposed key mapping, notifying listeners when accepted.
 bool ULimenKeyBind::SetNewValue(const FEnhancedActionKeyMapping& NewValue)
 {
 	if (!CanEdit() || !IsValueValid(NewValue))
@@ -133,27 +141,32 @@ bool ULimenKeyBind::SetNewValue(const FEnhancedActionKeyMapping& NewValue)
 	return true;
 }
 
+// Rejects mappings that use the invalid key sentinel.
 bool ULimenKeyBind::IsValueValid(const FEnhancedActionKeyMapping& Test)
 {
 	return Test.Key != EKeys::Invalid;
 }
 
+// Returns an empty list because key mappings are edited as complete mapping values.
 const TArray<FEnhancedActionKeyMapping>& ULimenKeyBind::GetSettingValues() const &
 {
 	static const TArray<FEnhancedActionKeyMapping> DummyData;
 	return DummyData;
 }
 
+// Returns the currently selected mapping copy.
 FEnhancedActionKeyMapping ULimenKeyBind::GetCurrentValue() const
 {
 	return CurrentKeyMappingCopy;
 }
 
+// Returns the mapping copy most recently applied to the live input mapping.
 FEnhancedActionKeyMapping ULimenKeyBind::GetAppliedValue() const
 {
 	return AppliedKeyMappingCopy;
 }
 
+// Restores the saved mapping and overridable input-handling type after loading.
 void ULimenKeyBind::PostDataLoaded()
 {
 	CurrentKeyMappingCopy = AppliedKeyMappingCopy;
@@ -167,6 +180,7 @@ void ULimenKeyBind::PostDataLoaded()
 	Super::PostDataLoaded();
 }
 
+// Updates the selected mapping's handling type when the mapping permits overrides.
 void ULimenKeyBind::SetInputActionHandlingType(const EInputActionHandlingType NewType)
 {
 	ULimenPlayerMappableKeySettings* Settings = CurrentKeyMappingCopy.GetPlayerMappableKeySettings<ULimenPlayerMappableKeySettings>();
@@ -179,6 +193,7 @@ void ULimenKeyBind::SetInputActionHandlingType(const EInputActionHandlingType Ne
 	SavedInputHandlingType = Settings->InputHandlingType;
 }
 
+// Copies the selected mapping into the live mapping and requests input rebuild.
 void ULimenKeyBind::ApplySettingImplementation(const bool bUserRequest)
 {
 	// Super::ApplySettingImplementation(bUserRequest);
@@ -191,6 +206,7 @@ void ULimenKeyBind::ApplySettingImplementation(const bool bUserRequest)
 	Subsystem->RequestRebuildControlMappings(RebuiltMappingContextOptions, RebuiltMappingContextType);
 }
 
+// Snapshots the current live mapping as the applied value.
 void ULimenKeyBind::StoreAppliedValueFromCurrentValue()
 {
 	// Super::StoreAppliedValueFromCurrentValue();
@@ -198,6 +214,7 @@ void ULimenKeyBind::StoreAppliedValueFromCurrentValue()
 	AppliedKeyMappingCopy = FSaveableEnhancedActionKeyMapping(*ActiveKeyMappingPtr);
 }
 
+// Replaces the selected mapping with its configured default copy.
 void ULimenKeyBind::SetDefaultValueImplementation()
 {
 	// Super::SetDefaultValueImplementation();

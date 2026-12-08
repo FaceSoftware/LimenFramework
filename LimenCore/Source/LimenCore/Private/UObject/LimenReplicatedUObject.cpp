@@ -1,5 +1,6 @@
 ﻿// Fill out your copyright notice in the Description page of Project Settings.
 
+/** @brief Implementation of ULimenReplicatedUObject networking overrides. */
 
 #include "UObject/LimenReplicatedUObject.h"
 

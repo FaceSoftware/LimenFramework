@@ -1,5 +1,6 @@
 ﻿// Copyright Face Software. All Rights Reserved.
 
+/** @brief Implementation of FLimenStringNumber: string-based arbitrary-precision decimal arithmetic. */
 
 #include "Namespaces/LimenCoreMath.h"
 

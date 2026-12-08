@@ -10,9 +10,11 @@
 #include "UMG/LimenArchiveDisplayWidget.h"
 #include "UObject/StrongObjectPtr.h"
 
+/** Verifies archive registration, notifications, and read-state saving. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenArchiveRegistrationTest, "Limen.Interaction.Archives.RegistrationAndReadSave",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Exercises registration and read-state save behavior. */
 bool FLimenArchiveRegistrationTest::RunTest(const FString& Parameters)
 {
 	TStrongObjectPtr<UGameInstance> GameInstance(NewObject<UGameInstance>());
@@ -46,9 +48,11 @@ bool FLimenArchiveRegistrationTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** Verifies dynamic archive persistence and paragraph text behavior. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenArchivePersistenceTest, "Limen.Interaction.Archives.DynamicPersistenceAndText",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Exercises archive restoration, read-state persistence, and full-text generation. */
 bool FLimenArchivePersistenceTest::RunTest(const FString& Parameters)
 {
 	TStrongObjectPtr<ULimenArchiveTestEntry> Source(NewObject<ULimenArchiveTestEntry>());
@@ -78,9 +82,11 @@ bool FLimenArchivePersistenceTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** Verifies archive pickups handle missing world context and configuration safely. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenArchiveMissingContextTest, "Limen.Interaction.Archives.WorldMissingValues",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Exercises pickup behavior when archive configuration or its subsystem is unavailable. */
 bool FLimenArchiveMissingContextTest::RunTest(const FString& Parameters)
 {
 	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);

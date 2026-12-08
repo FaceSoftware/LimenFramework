@@ -10,11 +10,13 @@
 #include "Settings/LimenKeyBind.h"
 
 
+// Sets the save-data identifier used for input settings.
 ULimenKeyBindSubsystem::ULimenKeyBindSubsystem()
 {
 	SaveDataName = TEXT("InputSettings");
 }
 
+// Creates this subsystem only when enabled in key-bind developer settings.
 bool ULimenKeyBindSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
 	if (!Super::ShouldCreateSubsystem(Outer))
@@ -25,6 +27,7 @@ bool ULimenKeyBindSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 	return GetDefault<ULimenKeyBindDeveloperSettings>()->bUseSubsystem;
 }
 
+// Duplicates configured player and pawn mapping contexts for runtime use.
 void ULimenKeyBindSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	SubsystemSettings = GetDefault<ULimenKeyBindDeveloperSettings>();
@@ -59,6 +62,7 @@ void ULimenKeyBindSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	Super::Initialize(Collection);
 }
 
+// Releases the runtime mapping-context references on subsystem shutdown.
 void ULimenKeyBindSubsystem::Deinitialize()
 {
 	Super::Deinitialize();
@@ -68,6 +72,7 @@ void ULimenKeyBindSubsystem::Deinitialize()
 
 #if WITH_EDITOR
 
+// Uses the developer setting to determine whether editor saves are enabled.
 bool ULimenKeyBindSubsystem::UseStorageInEditor() const
 {
 	// return Super::UseStorageInEditor();
@@ -78,6 +83,7 @@ bool ULimenKeyBindSubsystem::UseStorageInEditor() const
 
 #endif
 
+// Resolves the best matching player-controller context for an instance.
 UInputMappingContext* ULimenKeyBindSubsystem::GetPlayerInputMappingContext(
 	const APlayerController* PlayerController) const
 {
@@ -85,12 +91,14 @@ UInputMappingContext* ULimenKeyBindSubsystem::GetPlayerInputMappingContext(
 	return GetPlayerInputMappingContext(PlayerController->GetClass());
 }
 
+// Resolves the best matching pawn context for an instance.
 UInputMappingContext* ULimenKeyBindSubsystem::GetPawnInputMappingContext(const APawn* Pawn) const
 {
 	if (!Pawn) return nullptr;
 	return GetPawnInputMappingContext(Pawn->GetClass());
 }
 
+// Finds the most specific configured player-controller class context.
 UInputMappingContext* ULimenKeyBindSubsystem::GetPlayerInputMappingContext(
 	const TSubclassOf<APlayerController>& PlayerControllerClass) const
 {
@@ -112,6 +120,7 @@ UInputMappingContext* ULimenKeyBindSubsystem::GetPlayerInputMappingContext(
 	return BestContext;
 }
 
+// Finds the most specific configured pawn class context.
 UInputMappingContext* ULimenKeyBindSubsystem::GetPawnInputMappingContext(const TSubclassOf<APawn>& Pawn) const
 {
 	if (!Pawn) return nullptr;
@@ -132,6 +141,7 @@ UInputMappingContext* ULimenKeyBindSubsystem::GetPawnInputMappingContext(const T
 	return BestContext;
 }
 
+// Returns the first runtime context containing a mapping for the supplied action.
 UInputMappingContext* ULimenKeyBindSubsystem::GetInputMappingByAction(const UInputAction* Action) const
 {
 	if (!Action) return nullptr;
@@ -149,6 +159,7 @@ UInputMappingContext* ULimenKeyBindSubsystem::GetInputMappingByAction(const UInp
 	return Context->Get();
 }
 
+// Returns the mutable mapping for an action across the runtime contexts.
 FEnhancedActionKeyMapping& ULimenKeyBindSubsystem::GetActionKeyMappingByAction(const UInputAction* Action)
 {
 	int32 Index = INDEX_NONE;
@@ -171,6 +182,7 @@ FEnhancedActionKeyMapping& ULimenKeyBindSubsystem::GetActionKeyMappingByAction(c
 	return MappingContextPtr->GetMapping(Index);
 }
 
+// Replaces an action's mapping when the supplied mapping belongs to that action.
 bool ULimenKeyBindSubsystem::SetActionKeyMappingByAction(const UInputAction* Action,
 	const FEnhancedActionKeyMapping& InActionKeyMapping)
 {
@@ -195,6 +207,7 @@ bool ULimenKeyBindSubsystem::SetActionKeyMappingByAction(const UInputAction* Act
 	return false;
 }
 
+// Loads configured settings and creates setting objects for player-mappable entries.
 void ULimenKeyBindSubsystem::LoadDefaultSettingsList()
 {
 	// Super::LoadDefaultSettingsList();
@@ -228,6 +241,7 @@ void ULimenKeyBindSubsystem::LoadDefaultSettingsList()
 	}
 }
 
+// Broadcasts the applied mapping through the key-bind update delegate.
 void ULimenKeyBindSubsystem::SettingApplied(const ULimenSetting* Setting)
 {
 	const FEnhancedActionKeyMapping KeyMapping = CastChecked<ULimenKeyBind>(Setting)->GetAppliedValue();

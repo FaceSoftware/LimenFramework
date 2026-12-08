@@ -14,13 +14,17 @@ namespace
 {
 struct FToolTestWorld
 {
+	/** World used to construct and run tool actors. */
 	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+	/** Initializes the world for actor play. */
 	FToolTestWorld()
 	{
 		if (World) { World->InitializeActorsForPlay(FURL()); }
 	}
+	/** Destroys the fixture world and its actors. */
 	~FToolTestWorld() { if (World) { World->DestroyWorld(false); } }
 
+	/** Spawns a concrete actor of the requested type in the fixture world. */
 	template <typename T>
 	T* Spawn()
 	{
@@ -36,6 +40,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenFlashlightLifecycleTest,
 	"Limen.Tools.Flashlight.StartActiveAndTeardown",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies start-active behavior, transitions, and flashlight teardown. */
 bool FLimenFlashlightLifecycleTest::RunTest(const FString& Parameters)
 {
 	FToolTestWorld Context;
@@ -82,6 +87,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenFlashlightInactiveTest,
 	"Limen.Tools.Flashlight.StartInactive",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies a flashlight starts inactive and can be activated by toggling. */
 bool FLimenFlashlightInactiveTest::RunTest(const FString& Parameters)
 {
 	FToolTestWorld Context;
@@ -105,6 +111,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenBatteryBoundariesTest,
 	"Limen.Tools.Battery.DrainAndRechargeBoundaries",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies battery drain, clamping, and explicitly enabled recharge behavior. */
 bool FLimenBatteryBoundariesTest::RunTest(const FString& Parameters)
 {
 	FToolTestWorld Context;

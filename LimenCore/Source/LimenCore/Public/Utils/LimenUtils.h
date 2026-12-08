@@ -13,27 +13,36 @@
 
 
 
+/** @brief General-purpose Limen utility types and helpers. */
 namespace Limen
 {
+	/** @brief Helper trait that is always false; used to trigger static_assert on unsupported types. */
 	template<typename T>
 	struct TAlwaysFalse : std::false_type {};
 	
+	/**
+	 * @brief Binds a tick functor to the world tick delegate so it runs every frame until it returns true.
+	 * @tparam TArgs Extra argument types forwarded to the functor after DeltaSeconds.
+	 */
 	template<typename... TArgs>
 	class TLimenTickable
 	{
 		using FTickFunctorType = TFunction<bool(float, TArgs...)>;
 
 	public:
+		/** @brief Default constructor; not ticking. */
 		TLimenTickable() : bLazyIsTicking(false)
 		{
 			
 		}
 
+		/** @brief Destructor; stops ticking if still active. */
 		~TLimenTickable()
 		{
 			Stop();
 		}
 
+		/** @brief Starts invoking the functor on every world tick end, if not already ticking. */
 		void Start()
 		{
 			if (IsTicking()) return;
@@ -52,6 +61,7 @@ namespace Limen
 			});
 		}
 
+		/** @brief Stops invoking the functor and removes the tick delegate binding. */
 		void Stop()
 		{
 			if (!IsTicking()) { return; }
@@ -60,12 +70,18 @@ namespace Limen
 			Handle.Reset();
 		}
 
+		/** @return True if the tick delegate is currently bound. */
 		bool IsTicking() const
 		{
 			bLazyIsTicking = Handle.IsValid();
 			return bLazyIsTicking;
 		}
 
+		/**
+		 * @brief Replaces the tick functor, restarting ticking with the new function.
+		 * @param InFunctor Functor returning true when the tick sequence is done.
+		 * @return Reference to this instance for chaining.
+		 */
 		TLimenTickable& operator=(const FTickFunctorType& InFunctor)
 		{
 			Stop();
@@ -75,14 +91,29 @@ namespace Limen
 		}
 
 	private:
+		/** @brief The per-tick function invoked with DeltaSeconds and Args. */
 		FTickFunctorType Functor;
+		/** @brief Extra arguments forwarded to the functor on every tick. */
 		TTuple<TDecay<TArgs>...> Args;
+		/** @brief Handle of the OnWorldTickEnd delegate binding. */
 		FDelegateHandle Handle;
+		/** @brief Cached ticking state, refreshed by IsTicking(). */
 		mutable bool bLazyIsTicking;
 	};
 
+	/** @brief Helpers for spawning and configuring level sequence players. */
 	namespace LevelSequence
 	{
+		/**
+		 * @brief Spawns a transient level sequence actor with custom instance data and returns its player.
+		 * @warning Marked as broken via static_assert ("DO NOT USE THIS FUNCTION"); does not achieve the desired result.
+		 * @param WorldContextObject Object used to resolve the world.
+		 * @param InLevelSequence The sequence to play; null yields nullptr.
+		 * @param InInstanceData Instance data assigned to the spawned actor.
+		 * @param Settings Playback settings applied to the actor and its player.
+		 * @param OutActor Receives the spawned level sequence actor.
+		 * @return The sequence player, or nullptr if the sequence or world is invalid.
+		 */
 		static ULevelSequencePlayer* CreateLevelSequencePlayerWithInstanceData(const UObject* WorldContextObject, ULevelSequence* InLevelSequence, UObject* InInstanceData, FMovieSceneSequencePlaybackSettings Settings, ALevelSequenceActor*& OutActor)
 		{
 			static_assert(true, "DO NOT USE THIS FUNCTION -> Does not achieve desired result");
@@ -127,8 +158,10 @@ namespace Limen
 		}
 	}
 	
+	/** @brief Helpers for restarting the running application. */
 	namespace Process
 	{
+		/** @brief Spawns a new instance of the current executable with the same command line, then exits immediately. */
 		inline void RestartApplication()
 		{
 			// 1. Get the path to the current running executable
@@ -154,6 +187,10 @@ namespace Limen
 			FGenericPlatformMisc::RequestExit(false);
 		}
 
+		/**
+		 * @brief Restarts the application after a delay using a platform shell (PowerShell on Windows, /bin/sh elsewhere).
+		 * @param DelayInSeconds Delay before relaunching; clamped to at least 1 second.
+		 */
 		inline void RestartApplicationWithDelay(const float DelayInSeconds)
 		{
 			const FString ExecutablePath = FPlatformProcess::ExecutablePath();

@@ -8,6 +8,7 @@
 
 namespace LimenChatTests
 {
+	/** @brief Owns a transient world for chat-handler automation tests. */
 	struct FTestWorld
 	{
 		UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
@@ -22,6 +23,7 @@ namespace LimenChatTests
 	};
 }
 
+/** @brief Checks local message storage and listener notification. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenChatLocalRegistrationTest,
 	"Limen.Online.Chat.LocalRegistrationNotifiesListeners",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
@@ -63,6 +65,7 @@ bool FLimenChatLocalRegistrationTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Checks replicated history ordering and notification behavior. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenChatReplicationNotificationTest,
 	"Limen.Online.Chat.ReplicationNotificationHandlesEmptyAndSortedHistory",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
@@ -115,6 +118,7 @@ bool FLimenChatReplicationNotificationTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Measures registration, history-copy, and snapshot-notification costs. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenChatScalingTest, "LimenPerformance.Online.Chat.HistoryScaling",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
 

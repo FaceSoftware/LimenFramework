@@ -8,9 +8,8 @@
 
 class UWidgetSwitcher;
 class ULimenArchive;
-/**
- * 
- */
+
+/** Base widget for displaying a selected archive entry. */
 UCLASS()
 class LIMENARCHIVES_API ULimenArchiveDisplayWidget : public ULimenWidget
 {
@@ -19,6 +18,7 @@ class LIMENARCHIVES_API ULimenArchiveDisplayWidget : public ULimenWidget
 public:
 	
 protected:
+	/** Archive supplied to this widget when it is created. */
 	UPROPERTY(BlueprintReadOnly, meta=(ExposeOnSpawn))
 	TObjectPtr<ULimenArchive> Archive;
 

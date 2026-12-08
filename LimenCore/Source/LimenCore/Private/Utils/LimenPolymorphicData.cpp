@@ -1,6 +1,6 @@
 ﻿// Copyright © 2024 FaceSoftware. All rights reserved.
 
-
+/** @brief Implementation of FLimenPolymorphicData special members and serialization. */
 #include "Utils/LimenPolymorphicData.h"
 
 

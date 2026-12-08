@@ -9,6 +9,7 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGridInventoryChildDefinitionTest,
 	"Limen.Interaction.GridInventory.ChildDefinition",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies grid child cells expose their parent's definition and placement state. */
 bool FLimenGridInventoryChildDefinitionTest::RunTest(const FString& Parameters)
 {
 	FGridItemDefinition Definition;

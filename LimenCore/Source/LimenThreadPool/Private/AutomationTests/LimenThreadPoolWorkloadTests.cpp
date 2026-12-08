@@ -12,6 +12,7 @@
 
 namespace LimenThreadPoolWorkloads
 {
+	/** Waits for a predicate to succeed, bounded by a timeout. */
 	bool WaitUntil(TFunctionRef<bool()> Predicate, double TimeoutSeconds = 30.0)
 	{
 		const double Deadline = FPlatformTime::Seconds() + TimeoutSeconds;
@@ -23,6 +24,7 @@ namespace LimenThreadPoolWorkloads
 		return true;
 	}
 
+	/** Computes a deterministic workload value for a given input and iteration count. */
 	uint64 Compute(int32 Index, int32 Iterations)
 	{
 		uint64 Value = uint64(Index) + 1;
@@ -30,12 +32,18 @@ namespace LimenThreadPoolWorkloads
 		return Value;
 	}
 
+	/** Aggregated counters, results, and queue-latency samples for a workload batch. */
 	struct FBatch
 	{
+		/** Number of jobs that completed. */
 		std::atomic<int32> Completed{0};
+		/** Whether any job executed on the game thread. */
 		std::atomic<bool> OnGameThread{false};
+		/** Per-job execution counts. */
 		std::atomic<int32> Hits[1024]{};
+		/** Per-job queue latency in seconds. */
 		double Latency[1024]{};
+		/** Per-job deterministic computation results. */
 		uint64 Results[1024]{};
 	};
 }
@@ -43,6 +51,7 @@ namespace LimenThreadPoolWorkloads
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenThreadPoolThroughputTest, "LimenPerformance.Core.ThreadPool.ThroughputAndQueueLatency",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
 
+/** Measures worker throughput and queue latency across batch configurations. */
 bool FLimenThreadPoolThroughputTest::RunTest(const FString& Parameters)
 {
 	using namespace LimenThreadPoolWorkloads;
@@ -100,6 +109,7 @@ bool FLimenThreadPoolThroughputTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenThreadPoolChurnTest, "LimenStress.Core.ThreadPool.RepeatedWorkersWithQueuedWork",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::StressFilter)
 
+/** Verifies repeated worker teardown discards queued jobs and allows recreation. */
 bool FLimenThreadPoolChurnTest::RunTest(const FString& Parameters)
 {
 	using namespace LimenThreadPoolWorkloads;

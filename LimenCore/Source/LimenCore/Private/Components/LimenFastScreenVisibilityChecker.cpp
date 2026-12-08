@@ -1,5 +1,10 @@
 ﻿// Copyright © FaceSoftware. All rights reserved.
 
+/**
+ * @file
+ * Screen visibility checks implemented as cheap frustum tests (SAT box-vs-plane overlap) followed by
+ * optional NDC-sampled line traces across the actor's projected silhouette to confirm occlusion.
+ */
 
 #include "Components/LimenFastScreenVisibilityChecker.h"
 
@@ -31,9 +36,12 @@ void ULimenFastScreenVisibilityChecker::TickComponent(float DeltaTime, enum ELev
 
 	if (const TOptional<FCameraView> ResolvedView = ResolveCameraView(); ResolvedView.IsSet())
 	{
+		/** @brief Actor and visibility result queued for the post-update notification pass. */
 		struct FData
 		{
+			/** Actor whose visibility was evaluated. */
 			AActor* Actor;
+			/** Visibility result to report for the actor. */
 			bool bVisible;
 		};
 

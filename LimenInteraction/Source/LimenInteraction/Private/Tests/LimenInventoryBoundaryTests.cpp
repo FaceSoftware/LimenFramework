@@ -14,10 +14,14 @@
 namespace
 {
 
+/** Owns the game world used to exercise inventory boundary conditions. */
 struct FInventoryBoundaryWorld
 {
+	/** World used to spawn inventory actors and items. */
 	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+	/** Registers the fixture world with the engine. */
 	FInventoryBoundaryWorld() { GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World); }
+	/** Destroys the world and releases its engine context. */
 	~FInventoryBoundaryWorld()
 	{
 		if (World)
@@ -33,6 +37,7 @@ struct FInventoryBoundaryWorld
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryInheritanceTest, "Limen.Interaction.Inventory.InheritanceIsolation",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies typed inventory queries distinguish derived classes independent of insertion order. */
 bool FLimenInventoryInheritanceTest::RunTest(const FString& Parameters)
 {
 	for (bool bDerivedFirst : {true, false})
@@ -56,6 +61,7 @@ bool FLimenInventoryInheritanceTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryRestoreIdentityTest, "Limen.Interaction.Inventory.RestoreDistinctIdentities",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies restoring inventory preserves distinct instances and replication membership. */
 bool FLimenInventoryRestoreIdentityTest::RunTest(const FString& Parameters)
 {
 	FInventoryBoundaryWorld Fixture;
@@ -79,6 +85,7 @@ bool FLimenInventoryRestoreIdentityTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryCapacityTest, "Limen.Interaction.Inventory.CapacityValidation",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies inventory capacity and item quantity validation at boundary values. */
 bool FLimenInventoryCapacityTest::RunTest(const FString& Parameters)
 {
 	TStrongObjectPtr<ULimenInventoryComponent> Inventory(NewObject<ULimenInventoryComponent>());
@@ -97,6 +104,7 @@ bool FLimenInventoryCapacityTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryStackTransferTest, "Limen.Interaction.Inventory.StackTransferConservation",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies transferring expanded stacks conserves item count. */
 bool FLimenInventoryStackTransferTest::RunTest(const FString& Parameters)
 {
 	FInventoryBoundaryWorld Fixture;
@@ -119,6 +127,7 @@ bool FLimenInventoryStackTransferTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryReplicationSnapshotTest, "Limen.Interaction.Inventory.ReplicationCallbackSnapshot",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies replication callbacks apply the captured item snapshot. */
 bool FLimenInventoryReplicationSnapshotTest::RunTest(const FString& Parameters)
 {
 	FInventoryBoundaryWorld Fixture;
@@ -140,6 +149,7 @@ bool FLimenInventoryReplicationSnapshotTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryReplicationCapacityTest, "Limen.Interaction.Inventory.ReplicationBypassesPredictionCapacity",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies authoritative replication applies items regardless of predicted capacity. */
 bool FLimenInventoryReplicationCapacityTest::RunTest(const FString& Parameters)
 {
 	FInventoryBoundaryWorld Fixture;
@@ -163,6 +173,7 @@ bool FLimenInventoryReplicationCapacityTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryUnresolvedReplicationTest, "Limen.Interaction.Inventory.UnresolvedReplicationLifecycle",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies unresolved replicated items are safely applied, changed, and removed. */
 bool FLimenInventoryUnresolvedReplicationTest::RunTest(const FString& Parameters)
 {
 	FInventoryBoundaryWorld Fixture;
@@ -203,6 +214,7 @@ bool FLimenInventoryUnresolvedReplicationTest::RunTest(const FString& Parameters
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSlotInventoryLifecycleTest, "Limen.Interaction.Slots.LifecycleAndCompatibility",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies slot compatibility, equipment changes, extraction, and notifications. */
 bool FLimenSlotInventoryLifecycleTest::RunTest(const FString& Parameters)
 {
 	FInventoryBoundaryWorld Fixture;
@@ -240,6 +252,7 @@ bool FLimenSlotInventoryLifecycleTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSlotInventoryDynamicTest, "Limen.Interaction.Slots.DynamicLifecycle",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies dynamic slot lifecycle and authority restrictions. */
 bool FLimenSlotInventoryDynamicTest::RunTest(const FString& Parameters)
 {
 	FInventoryBoundaryWorld Fixture;
@@ -272,6 +285,7 @@ bool FLimenSlotInventoryDynamicTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSlotInventoryReplicationTest, "Limen.Interaction.Slots.ReplicationCallbacks",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies replicated slot creation, updates, and removal callbacks. */
 bool FLimenSlotInventoryReplicationTest::RunTest(const FString& Parameters)
 {
 	FInventoryBoundaryWorld Fixture;
@@ -314,6 +328,7 @@ bool FLimenSlotInventoryReplicationTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryScalingTest, "LimenPerformance.Interaction.Inventory.OperationsByItemCount",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
 
+/** Measures inventory insertion, membership queries, save, and drain operations. */
 bool FLimenInventoryScalingTest::RunTest(const FString& Parameters)
 {
 	for (const int32 Count : {16, 128, 512})

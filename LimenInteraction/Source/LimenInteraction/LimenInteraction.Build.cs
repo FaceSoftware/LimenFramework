@@ -2,8 +2,10 @@
 
 using UnrealBuildTool;
 
+/// <summary>Build rules for the LimenInteraction module.</summary>
 public class LimenInteraction : ModuleRules
 {
+	/// <summary>Configures include paths and module dependencies for the target.</summary>
 	public LimenInteraction(ReadOnlyTargetRules Target) : base(Target)
 	{
 		PCHUsage = ModuleRules.PCHUsageMode.UseExplicitOrSharedPCHs;

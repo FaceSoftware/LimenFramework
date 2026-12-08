@@ -19,6 +19,7 @@
 #define LOCTEXT_NAMESPACE "ResolutionSetting"
 
 
+// Initializes resolution metadata and confirmation-modal defaults.
 ULimenResolutionSetting::ULimenResolutionSetting(): bIsResolutionChangeConfirmed(false), bShouldTick(false),
 													CurrentTime(0)
 {
@@ -36,6 +37,7 @@ ULimenResolutionSetting::ULimenResolutionSetting(): bIsResolutionChangeConfirmed
 #endif
 }
 
+// Binds to window-mode and monitor changes so the available resolutions stay relevant.
 void ULimenResolutionSetting::NotifySubsystemInitialized(ULimenModularSettingsSubsystem* ModularSettingsSubsystem)
 {
 	Super::NotifySubsystemInitialized(ModularSettingsSubsystem);
@@ -51,17 +53,20 @@ void ULimenResolutionSetting::NotifySubsystemInitialized(ULimenModularSettingsSu
 	}
 }
 
+// Resolution cannot be selected while windowed fullscreen is active.
 bool ULimenResolutionSetting::CanEdit() const
 {
 	return CurrentWindowMode != EWindowMode::WindowedFullscreen;
 }
 
+// Refreshes the supported resolutions and notifies listeners of the new choices.
 void ULimenResolutionSetting::SetDefaults()
 {
 	RepopulateResolutions();	
 	OnSettingPossibleValuesUpdated.Broadcast(this);
 }
 
+// Updates the confirmation countdown and handles confirmation or automatic rollback.
 void ULimenResolutionSetting::Tick(float DeltaTime)
 {	
 	if (!ModalWidget.IsValid())
@@ -91,36 +96,43 @@ void ULimenResolutionSetting::Tick(float DeltaTime)
 	}
 }
 
+// Uses conditional ticking so the setting only ticks while a confirmation is pending.
 ETickableTickType ULimenResolutionSetting::GetTickableTickType() const
 {
 	return ETickableTickType::Conditional;
 }
 
+// Reports whether the confirmation flow currently requires ticking.
 bool ULimenResolutionSetting::IsTickable() const
 {
 	return bShouldTick;
 }
 
+// Supplies the stat identifier used to track this tickable object.
 TStatId ULimenResolutionSetting::GetStatId() const
 {
 	RETURN_QUICK_DECLARE_CYCLE_STAT(ULimenResolutionSetting, STATGROUP_Tickables);
 }
 
+// Keeps the confirmation timeout active while gameplay is paused.
 bool ULimenResolutionSetting::IsTickableWhenPaused() const
 {
 	return true;
 }
 
+// Prevents confirmation countdown ticking in the editor.
 bool ULimenResolutionSetting::IsTickableInEditor() const
 {
 	return false;
 }
 
+// Returns the world associated with this tickable setting.
 UWorld* ULimenResolutionSetting::GetTickableGameObjectWorld() const
 {
 	return FTickableGameObject::GetTickableGameObjectWorld();
 }
 
+// Applies the selected resolution and requests confirmation for user-initiated changes.
 void ULimenResolutionSetting::ApplySettingImplementation(const bool bUserRequest)
 {
 	// Super::ApplySettingImplementation(bUserRequest);
@@ -153,16 +165,19 @@ void ULimenResolutionSetting::ApplySettingImplementation(const bool bUserRequest
 	}
 }
 
+// Converts an RHI resolution to the selection identifier format.
 FString ULimenResolutionSetting::FormatResolution(const FScreenResolutionRHI& InResolution)
 {
 	return FString::Printf(TEXT("%dx%d"), InResolution.Width, InResolution.Height);
 }
 
+// Converts width and height values to the selection identifier format.
 FString ULimenResolutionSetting::FormatResolution(const uint32 Width, const uint32 Height)
 {
 	return FString::Printf(TEXT("%dx%d"), Width, Height);
 }
 
+// Parses a resolution identifier into its width and height components.
 FIntPoint ULimenResolutionSetting::DeFormatResolution(const FString& InResolutionString)
 {
 	int32 SplitIndex; InResolutionString.FindChar(TEXT('x'), SplitIndex);
@@ -177,6 +192,7 @@ FIntPoint ULimenResolutionSetting::DeFormatResolution(const FString& InResolutio
 	return Res;
 }
 
+// Updates editability and resets the resolution when windowed-fullscreen status changes.
 void ULimenResolutionSetting::OnWindowModeApplied(const ULimenSetting* Setting)
 {
 	const auto* WindowModeSetting = Cast<ULimenWindowModeSetting>(Setting);
@@ -193,6 +209,7 @@ void ULimenResolutionSetting::OnWindowModeApplied(const ULimenSetting* Setting)
 	LastWindowMode = WindowModeSetting->GetAppliedWindowMode();
 }
 
+// Rebuilds the resolution choices after the active monitor changes.
 void ULimenResolutionSetting::OnMonitorDisplayApplied(const ULimenSetting* Setting)
 {
 	RepopulateResolutions();
@@ -202,6 +219,7 @@ void ULimenResolutionSetting::OnMonitorDisplayApplied(const ULimenSetting* Setti
 	ApplySetting();
 }
 
+// Records the user's modal response and triggers immediate rollback when declined.
 void ULimenResolutionSetting::ResolutionConfirmationReceived(ULimenGenericModalWidget* ULimenGenericModalWidget, const bool bConfirmed)
 {
 	bIsResolutionChangeConfirmed = bConfirmed;
@@ -211,6 +229,7 @@ void ULimenResolutionSetting::ResolutionConfirmationReceived(ULimenGenericModalW
 	}
 }
 
+// Populates choices from RHI-supported resolutions, falling back to desktop size.
 void ULimenResolutionSetting::RepopulateResolutions()
 {
 	PossibleSelections.Empty();
@@ -242,6 +261,7 @@ void ULimenResolutionSetting::RepopulateResolutions()
 	}
 }
 
+// Inserts a formatted remaining-time value into the confirmation message.
 FText ULimenResolutionSetting::FormatModalText(const float SecondsRemaining) const
 {
 	FNumberFormattingOptions FormatOptions;

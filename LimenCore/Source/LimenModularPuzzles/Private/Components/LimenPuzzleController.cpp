@@ -14,11 +14,13 @@
 #include "EngineUtils.h"
 
 
+/** Initializes the controller with ticking enabled for runtime puzzle updates. */
 ULimenPuzzleController::ULimenPuzzleController()
 {
 	PrimaryComponentTick.bCanEverTick = true;
 }
 
+/** Adds the solved-state property to the component's replication list. */
 void ULimenPuzzleController::GetLifetimeReplicatedProps(TArray<class FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
@@ -26,6 +28,7 @@ void ULimenPuzzleController::GetLifetimeReplicatedProps(TArray<class FLifetimePr
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, bSolved, FDoRepLifetimeParams(COND_None, REPNOTIFY_OnChanged, true))
 }
 
+/** Captures the configured definition, binds matching elements, and evaluates on authority. */
 void ULimenPuzzleController::BeginPlay()
 {
 	Super::BeginPlay();
@@ -41,6 +44,7 @@ void ULimenPuzzleController::BeginPlay()
 	}
 }
 
+/** Unbinds puzzle elements and clears cached runtime state when play ends. */
 void ULimenPuzzleController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	for (const auto& Element : PuzzleElements)
@@ -57,12 +61,14 @@ void ULimenPuzzleController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 }
 
+/** Recomputes the solution and notifies listeners that an element changed. */
 void ULimenPuzzleController::AnyPuzzleElementChanged()
 {
 	Recompute();
 	OnPuzzleElementUpdated.Broadcast(this);
 }
 
+/** Finds configured elements in the world and subscribes to their activation events. */
 void ULimenPuzzleController::BindElements()
 {
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
@@ -80,6 +86,7 @@ void ULimenPuzzleController::BindElements()
 	}
 }
 
+/** Resolves an identifier to an active element or evaluates its graph node. */
 bool ULimenPuzzleController::EvalElementOrNode(const FName& Id)
 {
 	// 1) element?
@@ -127,6 +134,7 @@ bool ULimenPuzzleController::EvalElementOrNode(const FName& Id)
 	}
 }
 
+/** Returns a cached value or evaluates and caches the requested identifier. */
 bool ULimenPuzzleController::EvalCached(const FName& Id)
 {
 	if (const bool* V = CachedStateValues.Find(Id)) return *V;
@@ -136,6 +144,7 @@ bool ULimenPuzzleController::EvalCached(const FName& Id)
 	return V2;
 }
 
+/** Clears per-pass memoization and broadcasts when the solved state changes. */
 void ULimenPuzzleController::Recompute()
 {
 	CachedStateValues.Reset();
@@ -148,6 +157,7 @@ void ULimenPuzzleController::Recompute()
 	}
 }
 
+/** Resets the elapsed, cooldown, and latch state of a timer-gate node. */
 void ULimenPuzzleController::ResetTimerGate(FName NodeId)
 {
 	if (FTimerGateState* S = TimerStates.Find(NodeId))
@@ -158,6 +168,7 @@ void ULimenPuzzleController::ResetTimerGate(FName NodeId)
 	}
 }
 
+/** Computes the fraction of currently bound puzzle elements that are active. */
 float ULimenPuzzleController::GetCompletionNormalized() const
 {
 	if (!PuzzleDefinitionPtr.IsValid()) return 0.f;
@@ -177,11 +188,13 @@ float ULimenPuzzleController::GetCompletionNormalized() const
 		: 0.f;
 }
 
+/** Broadcasts the newly replicated solved state. */
 void ULimenPuzzleController::OnRep_PuzzleState()
 {
 	OnPuzzleStateChanged.Broadcast(bSolved);
 }
 
+/** Evaluates elapsed-time, latch, and cooldown rules for a timer-gate node. */
 bool ULimenPuzzleController::TimerGate(const FName& NodeId, const TArray<bool>& Inputs)
 {
 	const FPuzzleConditionNode* Node = PuzzleDefinitionPtr->Graph.FindByPredicate(
@@ -234,11 +247,13 @@ bool ULimenPuzzleController::TimerGate(const FName& NodeId, const TArray<bool>& 
 	return false;
 }
 
+/** Re-evaluates the graph after a bound component is activated. */
 void ULimenPuzzleController::AnyComponentActivated(UActorComponent* Component, bool bReset)
 {
 	AnyPuzzleElementChanged();
 }
 
+/** Re-evaluates the graph after a bound component is deactivated. */
 void ULimenPuzzleController::AnyComponentDeactivated(UActorComponent* Component)
 {
 	AnyPuzzleElementChanged();

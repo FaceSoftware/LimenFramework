@@ -19,18 +19,30 @@
 
 namespace
 {
+	/** Creates a transient world and dialogue subsystem with isolated test settings. */
 	struct FSubtitleRuntimeWorld
 	{
+		/** Keeps the global frame counter scoped to this fixture. */
 		TGuardValue<uint64> FrameCounterScope{GFrameCounter, GFrameCounter};
+		/** Subtitle settings modified and restored by this fixture. */
 		ULimenSubtitlesDeveloperSettings* Settings = GetMutableDefault<ULimenSubtitlesDeveloperSettings>();
+		/** Previous dialogue delay setting. */
 		float OldDialogueDelay = Settings->DialogueDelay;
+		/** Previous subtitle delay setting. */
 		float OldSubtitlesDelay = Settings->SubtitlesDelay;
+		/** Previous configured dialogue player class. */
 		TSubclassOf<UDialoguePlayerBase> OldPlayer = Settings->DialoguePlayerClass;
+		/** Previous configured subtitle widget class. */
 		TSubclassOf<ULimenSubtitle> OldSubtitle = Settings->SubtitleWidgetClass;
+		/** Previous configured subtitle display class. */
 		TSubclassOf<ULimenSubtitleDisplay> OldDisplay = Settings->SubtitleDisplayWidgetClass;
+		/** Transient world owned by the fixture. */
 		UWorld* World;
+		/** Dialogue subsystem created for the transient world. */
 		ULimenDialogueSubsystem* Subsystem;
+		/** Dialogue cue table used by fixture playback. */
 		UDataTable* Data;
+		/** Initializes the transient world and optional immediate player configuration. */
 		FSubtitleRuntimeWorld(float Delay = 0.f, bool bImmediate = false)
 		{
 			Settings->DialogueDelay = Delay;
@@ -46,6 +58,7 @@ namespace
 			Data->RowStruct = FLimenDialogueCue::StaticStruct();
 			Advance(0.f);
 		}
+		/** Destroys the world and restores all modified developer settings. */
 		~FSubtitleRuntimeWorld()
 		{
 			World->DestroyWorld(false);
@@ -56,7 +69,9 @@ namespace
 			Settings->SubtitleWidgetClass = OldSubtitle;
 			Settings->SubtitleDisplayWidgetClass = OldDisplay;
 		}
+		/** Advances the fixture world timer by the requested duration. */
 		void Advance(float Seconds) { ++GFrameCounter; World->GetTimerManager().Tick(Seconds); }
+		/** Finds the runtime test player with the given playback identifier. */
 		ULimenSubtitleRuntimePlayer* Find(const FGuid& Id)
 		{
 			for (TObjectIterator<ULimenSubtitleRuntimePlayer> It; It; ++It)
@@ -70,6 +85,7 @@ namespace
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenDialoguePlayerLifecycleTest, "Limen.Core.Subtitles.PlayerFinishAndStopEvents",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+/** Verifies player finish and stop events are emitted exactly once per session. */
 bool FLimenDialoguePlayerLifecycleTest::RunTest(const FString& Parameters)
 {
 	auto* Player = NewObject<ULimenSubtitleRuntimePlayer>();
@@ -90,6 +106,7 @@ bool FLimenDialoguePlayerLifecycleTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenDialogueTimingTest, "Limen.Core.Subtitles.DelayedPlaybackStopAndTeardown",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+/** Verifies delayed playback, cancellation, and subsystem teardown behavior. */
 bool FLimenDialogueTimingTest::RunTest(const FString& Parameters)
 {
 	FSubtitleRuntimeWorld Fixture(0.2f);
@@ -125,6 +142,7 @@ bool FLimenDialogueTimingTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenDialogueCallbackTest, "Limen.Core.Subtitles.ConcurrentCompletionCallbacks",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+/** Verifies completion callbacks for concurrent dialogue sessions. */
 bool FLimenDialogueCallbackTest::RunTest(const FString& Parameters)
 {
 	FSubtitleRuntimeWorld Fixture;
@@ -155,6 +173,7 @@ bool FLimenDialogueCallbackTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenDialogueMissingDataTest, "Limen.Core.Subtitles.MissingDataAndPlayerClass",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+/** Verifies invalid dialogue data and unavailable player classes are handled. */
 bool FLimenDialogueMissingDataTest::RunTest(const FString& Parameters)
 {
 	FSubtitleRuntimeWorld Fixture;
@@ -172,6 +191,7 @@ bool FLimenDialogueMissingDataTest::RunTest(const FString& Parameters)
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenDialogueSpeakerLifecycleTest, "Limen.Core.Subtitles.SpeakerRegistrationLifecycle",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+/** Verifies dialogue speaker registration and unregistration lifecycle. */
 bool FLimenDialogueSpeakerLifecycleTest::RunTest(const FString& Parameters)
 {
 	FSubtitleRuntimeWorld Fixture;

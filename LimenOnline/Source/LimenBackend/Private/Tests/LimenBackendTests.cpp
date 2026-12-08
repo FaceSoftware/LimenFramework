@@ -4,6 +4,7 @@
 
 #include "Misc/AutomationTest.h"
 
+/** @brief Verifies backend URL construction and default headers. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenBackendConfigTest,
 	"Limen.Online.Backend.ConfigUrlAndDefaults",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
@@ -28,6 +29,7 @@ bool FLimenBackendConfigTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies offline configuration updates and capacity rejection. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenBackendOfflineConfigurationTest,
 	"Limen.Online.Backend.ConfigurationAndDisabledCapacity",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)

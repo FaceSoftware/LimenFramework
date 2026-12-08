@@ -10,6 +10,7 @@
 #include "Engine/World.h"
 
 
+/** Prevents creation of the modal subsystem on dedicated servers. */
 bool ULimenModalsSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
 	if (!Super::ShouldCreateSubsystem(Outer))
@@ -20,6 +21,7 @@ bool ULimenModalsSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 	return !IsRunningDedicatedServer();
 }
 
+/** Loads the configured confirmation widget and displays it with the requested parameters. */
 ULimenGenericModalWidget* ULimenModalsSubsystem::DisplayConfirmationModal(const FModalParams& InParams)
 {
 	const ULimenModalsDeveloperSettings* Settings = GetDefault<ULimenModalsDeveloperSettings>();
@@ -29,6 +31,7 @@ ULimenGenericModalWidget* ULimenModalsSubsystem::DisplayConfirmationModal(const 
 	return ModalWidget;
 }
 
+/** Loads the configured consent widget and displays it with the requested parameters. */
 ULimenGenericModalWidget* ULimenModalsSubsystem::DisplayConsentModal(const FModalParams& InParams)
 {
 	const ULimenModalsDeveloperSettings* Settings = GetDefault<ULimenModalsDeveloperSettings>();
@@ -38,6 +41,7 @@ ULimenGenericModalWidget* ULimenModalsSubsystem::DisplayConsentModal(const FModa
 	return ModalWidget;
 }
 
+/** Loads the configured timed widget and displays it with the requested parameters. */
 ULimenGenericModalWidget* ULimenModalsSubsystem::DisplayTimedModal(const FModalParams& InParams)
 {
 	const ULimenModalsDeveloperSettings* Settings = GetDefault<ULimenModalsDeveloperSettings>();
@@ -47,6 +51,7 @@ ULimenGenericModalWidget* ULimenModalsSubsystem::DisplayTimedModal(const FModalP
 	return ModalWidget;
 }
 
+/** Creates, initializes, and shows a modal when its class and world are valid. */
 ULimenGenericModalWidget* ULimenModalsSubsystem::DisplayModalInternal(const TSubclassOf<ULimenGenericModalWidget>& ModalClass, const FModalParams& InParams) const
 {
 	UWorld* World = GetWorld();
@@ -63,6 +68,7 @@ ULimenGenericModalWidget* ULimenModalsSubsystem::DisplayModalInternal(const TSub
 	return ModalWidgetInstance;
 }
 
+/** Creates an async confirmation action associated with the supplied world context. */
 UConfirmationModalAsyncAction* UConfirmationModalAsyncAction::DisplayConfirmationModal(
 	const UObject* WorldContextObject, const FModalParams& InParams)
 {
@@ -73,6 +79,7 @@ UConfirmationModalAsyncAction* UConfirmationModalAsyncAction::DisplayConfirmatio
 	return Instance;
 }
 
+/** Displays the confirmation modal and subscribes to its response. */
 void UConfirmationModalAsyncAction::Activate()
 {
 	if (bActivated || bFinished) return;
@@ -93,6 +100,7 @@ void UConfirmationModalAsyncAction::Activate()
 	}
 }
 
+/** Releases the active modal binding and completes the async action lifetime. */
 void UConfirmationModalAsyncAction::SetReadyToDestroy()
 {
 	bFinished = true;
@@ -103,6 +111,7 @@ void UConfirmationModalAsyncAction::SetReadyToDestroy()
 	Super::SetReadyToDestroy();
 }
 
+/** Forwards the confirmation dismissal to the async action delegate. */
 void UConfirmationModalAsyncAction::ModalDismissed(ULimenGenericModalWidget* ModalWidget, const bool bAccepted)
 {
 	if (bFinished) return;
@@ -111,6 +120,7 @@ void UConfirmationModalAsyncAction::ModalDismissed(ULimenGenericModalWidget* Mod
 	Callback.Broadcast(ModalWidget);
 }
 
+/** Creates an async consent action associated with the supplied world context. */
 UConsentModalAsyncAction* UConsentModalAsyncAction::DisplayConsentModal(const UObject* WorldContextObject,
 	const FModalParams& InParams)
 {
@@ -121,6 +131,7 @@ UConsentModalAsyncAction* UConsentModalAsyncAction::DisplayConsentModal(const UO
 	return Instance;
 }
 
+/** Displays the consent modal and subscribes to its response. */
 void UConsentModalAsyncAction::Activate()
 {
 	if (bActivated || bFinished) return;
@@ -141,6 +152,7 @@ void UConsentModalAsyncAction::Activate()
 	}
 }
 
+/** Releases the active modal binding and completes the async action lifetime. */
 void UConsentModalAsyncAction::SetReadyToDestroy()
 {
 	bFinished = true;
@@ -151,6 +163,7 @@ void UConsentModalAsyncAction::SetReadyToDestroy()
 	Super::SetReadyToDestroy();
 }
 
+/** Forwards the consent dismissal and acceptance state to the async action delegate. */
 void UConsentModalAsyncAction::ModalDismissed(ULimenGenericModalWidget* ModalWidget, const bool bAccepted)
 {
 	if (bFinished) return;

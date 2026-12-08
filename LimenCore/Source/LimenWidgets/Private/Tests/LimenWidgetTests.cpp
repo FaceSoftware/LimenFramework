@@ -9,9 +9,11 @@
 #include "GameFramework/PlayerController.h"
 #include "Misc/AutomationTest.h"
 
+/** Verifies visibility transitions and callback cleanup for child widgets. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWidgetVisibilityTest, "Limen.Widgets.ChildVisibilityCallbacks",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Runs the child visibility callback assertions. */
 bool FLimenWidgetVisibilityTest::RunTest(const FString& Parameters)
 {
 	UOverlay* Parent = NewObject<UOverlay>();
@@ -58,9 +60,11 @@ bool FLimenWidgetVisibilityTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** Verifies unconstructed child widgets can transition and detach safely. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWidgetUnconstructedRemovalTest, "Limen.Widgets.UnconstructedRemoval",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Runs the unconstructed removal assertions. */
 bool FLimenWidgetUnconstructedRemovalTest::RunTest(const FString& Parameters)
 {
 	UOverlay* Parent = NewObject<UOverlay>();
@@ -79,9 +83,11 @@ bool FLimenWidgetUnconstructedRemovalTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** Verifies HUD pawn binding follows controller possession and cleans up. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWidgetPossessionTest, "Limen.Widgets.HudPossessionCleanup",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Runs the controller possession binding assertions. */
 bool FLimenWidgetPossessionTest::RunTest(const FString& Parameters)
 {
 	const UWorld::InitializationValues Values = UWorld::InitializationValues()
@@ -111,9 +117,11 @@ bool FLimenWidgetPossessionTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** Verifies keypad input is safe before Slate construction and after release. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenNumberPadUnbuiltTest, "Limen.Widgets.NumberPad.UnbuiltInput",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Runs the keypad unbuilt-input assertions. */
 bool FLimenNumberPadUnbuiltTest::RunTest(const FString& Parameters)
 {
 	ULimenTestNumberPad* Pad = NewObject<ULimenTestNumberPad>();

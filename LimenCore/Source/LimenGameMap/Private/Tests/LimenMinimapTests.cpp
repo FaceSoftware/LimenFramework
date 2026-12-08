@@ -14,6 +14,7 @@
 
 struct FLimenMinimapTestAccess
 {
+	/** @brief Installs the render target and root offset needed by the lifecycle test. */
 	static void Configure(ULimenMinimapComponent* Component, UTextureRenderTarget2D* Target)
 	{
 		Component->MiniMapRenderTarget = Target;
@@ -72,11 +73,16 @@ bool FLimenMinimapLifecycleTest::RunTest(const FString& Parameters)
 
 namespace LimenMinimapRenderTests
 {
+	/** @brief Owns the world, minimap capture, and render target for rendered checks. */
 	struct FFixture
 	{
+		/** @brief Transient world containing the capture and sample geometry. */
 		UWorld* World = nullptr;
+		/** @brief Minimap component under test. */
 		ULimenMinimapComponent* Component = nullptr;
+		/** @brief Render target read by the output and performance tests. */
 		UTextureRenderTarget2D* Target = nullptr;
+		/** @brief Releases the component, world context, world, and pending render work. */
 		~FFixture()
 		{
 			if (Component) { Component->UninitializeComponent(); }
@@ -89,6 +95,7 @@ namespace LimenMinimapRenderTests
 			FlushRenderingCommands();
 		}
 
+		/** @brief Creates a rendered test scene, returning false if setup is unavailable. */
 		bool Initialize(FAutomationTestBase& Test)
 		{
 			if (FParse::Param(FCommandLine::Get(), TEXT("NullRHI")))
@@ -137,6 +144,7 @@ namespace LimenMinimapRenderTests
 			return true;
 		}
 
+		/** @brief Captures the scene and verifies that geometry appears in the render target. */
 		bool CaptureAndCheck(FAutomationTestBase& Test)
 		{
 			Component->GetSceneCapture()->CaptureScene();

@@ -2,11 +2,13 @@
 
 #define LOCTEXT_NAMESPACE "FLimenDoorsModule"
 
+/** Performs module startup initialization. */
 void FLimenDoorsModule::StartupModule()
 {
     
 }
 
+/** Performs module shutdown cleanup. */
 void FLimenDoorsModule::ShutdownModule()
 {
     

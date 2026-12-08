@@ -37,6 +37,7 @@ bool ULimenAbilityBase::IsSupportedForNetworking() const
 	return true;
 }
 
+/** Selects local and remote execution based on the owning actor's net role and RPC flags. */
 int32 ULimenAbilityBase::GetFunctionCallspace(UFunction* Function, FFrame* Stack)
 {
 	// return Super::GetFunctionCallspace(Function, Stack);
@@ -103,6 +104,7 @@ int32 ULimenAbilityBase::GetFunctionCallspace(UFunction* Function, FFrame* Stack
 	}
 }
 
+/** Sends an ability RPC through the owning actor's net driver. */
 bool ULimenAbilityBase::CallRemoteFunction(UFunction* Function, void* Parameters, FOutParmRec* OutParms, FFrame* Stack)
 {
 	// return Super::CallRemoteFunction(Function, Parameters, OutParms, Stack);

@@ -7,6 +7,8 @@
 #include "Misc/AutomationTest.h"
 #include "UObject/UnrealType.h"
 
+// Automation test: game level path lookup resolves full paths (not just asset names),
+// rejects unconfigured paths and out-of-range indices, and never loads missing assets.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenLevelPathLookupTest, "Limen.Levels.Settings.PathLookup",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 

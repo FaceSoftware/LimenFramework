@@ -1,5 +1,6 @@
 // Copyright Face Software. All Rights Reserved.
 
+/** @brief Automation tests for core math: rounding, cones, transforms, angles, directions, string splitting and grid coordinates. */
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Misc/AutomationTest.h"
@@ -8,6 +9,7 @@
 #include "GridArray/GridArray.h"
 #include "Namespaces/LimenCoreMath.h"
 
+/** @brief Verifies integer/double rounding helpers and large-magnitude edge cases. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenRoundingTest, "Limen.Core.Math.Rounding",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::SmokeFilter)
 
@@ -26,6 +28,7 @@ bool FLimenRoundingTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies FConeData geometry: validity, radii, slant height, volume and orientation. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenConeTest, "Limen.Core.Math.Cone",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -49,6 +52,7 @@ bool FLimenConeTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies rotation of a transform around an offset pivot, preserving scale. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenTransformTest, "Limen.Core.Math.Transform",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -65,6 +69,7 @@ bool FLimenTransformTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies major-axis clamping and signed angle computation around an axis. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAngleTest, "Limen.Core.Math.Angles",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::SmokeFilter)
 
@@ -79,6 +84,7 @@ bool FLimenAngleTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies 3D direction opposites and wrapped clamping behavior. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenDirectionTest, "Limen.Core.Math.Directions",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -99,6 +105,7 @@ bool FLimenDirectionTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies ULimenString::SplitStringAtIndex edge cases (bounds, empty input). */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStringTest, "Limen.Core.String.Split",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::SmokeFilter)
 
@@ -122,6 +129,7 @@ bool FLimenStringTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies TGridArray row-major coordinate/index conversion and resize behavior. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGridTest, "Limen.Core.Grid.Coordinates",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::SmokeFilter)
 

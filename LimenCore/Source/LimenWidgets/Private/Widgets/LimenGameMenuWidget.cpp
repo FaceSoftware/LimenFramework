@@ -6,6 +6,7 @@
 #include "GameFramework/Pawn.h"
 
 
+/** Rebinds the controller and refreshes the possessed pawn reference. */
 void ULimenGameMenuWidget::BindPlayerController(APlayerController* InPlayerController)
 {
 	if (BoundPlayerController.IsValid())
@@ -29,11 +30,13 @@ void ULimenGameMenuWidget::BindPlayerController(APlayerController* InPlayerContr
 	PawnBoundUpdated(BoundPawn.Get());
 }
 
+/** Returns the currently possessed pawn, if one is bound. */
 APawn* ULimenGameMenuWidget::GetBoundPawn() const
 {
 	return BoundPawn.Get();
 }
 
+/** Updates the bound pawn after possession changes. */
 void ULimenGameMenuWidget::PossessedPawnChanged(APawn* OldPawn, APawn* NewPawn)
 {
 	BoundPawn = NewPawn;

@@ -7,10 +7,16 @@
 
 class ULimenReplicatedUObject;
 /**
- * 
+ * @brief Helpers for owner resolution and net-role checks used by network prediction code.
  */
 namespace Limen::Replication
 {
+	/**
+	 * @brief Resolves the actor that owns the replication context of the given object.
+	 * @tparam T Object type: an AActor, a UActorComponent or a ULimenReplicatedUObject.
+	 * @param InObject Object to resolve; may be null.
+	 * @return The owning actor, or nullptr if the object is null or the type is unsupported.
+	 */
 	template<typename T>
 	FORCEINLINE static const AActor* GetOwnerActor(const T* InObject)
 	{
@@ -35,6 +41,12 @@ namespace Limen::Replication
 		}
 	}
 
+	/**
+	 * @brief Checks whether the object's owner is an autonomous proxy.
+	 * @tparam T Object type supported by GetOwnerActor.
+	 * @param InObject Object to check; may be null.
+	 * @return True if the owner exists and has ROLE_AutonomousProxy.
+	 */
 	template<typename T>
 	FORCEINLINE static bool IsAutonomousProxy(const T* InObject)
 	{
@@ -42,6 +54,12 @@ namespace Limen::Replication
 		return Owner && Owner->GetLocalRole() == ROLE_AutonomousProxy;
 	}
 
+	/**
+	 * @brief Checks whether the object's owner is the server or an autonomous proxy.
+	 * @tparam T Object type supported by GetOwnerActor.
+	 * @param InObject Object to check; may be null.
+	 * @return True if the owner has ROLE_Authority or ROLE_AutonomousProxy.
+	 */
 	template<typename T>
 	FORCEINLINE static bool IsServerOrAutonomous(const T* InObject)
 	{
@@ -52,6 +70,12 @@ namespace Limen::Replication
 		return (Role == ROLE_Authority || Role == ROLE_AutonomousProxy);
 	}
 	
+	/**
+	 * @brief Checks whether a server RPC should be sent for the object.
+	 * @tparam T Object type supported by GetOwnerActor.
+	 * @param InObject Object to check; may be null.
+	 * @return True if the owner exists and is not the authority.
+	 */
 	template<typename T>
 	FORCEINLINE static bool ShouldCallServerRPC(const T* InObject)
 	{
@@ -59,6 +83,12 @@ namespace Limen::Replication
 		return Owner ? Owner->GetLocalRole() != ROLE_Authority : false;
 	}
 	
+	/**
+	 * @brief Checks whether network prediction should run for the object.
+	 * @tparam T Object type supported by GetOwnerActor.
+	 * @param InObject Object to check; may be null.
+	 * @return True if the owner is an autonomous proxy (ROLE_AutonomousProxy implies no authority).
+	 */
 	template<typename T>
 	FORCEINLINE static bool ShouldPerformNetworkPrediction(const T* InObject)
 	{

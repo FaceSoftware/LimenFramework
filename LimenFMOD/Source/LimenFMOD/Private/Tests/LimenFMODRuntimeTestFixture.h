@@ -18,6 +18,7 @@
 
 namespace LimenFMODRuntimeTests
 {
+/** Checks an FMOD result and records its readable error on the automation test. */
 inline bool Check(FAutomationTestBase* Test, FMOD_RESULT Result, const TCHAR* Operation)
 {
 	if (Result == FMOD_OK) { return true; }
@@ -25,6 +26,7 @@ inline bool Check(FAutomationTestBase* Test, FMOD_RESULT Result, const TCHAR* Op
 	return false;
 }
 
+/** Parses the configured sustained-event GUID, reporting invalid input to the test. */
 inline bool EventGuid(FAutomationTestBase* Test, FGuid& Guid)
 {
 	FString Text = TEXT("ACFEE1AB-3096-452F-A91B-1C17504E4BBB");
@@ -34,14 +36,21 @@ inline bool EventGuid(FAutomationTestBase* Test, FGuid& Guid)
 	return false;
 }
 
+/** Owns transient Unreal and FMOD objects used by runtime integration tests. */
 struct FFixture
 {
+	/** Transient game world used to exercise runtime components. */
 	TStrongObjectPtr<UWorld> World;
+	/** Transient FMOD event asset used by the fixture. */
 	TStrongObjectPtr<UFMODEvent> Event;
+	/** Runtime FMOD Studio system. */
 	FMOD::Studio::System* System = nullptr;
+	/** Runtime description resolved from the configured event GUID. */
 	FMOD::Studio::EventDescription* Description = nullptr;
+	/** Spawned owners tracked for teardown. */
 	TArray<TWeakObjectPtr<AActor>> Owners;
 
+	/** Releases spawned actors and the transient world. */
 	~FFixture()
 	{
 		for (const TWeakObjectPtr<AActor>& WeakOwner : Owners)
@@ -61,6 +70,7 @@ struct FFixture
 		}
 	}
 
+	/** Initializes engine and FMOD prerequisites and optionally resolves a sustained event. */
 	bool Initialize(FAutomationTestBase* Test, bool bRequireEvent)
 	{
 		if (!GEngine || !IFMODStudioModule::IsAvailable())
@@ -92,6 +102,7 @@ struct FFixture
 		return CreateWorld(Test);
 	}
 
+	/** Creates and initializes the transient game world. */
 	bool CreateWorld(FAutomationTestBase* Test)
 	{
 		World.Reset(UWorld::CreateWorld(EWorldType::Game, false));
@@ -101,6 +112,7 @@ struct FFixture
 		return true;
 	}
 
+	/** Spawns a Limen ambient sound and assigns the requested FMOD event. */
 	ULimenFMODAudioComponent* AddEmitter(FAutomationTestBase* Test, UFMODEvent* InEvent)
 	{
 		auto* Owner = World->SpawnActor<ALimenFMODAmbientSound>();

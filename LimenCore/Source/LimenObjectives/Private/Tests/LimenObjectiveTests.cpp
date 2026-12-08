@@ -12,11 +12,16 @@ namespace
 {
 	struct FObjectiveTestWorld
 	{
+		/** @brief Isolated game world hosting the test actors. */
 		UWorld* World;
+		/** @brief Objective instance used by the lifecycle tests. */
 		ALimenTestObjective* Objective;
+		/** @brief Player controller bound to the objective. */
 		APlayerController* Controller;
+		/** @brief Pawn bound to the objective. */
 		APawn* Pawn;
 
+		/** @brief Creates a minimal world and spawns the objective, controller, and pawn. */
 		FObjectiveTestWorld()
 		{
 			const UWorld::InitializationValues Values = UWorld::InitializationValues()
@@ -29,6 +34,7 @@ namespace
 			Pawn = World->SpawnActor<APawn>();
 		}
 
+		/** @brief Destroys the isolated game world. */
 		~FObjectiveTestWorld() { World->DestroyWorld(false); }
 	};
 }
@@ -36,6 +42,7 @@ namespace
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenObjectiveLifecycleTest, "Limen.Objectives.Lifecycle",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** @brief Verifies objective start, completion, and repeated-binding lifecycle behavior. */
 bool FLimenObjectiveLifecycleTest::RunTest(const FString& Parameters)
 {
 	FObjectiveTestWorld Context;
@@ -59,6 +66,7 @@ bool FLimenObjectiveLifecycleTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenObjectiveResetTest, "Limen.Objectives.ResetAndReload",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** @brief Verifies authored objective state survives load/reset and can be restarted. */
 bool FLimenObjectiveResetTest::RunTest(const FString& Parameters)
 {
 	FObjectiveTestWorld Context;

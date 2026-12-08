@@ -18,17 +18,31 @@
 #include "Subsystems/LimenLevelTransitionSubsystem.h"
 #include "UObject/GarbageCollection.h"
 
-// Temporarily install the real production backend with in-memory parameters. The
-// game instance, subsystem forwarding, map delegates, MoviePlayer and Slate stay real.
+/**
+ * @brief Temporarily installs the real production backend with in-memory parameters.
+ * The game instance, subsystem forwarding, map delegates, MoviePlayer and Slate stay real.
+ * Restores the previous backend and delegate bindings on destruction.
+ */
 struct FLimenTravelTestAccess
 {
+	/** @brief Subsystem whose backend is being swapped for the duration of the fixture. */
 	TWeakObjectPtr<ULimenLevelTransitionSubsystem> Subsystem;
+	/** @brief Backend that was installed before the swap, restored on destruction. */
 	TStrongObjectPtr<ULimenLoadingScreenLiaison> PreviousBackend;
+	/** @brief Previous PSO progress delegate binding, restored on destruction. */
 	FDelegateHandle PreviousProgress;
+	/** @brief Previous loading completed delegate binding, restored on destruction. */
 	FDelegateHandle PreviousCompletion;
+	/** @brief In-memory per-world screen map handed to the test backend (intentionally empty). */
 	TMap<TSoftObjectPtr<UWorld>, TSoftObjectPtr<ULimenLoadingScreenParameters>> Screens;
+	/** @brief In-memory fallback parameters handed to the test backend. */
 	TSoftObjectPtr<ULimenLoadingScreenParameters> Default;
 
+	/**
+	 * @brief Swaps in a fresh movie player liaison bound to the given parameters.
+	 * @param InSubsystem Subsystem whose backend is replaced.
+	 * @param Parameters Fallback loading screen parameters for the test backend.
+	 */
 	FLimenTravelTestAccess(ULimenLevelTransitionSubsystem* InSubsystem, ULimenLoadingScreenParameters* Parameters)
 		: Subsystem(InSubsystem), Default(Parameters)
 	{
@@ -42,6 +56,7 @@ struct FLimenTravelTestAccess
 		InSubsystem->Backend->Initialize(&Screens, &Default);
 	}
 
+	/** @brief Restores the previous backend and delegate bindings. */
 	~FLimenTravelTestAccess()
 	{
 		if (auto* Instance = Subsystem.Get())
@@ -59,6 +74,7 @@ struct FLimenTravelTestAccess
 
 namespace LimenTravelTests
 {
+	/** @brief Returns the first begun-play standalone game world, or nullptr if none exists. */
 	UWorld* FindGameWorld()
 	{
 		if (!GEngine) return nullptr;
@@ -69,9 +85,23 @@ namespace LimenTravelTests
 		return nullptr;
 	}
 
+	/**
+	 * @brief Latent automation command that performs real map travels and validates each one.
+	 * Triggers OpenLevel, then verifies PreLoad/PostLoad counts, travel failure, sentinel EndPlay,
+	 * and (for rendered runs) MoviePlayer lifecycle, loading completion forwarding and Slate painting.
+	 * After the requested transitions it restores the original map.
+	 */
 	class FTravelCommand final : public IAutomationLatentCommand
 	{
 	public:
+		/**
+		 * @param InTest Automation test reporting errors and info.
+		 * @param World Game world performing the travels.
+		 * @param InMap Target map package for each workload transition.
+		 * @param InTransitions Number of workload transitions before restoring the original map.
+		 * @param InTimeout Hang guard in seconds for a single travel.
+		 * @param bInRendered Whether to install the rendered loading screen fixture and check presentation.
+		 */
 		FTravelCommand(FAutomationTestBase* InTest, UWorld* World, FString InMap, int32 InTransitions, float InTimeout, bool bInRendered)
 			: Test(InTest), Instance(World->GetGameInstance()), Map(MoveTemp(InMap)), OriginalMap(World->GetOutermost()->GetName()),
 			Transitions(InTransitions), Timeout(InTimeout), bRendered(bInRendered), PreviousPaintCalls(SLimenTravelPaintProbe::PaintCalls.load())
@@ -108,6 +138,7 @@ namespace LimenTravelTests
 			}
 		}
 
+		/** @brief Removes all delegate bindings, destroys the fixture and restores the paint probe counter. */
 		virtual ~FTravelCommand() override
 		{
 			FCoreUObjectDelegates::PreLoadMapWithContext.Remove(PreHandle);
@@ -128,6 +159,7 @@ namespace LimenTravelTests
 			SLimenTravelPaintProbe::PaintCalls = PreviousPaintCalls;
 		}
 
+		/** @brief Drives one travel per call: starts it when idle, validates it once complete. Returns true when the command is finished. */
 		virtual bool Update() override
 		{
 			if (!Failure.IsEmpty()) { Test->AddError(TEXT("Real travel failed: ") + Failure); return true; }
@@ -194,24 +226,46 @@ namespace LimenTravelTests
 		}
 
 	private:
+		/** @brief Automation test receiving assertions and diagnostics. */
 		FAutomationTestBase* Test;
+		/** @brief Game instance retained across world replacement. */
 		TWeakObjectPtr<UGameInstance> Instance;
+		/** @brief World that is expected to become collectible after each travel. */
 		TWeakObjectPtr<UWorld> PreviousWorld;
+		/** @brief Sentinel actor used to observe EndPlay and old-world collection. */
 		TWeakObjectPtr<ALimenTravelSentinel> ActiveSentinel;
+		/** @brief Requested map, original map to restore, and any captured travel failure. */
 		FString Map, OriginalMap, Failure;
+		/** @brief Number of requested workload transitions and completed transitions. */
 		int32 Transitions, Completed = 0;
+		/** @brief Maximum permitted duration for an individual travel. */
 		float Timeout;
+		/** @brief Selects rendered-screen validation, pending-travel state, and restoration phase. */
 		bool bRendered, bPending = false, bRestoring = false;
+		/** @brief Paint count to restore after the command completes. */
 		int32 PreviousPaintCalls;
+		/** @brief Start time of the current travel, used by the hang guard. */
 		double Start = 0.0;
+		/** @brief Cumulative preload, postload, completion, and movie lifecycle callbacks. */
 		int32 PreLoads = 0, PostLoads = 0, LoadingCompletions = 0, MovieStarts = 0, MovieFinishes = 0;
+		/** @brief Callback counters captured at the start of the active travel. */
 		int32 BeforePre = 0, BeforePost = 0, BeforeCompletion = 0, BeforeStarts = 0, BeforeFinishes = 0;
+		/** @brief Delegate handles removed when this latent command is destroyed. */
 		FDelegateHandle PreHandle, PostHandle, FailureHandle, CompletionHandle, MovieStartedHandle, MovieFinishedHandle, SlateGuardHandle;
+		/** @brief Probe shared with the sentinel actor to record its EndPlay notification. */
 		TSharedPtr<FLimenTravelActorProbe> Probe;
+		/** @brief Transient parameters and backend fixture used by rendered-screen runs. */
 		TStrongObjectPtr<ULimenTravelLoadingScreenParameters> Parameters;
 		TUniquePtr<FLimenTravelTestAccess> Fixture;
 	};
 
+	/**
+	 * @brief Validates the command line environment and enqueues a FTravelCommand for the running game.
+	 * @param Test Automation test reporting configuration errors.
+	 * @param DefaultTransitions Number of workload transitions to perform.
+	 * @param bRendered Whether the rendered loading screen fixture is required.
+	 * @return True if the command was enqueued, false if the environment is unsuitable.
+	 */
 	bool QueueTravel(FAutomationTestBase* Test, int32 DefaultTransitions, bool bRendered)
 	{
 		UWorld* World = FindGameWorld();
@@ -260,6 +314,7 @@ namespace LimenTravelTests
 	}
 }
 
+/** @brief Performs a single real map travel and validates world transition correctness. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenRealMapTravelTest, "LimenIntegration.Travel.Core.LevelTransitions.RealMapTravel",
 	EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
 bool FLimenRealMapTravelTest::RunTest(const FString& Parameters)
@@ -267,6 +322,7 @@ bool FLimenRealMapTravelTest::RunTest(const FString& Parameters)
 	return LimenTravelTests::QueueTravel(this, 1, false);
 }
 
+/** @brief Stress test performing many repeated world transitions to catch leaks and state corruption. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenRepeatedMapTravelTest, "LimenIntegration.Travel.Core.LevelTransitions.RepeatedWorldTransitions",
 	EAutomationTestFlags::ClientContext | EAutomationTestFlags::StressFilter)
 bool FLimenRepeatedMapTravelTest::RunTest(const FString& Parameters)
@@ -274,6 +330,7 @@ bool FLimenRepeatedMapTravelTest::RunTest(const FString& Parameters)
 	return LimenTravelTests::QueueTravel(this, 32, false);
 }
 
+/** @brief Verifies the transient loading screen widget is presented through Slate during a real travel. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenRenderedLoadingScreenTest, "LimenIntegration.Rendered.Core.LevelTransitions.TransientLoadingScreenPresentation",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 bool FLimenRenderedLoadingScreenTest::RunTest(const FString& Parameters)

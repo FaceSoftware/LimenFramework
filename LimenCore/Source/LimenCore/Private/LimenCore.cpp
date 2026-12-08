@@ -1,5 +1,6 @@
 ﻿// Copyright Epic Games, Inc. All Rights Reserved.
 
+/** @brief Implementation of the LimenCore module: shader directory mapping and automation test cleanup. */
 #include "LimenCore.h"
 
 #include "ShaderCore.h"

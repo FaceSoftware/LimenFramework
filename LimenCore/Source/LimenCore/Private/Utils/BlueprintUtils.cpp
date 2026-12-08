@@ -1,6 +1,6 @@
 ﻿// Copyright FaceSoftware. All rights reserved.
 
-
+/** @brief Implementation of ULimenMaterialParameterHelper value setters (thin wrappers around operator=). */
 #include "Utils/BlueprintUtils.h"
 
 

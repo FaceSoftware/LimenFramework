@@ -1,5 +1,6 @@
 // Copyright FaceSoftware. All rights reserved.
 
+/** @brief Automation tests for ULimenTimerComponent lifecycle and client-side BeginPlay behavior. */
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Components/LimenTimerComponent.h"
@@ -8,6 +9,7 @@
 #include "GameFramework/Actor.h"
 #include "Misc/AutomationTest.h"
 
+/** @brief Verifies timer start/stop/reset state transitions and elapsed time tracking. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenTimerLifecycleTest, "Limen.Core.Timer.Lifecycle",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
@@ -42,6 +44,7 @@ bool FLimenTimerLifecycleTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies that a simulated-proxy owner can begin play without authority and keeps timer state. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenTimerClientBeginPlayTest, "Limen.Core.Timer.ClientBeginPlay",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 

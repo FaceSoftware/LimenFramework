@@ -10,6 +10,7 @@
 #define LOCTEXT_NAMESPACE "LimenHintsSetting"
 
 
+/** Configures the setting's display text and default hints manager class. */
 ULimenHintsSetting::ULimenHintsSetting()
 {
 	
@@ -23,6 +24,7 @@ ULimenHintsSetting::ULimenHintsSetting()
 	HintsManagerClass = ALimenHintsManager::StaticClass();
 }
 
+/** Applies the selected state to the active game's hints manager when available. */
 void ULimenHintsSetting::ApplySettingImplementation(const bool bUserRequest)
 {
 	// Super::ApplySettingImplementation(bUserRequest);

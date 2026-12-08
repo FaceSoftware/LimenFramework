@@ -1,5 +1,10 @@
 ﻿// Copyright Face Software. All Rights Reserved.
 
+/**
+ * @file
+ * Implementations for the Limen math Blueprint library: rounding, rotation around points, closest-actor
+ * queries, cone tracing (sphere sweeps along the cone axis), and angle utilities.
+ */
 
 #include "BlueprintLibraries/LimenMath.h"
 

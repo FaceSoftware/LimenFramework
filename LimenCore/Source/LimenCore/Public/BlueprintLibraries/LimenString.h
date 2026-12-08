@@ -7,12 +7,14 @@
 #include "LimenString.generated.h"
 
 
+/** @brief Stringifies the macro argument x into a string literal. */
 #define GET_STRING_HELPER(x) #x
+/** @brief Expands its argument first, then stringifies it (two-level expansion helper pattern). */
 #define GET_STRING(x) GET_STRING_HELPER(x)
 
 
 /**
- * 
+ * @brief Blueprint function library with string manipulation helpers.
  */
 UCLASS()
 class LIMENCORE_API ULimenString : public UBlueprintFunctionLibrary
@@ -31,6 +33,12 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Limen String Library")
 	static void SplitStringAtIndex(const FString& InString, const int32 Index, FString& OutLeftPart, FString& OutRightPart);
 
+	/**
+	 * @brief Compares two texts for ordering.
+	 * @param A Left-hand text.
+	 * @param B Right-hand text.
+	 * @return True if A sorts before B (A.CompareTo(B) < 0), false otherwise.
+	 */
 	UFUNCTION(BlueprintCallable, Category="Limen String Library")
 	static bool CompareText(const FText& A, const FText& B);
 };

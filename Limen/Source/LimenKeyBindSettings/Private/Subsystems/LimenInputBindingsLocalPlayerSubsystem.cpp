@@ -10,12 +10,14 @@
 #include "Subsystems/LimenKeyBindSubsystem.h"
 
 
+// Initializes priorities for pawn and player-controller mapping contexts.
 ULimenInputBindingsLocalPlayerSubsystem::ULimenInputBindingsLocalPlayerSubsystem()
 {
 	PawnMappingContextPriority = 0;
 	PlayerControllerMappingContextPriority = 1;
 }
 
+// Tracks the new controller and updates its associated input bindings.
 void ULimenInputBindingsLocalPlayerSubsystem::PlayerControllerChanged(APlayerController* NewPlayerController)
 {
 	Super::PlayerControllerChanged(NewPlayerController);
@@ -25,6 +27,7 @@ void ULimenInputBindingsLocalPlayerSubsystem::PlayerControllerChanged(APlayerCon
 	UpdateControllerBindings(CurrentPlayerController.Get());
 }
 
+// Adds the current pawn's mapping context to the enhanced-input subsystem.
 void ULimenInputBindingsLocalPlayerSubsystem::AddPawnMappingContext()
 {
 	if (!GetLocalPlayerChecked()->PlayerController) return;
@@ -41,6 +44,7 @@ void ULimenInputBindingsLocalPlayerSubsystem::AddPawnMappingContext()
 	InputSystem->AddMappingContext(MappingContext, PawnMappingContextPriority);
 }
 
+// Removes the current pawn's mapping context from the enhanced-input subsystem.
 void ULimenInputBindingsLocalPlayerSubsystem::RemovePawnMappingContext()
 {
 	if (!GetLocalPlayerChecked()->PlayerController) return;
@@ -57,6 +61,7 @@ void ULimenInputBindingsLocalPlayerSubsystem::RemovePawnMappingContext()
 	InputSystem->RemoveMappingContext(MappingContext);
 }
 
+// Adds controller bindings, subscribes to key updates, and observes pawn changes.
 void ULimenInputBindingsLocalPlayerSubsystem::UpdateControllerBindings(APlayerController* PC)
 {
 	if (!PC) return;
@@ -96,6 +101,7 @@ void ULimenInputBindingsLocalPlayerSubsystem::UpdateControllerBindings(APlayerCo
 	}
 }
 
+// Requests an enhanced-input rebuild after a key mapping has changed.
 void ULimenInputBindingsLocalPlayerSubsystem::InputBindUpdated(const FEnhancedActionKeyMapping& ActionKeyMapping)
 {
 	UEnhancedInputLocalPlayerSubsystem* InputSystem = GetLocalPlayerChecked()->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>();
@@ -108,6 +114,7 @@ void ULimenInputBindingsLocalPlayerSubsystem::InputBindUpdated(const FEnhancedAc
 	InputSystem->RequestRebuildControlMappings(ContextOptions, EInputMappingRebuildType::RebuildWithFlush);
 }
 
+// Switches pawn mapping contexts and refreshes the enhanced-input mappings.
 void ULimenInputBindingsLocalPlayerSubsystem::NewPawnNotify(APawn* NewPawn)
 {
 	UEnhancedInputLocalPlayerSubsystem* InputSystem = GetLocalPlayerChecked()->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>();
@@ -137,6 +144,7 @@ void ULimenInputBindingsLocalPlayerSubsystem::NewPawnNotify(APawn* NewPawn)
 	CurrentPawn = NewPawn;
 }
 
+// Forwards pawn possession changes to the common pawn-binding update routine.
 void ULimenInputBindingsLocalPlayerSubsystem::PossessedPawnChanged(APawn* OldPawn, APawn* NewPawn)
 {
 	NewPawnNotify(NewPawn);

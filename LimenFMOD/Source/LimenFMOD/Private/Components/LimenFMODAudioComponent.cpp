@@ -6,12 +6,14 @@
 #include "GameMode/LimenGameModeBase.h"
 
 
+/** Sets the component's default pause and activation behavior. */
 ULimenFMODAudioComponent::ULimenFMODAudioComponent()
 {
 	bPausePlaybackWithWorld = true;
 	bAutoActivate = false;
 }
 
+/** Registers for pause changes on the authoritative Limen game mode. */
 void ULimenFMODAudioComponent::BeginPlay()
 {
 	Super::BeginPlay();
@@ -25,6 +27,7 @@ void ULimenFMODAudioComponent::BeginPlay()
 	}
 }
 
+/** Unregisters from pause changes before component teardown. */
 void ULimenFMODAudioComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	if (GetOwner()->HasAuthority())
@@ -38,11 +41,13 @@ void ULimenFMODAudioComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 }
 
+/** Sets whether game pause transitions affect this component's playback. */
 void ULimenFMODAudioComponent::SetPausePlaybackWithWorld(const bool bPause)
 {
 	bPausePlaybackWithWorld = bPause;
 }
 
+/** Applies a pause transition when world-pause handling is enabled. */
 void ULimenFMODAudioComponent::GamePausedStateChanged(const bool bIsPaused)
 {
 	if (bPausePlaybackWithWorld)
@@ -51,6 +56,7 @@ void ULimenFMODAudioComponent::GamePausedStateChanged(const bool bIsPaused)
 	}
 }
 
+/** Constructs the ambient sound with a Limen FMOD audio component. */
 ALimenFMODAmbientSound::ALimenFMODAmbientSound(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer.SetDefaultSubobjectClass(TEXT("FMODAudioComponent0"), ULimenFMODAudioComponent::StaticClass()))
 {

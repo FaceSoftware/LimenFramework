@@ -1,12 +1,18 @@
 // Copyright Face Software. All Rights Reserved.
 
 
+/**
+ * @file
+ * Atomic spawner volume implementation: random in-bounds spawning, tag matching and floor snapping.
+ */
+
 #include "Components/LimenAtomicSpawner.h"
 
 #include "Kismet/KismetMathLibrary.h"
 #include "Subsystems/LimenGlobalRandomStreamSubsystem.h"
 
 
+/** @brief Disables collision and initializes always-spawn actor parameters. */
 ULimenAtomicSpawner::ULimenAtomicSpawner()
 {
 	PrimaryComponentTick.bCanEverTick = false;
@@ -19,6 +25,7 @@ ULimenAtomicSpawner::ULimenAtomicSpawner()
 	BodyInstance.SetCollisionEnabled(ECollisionEnabled::Type::NoCollision, false);
 }
 
+/** @brief Spawns actors at random points in the bounds and optionally snaps successful spawns to the floor. */
 TArray<AActor*> ULimenAtomicSpawner::SpawnItem(const TSubclassOf<AActor>& Class, const int32 Amount, const bool bSnapToFloor)
 {
 	TArray<AActor*> Result;
@@ -53,6 +60,7 @@ TArray<AActor*> ULimenAtomicSpawner::SpawnItem(const TSubclassOf<AActor>& Class,
 	return Result;
 }
 
+/** @brief Checks whether the requested tag matches the component tags, including the untagged case. */
 bool ULimenAtomicSpawner::IsTagCompatible(const FName& Test) const
 {
 	if (ComponentTags.IsEmpty() && Test.IsNone())
@@ -63,11 +71,13 @@ bool ULimenAtomicSpawner::IsTagCompatible(const FName& Test) const
 	return ComponentTags.Contains(Test);
 }
 
+/** @brief Returns the number of successfully spawned actors recorded by this component. */
 int32 ULimenAtomicSpawner::GetSpawnedItemsCount() const
 {
 	return SpawnedActors.Num();
 }
 
+/** @brief Traces downward from an actor and positions its bounds just above the first blocking surface. */
 void ULimenAtomicSpawner::SnapToFloor(AActor* Item) const
 {
 	if (!IsValid(Item) || !IsValid(GetWorld()))
@@ -106,6 +116,7 @@ void ULimenAtomicSpawner::SnapToFloor(AActor* Item) const
 	*/
 }
 
+/** @brief Creates the atomic spawner component and assigns it as the actor root. */
 ALimenAtomicSpawnerActor::ALimenAtomicSpawnerActor(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
 {
 	PrimaryActorTick.bCanEverTick = false;

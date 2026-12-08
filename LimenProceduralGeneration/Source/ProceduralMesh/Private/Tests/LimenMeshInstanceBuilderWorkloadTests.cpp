@@ -1,5 +1,8 @@
 // Copyright Face Software. All Rights Reserved.
 
+// Performance and stress automation tests for ULimenMeshInstanceBuilder: fixed-seed scaling
+// measurements (timings, allocation snapshots) and repeated build/destroy lifecycle cycles.
+
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Misc/AutomationTest.h"
@@ -15,10 +18,13 @@
 
 namespace
 {
+	/** @brief RAII fixture creating and destroying a minimal transient test world. */
 	struct FLimenMeshWorkloadWorld
 	{
+		/** @brief Transient game world used to host registered mesh components. */
 		UWorld* World;
 
+		/** @brief Creates a lightweight game world and makes it current. */
 		FLimenMeshWorkloadWorld()
 		{
 			const UWorld::InitializationValues Values = UWorld::InitializationValues()
@@ -28,6 +34,7 @@ namespace
 			if (World) { GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World); }
 		}
 
+		/** @brief Destroys the world and its engine context. */
 		~FLimenMeshWorkloadWorld()
 		{
 			if (World)
@@ -39,6 +46,7 @@ namespace
 	};
 }
 
+// Baseline-only scaling measurements across seeds and grid sizes; reports timings, allocations and resource bytes.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenMeshScalingPerformanceTest, "LimenPerformance.ProceduralGeneration.Mesh.FixedSeedScaling",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
 
@@ -99,6 +107,7 @@ bool FLimenMeshScalingPerformanceTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// 64 cycles of seeded build/rebuild/empty/destroy; asserts component and owner GC recovery.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenMeshRepeatedLifecycleStressTest, "LimenStress.ProceduralGeneration.Mesh.RepeatedBuildDestroy",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::StressFilter)
 

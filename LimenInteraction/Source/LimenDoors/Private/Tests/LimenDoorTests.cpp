@@ -10,14 +10,17 @@
 
 namespace
 {
+	/** Creates and destroys a game world for one door automation test. */
 	struct FDoorTestWorld
 	{
-		UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+		UWorld* World = UWorld::CreateWorld(EWorldType::Game, false); ///< World hosting test actors.
+		/** Registers the new world and initializes actors for play. */
 		FDoorTestWorld()
 		{
 			GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
 			World->InitializeActorsForPlay(FURL());
 		}
+		/** Destroys the world and removes its engine context. */
 		~FDoorTestWorld()
 		{
 			World->DestroyWorld(false);
@@ -29,6 +32,7 @@ namespace
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenDoorTransitionsTest, "Limen.Interaction.Doors.WorldTransitions",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies door start states, transitions, and transition event counts. */
 bool FLimenDoorTransitionsTest::RunTest(const FString& Parameters)
 {
 	FDoorTestWorld Fixture;
@@ -69,6 +73,7 @@ bool FLimenDoorTransitionsTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenLockWorldTest, "Limen.Interaction.Doors.LockKeywordsAndEvents",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies lock keyword validation, state transitions, and activation behavior. */
 bool FLimenLockWorldTest::RunTest(const FString& Parameters)
 {
 	FDoorTestWorld Fixture;
@@ -103,6 +108,7 @@ bool FLimenLockWorldTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenDoorKeySafetyTest, "Limen.Interaction.Doors.MissingWrongAndMatchingKeys",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies missing, wrong, and matching keys across inside and outside handles. */
 bool FLimenDoorKeySafetyTest::RunTest(const FString& Parameters)
 {
 	FDoorTestWorld Fixture;

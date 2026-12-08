@@ -1,5 +1,6 @@
 // Copyright Face Software. All Rights Reserved.
 
+/** @brief Automation tests for TAtomicArray under concurrent insert, snapshot and removal workloads. */
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Async/ParallelFor.h"
@@ -7,6 +8,7 @@
 #include "Utils/TAtomicArray.h"
 #include <atomic>
 
+/** @brief Stresses TAtomicArray with parallel inserts, snapshots and removals; verifies no values are lost or duplicated. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAtomicArrayConcurrentTest, "Limen.Core.AtomicArray.ConcurrentInsertAndSnapshot",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -33,6 +35,7 @@ bool FLimenAtomicArrayConcurrentTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Sustained multi-producer contention test; validates snapshots and removals across many rounds. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAtomicArraySustainedTest, "LimenStress.Core.AtomicArray.SustainedContention",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::StressFilter)
 

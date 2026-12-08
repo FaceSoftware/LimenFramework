@@ -7,6 +7,7 @@
 #include "LimenAmmo.generated.h"
 
 
+/** Base item type for ammunition accepted by compatible weapons. */
 UCLASS()
 class LIMENWEAPONS_API ALimenAmmo : public ALimenItemBase
 {

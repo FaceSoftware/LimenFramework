@@ -1,5 +1,9 @@
 // Copyright Face Software. All Rights Reserved.
 
+// Automation tests for ULimenMapAlgorithm: delegate ownership, superseded requests,
+// cooperative cancellation, destruction safety, parameter lifetimes, determinism and
+// scaling/lifecycle stress measurements.
+
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Misc/AutomationTest.h"
@@ -9,26 +13,36 @@
 #include "UObject/GarbageCollection.h"
 #include "../../../Tests/LimenProceduralMetrics.h"
 
+/** @brief Friend access helpers letting tests inspect and join the algorithm's worker thread. */
 struct FLimenMapAlgorithmTestAccess
 {
+	/** @brief Waits for the generation worker thread to finish, if one exists. */
 	static void Join(ULimenMapAlgorithm* Algorithm)
 	{
 		if (Algorithm->MapGenerationThread) { Algorithm->MapGenerationThread->WaitForCompletion(); }
 	}
 
+	/** @return True if a generation worker thread handle is currently held. */
 	static bool HasThread(ULimenMapAlgorithm* Algorithm) { return Algorithm->MapGenerationThread.IsValid(); }
+	/** @return The map object created for the in-flight request, if any. */
 	static ULimenProceduralMap* GetPendingMap(ULimenMapAlgorithm* Algorithm) { return Algorithm->GeneratedMap.Get(); }
 };
 
 namespace
 {
+	/** @brief RAII fixture owning an algorithm, its parameters and shared worker state; tears everything down safely. */
 	struct FLimenAlgorithmFixture
 	{
+		/** @brief Algorithm instance owned by this test fixture. */
 		TStrongObjectPtr<ULimenAutomationMapAlgorithm> Algorithm{NewObject<ULimenAutomationMapAlgorithm>()};
+		/** @brief Parameters shared by requests in the fixture. */
 		TStrongObjectPtr<ULimenAutomationMapParameters> Parameters{NewObject<ULimenAutomationMapParameters>()};
+		/** @brief Thread-safe state shared with the generation worker. */
 		TSharedPtr<FLimenAlgorithmThreadState, ESPMode::ThreadSafe> State = MakeShared<FLimenAlgorithmThreadState, ESPMode::ThreadSafe>();
 
+		/** @brief Connects the algorithm to this fixture's shared worker state. */
 		FLimenAlgorithmFixture() { Algorithm->State = State; }
+		/** @brief Stops and joins outstanding work, begins object destruction, and drains queued tasks. */
 		~FLimenAlgorithmFixture()
 		{
 			static_cast<FRunnable*>(Algorithm.Get())->Stop();
@@ -38,7 +52,9 @@ namespace
 			Drain();
 		}
 
+		/** @brief Processes queued game-thread tasks until the task graph is idle. */
 		static void Drain() { FTaskGraphInterface::Get().ProcessThreadUntilIdle(ENamedThreads::GameThread); }
+		/** @brief Releases a gated worker, joins it, and drains its game-thread completion task. */
 		void Finish()
 		{
 			State->Release->Trigger();
@@ -48,6 +64,7 @@ namespace
 	};
 }
 
+// The completion callback is copied at dispatch; rebinding the caller's delegate does not redirect results.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAlgorithmDelegateOwnershipTest, "Limen.ProceduralGeneration.Algorithm.OwnsCompletionDelegate",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -77,6 +94,7 @@ bool FLimenAlgorithmDelegateOwnershipTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// A second request supersedes a queued one; only the replacement delivers its completion.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAlgorithmSupersededRequestTest, "Limen.ProceduralGeneration.Algorithm.SupersededQueuedCompletion",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -106,6 +124,7 @@ bool FLimenAlgorithmSupersededRequestTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// Stop() requests cooperative cancellation; the worker observes it and no success is published.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAlgorithmCancellationTest, "Limen.ProceduralGeneration.Algorithm.StopSuppressesCompletion",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -128,6 +147,7 @@ bool FLimenAlgorithmCancellationTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// Destroying the algorithm releases its thread handle and suppresses queued completions.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAlgorithmDestructionTest, "Limen.ProceduralGeneration.Algorithm.DestroySuppressesQueuedCompletion",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -146,6 +166,7 @@ bool FLimenAlgorithmDestructionTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// In-flight requests retain their parameters across GC and release them after completion.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAlgorithmParametersLifetimeTest, "Limen.ProceduralGeneration.Algorithm.ParametersSurviveWorkerGC",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -169,6 +190,7 @@ bool FLimenAlgorithmParametersLifetimeTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// Destroying an algorithm with an active worker cancels cooperatively and joins before returning.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAlgorithmActiveDestructionTest, "Limen.ProceduralGeneration.Algorithm.DestroyCancelsAndJoinsActiveWorker",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -192,6 +214,7 @@ bool FLimenAlgorithmActiveDestructionTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// Synchronous and threaded generation produce identical seeded output; reuse does not corrupt retained results.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAlgorithmDeterminismTest, "Limen.ProceduralGeneration.Algorithm.SyncThreadedDeterminismAndResultLifetime",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -229,6 +252,7 @@ bool FLimenAlgorithmDeterminismTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// Invalid requests (null parameters, bad ids, null/abstract map classes) fail without reaching GenerateMap.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAlgorithmInvalidRequestTest, "Limen.ProceduralGeneration.Algorithm.InvalidRequestsFailWithoutGeneration",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -265,6 +289,7 @@ bool FLimenAlgorithmInvalidRequestTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// Baseline-only scaling measurements across seeds and sample counts; reports timings and memory deltas.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAlgorithmScalingPerformanceTest, "LimenPerformance.ProceduralGeneration.Algorithm.FixedSeedScaling",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
 
@@ -327,6 +352,7 @@ bool FLimenAlgorithmScalingPerformanceTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// 64 cycles of generate/cancel/destroy; asserts worker handles and tracked UObjects recover after GC.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAlgorithmRepeatedLifecycleStressTest, "LimenStress.ProceduralGeneration.Algorithm.RepeatedGenerateCancelDestroy",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::StressFilter)
 

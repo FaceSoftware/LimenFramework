@@ -14,12 +14,21 @@
 
 namespace
 {
+	/**
+	 * @brief Test fixture that spins up a minimal game world with a HUD, player controller,
+	 * and a registered ULimenNotificationComponent wired to a recorder.
+	 */
 	struct FNotificationRuntimeWorld
 	{
+		/** @brief Holds the global frame counter steady while the isolated world runs. */
 		TGuardValue<uint64> FrameCounterScope{GFrameCounter, GFrameCounter};
+		/** @brief Minimal game world hosting the test actors and notification timers. */
 		UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+		/** @brief Notification component under test. */
 		ULimenNotificationComponent* Component;
+		/** @brief Delegate target that records notification broadcasts. */
 		ULimenNotificationRuntimeRecorder* Recorder;
+		/** @brief Creates and initializes the test world, HUD, controller, component, and recorder. */
 		FNotificationRuntimeWorld()
 		{
 			GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
@@ -36,6 +45,7 @@ namespace
 			Component->OnNewNotification.AddDynamic(Recorder, &ULimenNotificationRuntimeRecorder::Record);
 			Advance(0.f);
 		}
+		/** @brief Ends play and destroys the isolated world and its world context. */
 		~FNotificationRuntimeWorld()
 		{
 			if (Component->HasBegunPlay())
@@ -45,9 +55,11 @@ namespace
 			World->DestroyWorld(false);
 			GEngine->DestroyWorldContext(World);
 		}
+		/** @brief Advances the world timer manager by the specified duration. */
 		void Advance(float Seconds) { ++GFrameCounter; World->GetTimerManager().Tick(Seconds); }
 	};
 
+	/** @brief Builds a notification with the given title and a custom display duration. */
 	TSharedRef<const FLimenNotification> Notification(const TCHAR* Title, float Duration = 0.2f)
 	{
 		FNotificationParams Params;
@@ -61,6 +73,7 @@ namespace
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenNotificationQueueTimingTest, "Limen.Core.Notifications.QueueTimingAndDuplicates",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** @brief Verifies notification FIFO ordering, duration timing, and duplicate rejection. */
 bool FLimenNotificationQueueTimingTest::RunTest(const FString& Parameters)
 {
 	FNotificationRuntimeWorld Fixture;
@@ -94,6 +107,7 @@ bool FLimenNotificationQueueTimingTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenNotificationTeardownTest, "Limen.Core.Notifications.InvalidDurationAndTeardown",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** @brief Verifies invalid durations fall back safely and teardown releases active work. */
 bool FLimenNotificationTeardownTest::RunTest(const FString& Parameters)
 {
 	FNotificationRuntimeWorld Fixture;

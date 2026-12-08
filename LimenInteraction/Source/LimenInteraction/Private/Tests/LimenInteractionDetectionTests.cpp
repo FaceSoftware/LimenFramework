@@ -14,19 +14,24 @@
 
 namespace
 {
+/** Owns a game world and provides helpers for spawning detector test actors. */
 struct FDetectionWorld
 {
+	/** Game world used for detection scenarios. */
 	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+	/** Creates and initializes the test world. */
 	FDetectionWorld()
 	{
 		GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
 		World->InitializeActorsForPlay(FURL());
 	}
+	/** Destroys the world and its engine context. */
 	~FDetectionWorld()
 	{
 		World->DestroyWorld(false);
 		GEngine->DestroyWorldContext(World);
 	}
+	/** Spawns and begins play for an actor at the requested location. */
 	template <typename T> T* Spawn(const FVector& Location = FVector::ZeroVector)
 	{
 		FActorSpawnParameters Params;
@@ -35,6 +40,7 @@ struct FDetectionWorld
 		if (Actor) { Actor->DispatchBeginPlay(); }
 		return Actor;
 	}
+	/** Creates and registers an interaction detector owned by the actor. */
 	template <typename T> T* Detector(AActor* Owner)
 	{
 		T* Component = NewObject<T>(Owner);
@@ -42,6 +48,7 @@ struct FDetectionWorld
 		Component->RegisterComponent();
 		return Component;
 	}
+	/** Creates a configured interactable area attached to the actor. */
 	ULimenDetectionTestArea* Area(AActor* Owner, const FVector& Offset = FVector::ZeroVector)
 	{
 		auto* Component = NewObject<ULimenDetectionTestArea>(Owner);
@@ -55,6 +62,7 @@ struct FDetectionWorld
 	}
 };
 
+/** Ticks an interaction component once using the test world's frame duration. */
 void Detect(ULimenInteractionComponent* Component)
 {
 	Component->TickComponent(0.016f, LEVELTICK_All, nullptr);
@@ -64,6 +72,7 @@ void Detect(ULimenInteractionComponent* Component)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenLineDetectionTest, "Limen.Interaction.Detection.LineFilteringAndDestruction",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies line detection filters inactive, obstructed, destroyed, and distant targets. */
 bool FLimenLineDetectionTest::RunTest(const FString& Parameters)
 {
 	FDetectionWorld Context;
@@ -102,6 +111,7 @@ bool FLimenLineDetectionTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProximityDetectionTest, "Limen.Interaction.Detection.ProximityMembership",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies proximity membership across multiple components and actor lifecycle changes. */
 bool FLimenProximityDetectionTest::RunTest(const FString& Parameters)
 {
 	FDetectionWorld Context;
@@ -137,6 +147,7 @@ bool FLimenProximityDetectionTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInteractionSessionTest, "Limen.Interaction.Detection.SessionAndEventOrder",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies interaction start, stop, hover ordering, and teardown behavior. */
 bool FLimenInteractionSessionTest::RunTest(const FString& Parameters)
 {
 	FDetectionWorld Context;
@@ -185,6 +196,7 @@ bool FLimenInteractionSessionTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenPhysicsDetectionTest, "Limen.Interaction.Detection.PhysicsTraceFiltering",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies physics detection honors collision filtering and destroyed targets. */
 bool FLimenPhysicsDetectionTest::RunTest(const FString& Parameters)
 {
 	FDetectionWorld Context;
@@ -215,6 +227,7 @@ bool FLimenPhysicsDetectionTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenPhysicsGrabLifecycleTest, "Limen.Interaction.Detection.PhysicsGrabLifecycle",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies physics grabbing, release, reactivation, and component teardown. */
 bool FLimenPhysicsGrabLifecycleTest::RunTest(const FString& Parameters)
 {
 	FDetectionWorld Context;
@@ -267,6 +280,7 @@ bool FLimenPhysicsGrabLifecycleTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenDetectionNegativeTest, "Limen.Interaction.Detection.DetachedAndCollisionRestore",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies detached detector behavior and interactable collision restoration. */
 bool FLimenDetectionNegativeTest::RunTest(const FString& Parameters)
 {
 	TStrongObjectPtr<ULimenDetectionTestLine> Line(NewObject<ULimenDetectionTestLine>());
@@ -313,6 +327,7 @@ bool FLimenDetectionNegativeTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenDetectionScalingTest, "LimenPerformance.Interaction.Detection.NearbyActors",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
 
+/** Measures line and proximity detection across increasing nearby actor counts. */
 bool FLimenDetectionScalingTest::RunTest(const FString& Parameters)
 {
 	for (const int32 Count : {1, 32, 128})

@@ -28,6 +28,7 @@ void ALimenChatHandler::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	DOREPLIFETIME(ALimenChatHandler, ChatMessages);
 }
 
+/** @brief Adds a message to replicated history and notifies local listeners. */
 void ALimenChatHandler::RegisterMessage(const FChatMessage& InMessage)
 {
 	ChatMessages.Items.Push(InMessage);
@@ -39,11 +40,13 @@ void ALimenChatHandler::RegisterMessage(const FChatMessage& InMessage)
 	}
 }
 
+/** @brief Returns a copy of the current chat history. */
 TArray<FChatMessage> ALimenChatHandler::GetChatMessages() const
 {
 	return ChatMessages.Items;
 }
 
+/** @brief Sorts replicated history and notifies listeners of its latest message. */
 void ALimenChatHandler::OnRep_ChatMessages()
 {
 	if (ChatMessages.Items.IsEmpty())

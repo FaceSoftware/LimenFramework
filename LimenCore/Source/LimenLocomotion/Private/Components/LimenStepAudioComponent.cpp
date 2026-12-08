@@ -1,6 +1,12 @@
 ﻿// Copyright Face Software. All Rights Reserved.
 
 
+/**
+ * @file
+ * Footstep audio implementation: velocity-driven step timing/volume, physical material
+ * lookup for surface sounds and AI hearing noise registration.
+ */
+
 #include "Components/LimenStepAudioComponent.h"
 
 #include "TimerManager.h"
@@ -12,6 +18,7 @@
 #include "PhysicalMaterials/PhysicalMaterial.h"
 
 
+/** @brief Configures the component's tick cadence and default footstep audio settings. */
 ULimenStepAudioComponent::ULimenStepAudioComponent() : Super()
 {
 	PrimaryComponentTick.bCanEverTick = true;
@@ -29,6 +36,7 @@ ULimenStepAudioComponent::ULimenStepAudioComponent() : Super()
 	CachedAudioDelayAndVolumeLevel = FVector2D();
 }
 
+/** @brief Sets up ground trace parameters and caches movement and AI perception references. */
 void ULimenStepAudioComponent::BeginPlay()
 {
 	Super::BeginPlay();
@@ -45,6 +53,7 @@ void ULimenStepAudioComponent::BeginPlay()
 	}
 }
 
+/** @brief Clears pending step playback and releases references when play ends. */
 void ULimenStepAudioComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	Super::EndPlay(EndPlayReason);
@@ -57,6 +66,7 @@ void ULimenStepAudioComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	CurrentAudio.Reset();
 }
 
+/** @brief Updates the next step's sound, volume and timer from the owner's movement and surface. */
 void ULimenStepAudioComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	if (!OwnerMovement.IsValid() || !GetWorld()) return;
@@ -84,6 +94,7 @@ void ULimenStepAudioComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
 	}
 }
 
+/** @brief Plays the cached step sound and reports sufficiently loud movement to AI perception. */
 void ULimenStepAudioComponent::PlayStepAudio()
 {
 	if (!OwnerMovement.IsValid() || !GetWorld()) return;
@@ -95,6 +106,7 @@ void ULimenStepAudioComponent::PlayStepAudio()
 	}
 }
 
+/** @brief Traces below the owner and returns the physical material hit, if any. */
 UPhysicalMaterial* ULimenStepAudioComponent::GetStepPhysicalMaterial() const
 {
 	FVector Origin, BoxExtent;
@@ -107,6 +119,7 @@ UPhysicalMaterial* ULimenStepAudioComponent::GetStepPhysicalMaterial() const
 	return OutHit.PhysMaterial.Get();
 }
 
+/** @brief Finds nearest speed keys and linearly interpolates delay and volume, clamping outside the curve. */
 FVector2D ULimenStepAudioComponent::GetStepAudioDelayAndVolumeLevelForVelocity(const double Velocity) const
 {
 	if (StepsSoundDelayBySpeed.IsEmpty())
@@ -143,6 +156,7 @@ FVector2D ULimenStepAudioComponent::GetStepAudioDelayAndVolumeLevelForVelocity(c
 	return FMath::Lerp(*LowerValue, *UpperValue, Alpha);
 }
 
+/** @brief Resolves the configured sound data matching a physical material, or returns null. */
 USoundBase* ULimenStepAudioComponent::GetStepSoundToPlay(const UPhysicalMaterial* PhysicalMaterial)
 {
 	check(PhysicalMaterial != nullptr);
@@ -173,6 +187,7 @@ USoundBase* ULimenStepAudioComponent::GetStepSoundToPlay(const UPhysicalMaterial
 	return nullptr;
 }
 
+/** @brief Sends a hearing event with range derived from the active sound attenuation. */
 void ULimenStepAudioComponent::RegisterAudioEventForAI() const
 {
 	if (!AIPerceptionSystem.IsValid())

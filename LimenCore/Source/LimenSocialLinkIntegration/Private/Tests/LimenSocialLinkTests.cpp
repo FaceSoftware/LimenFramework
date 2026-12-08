@@ -8,6 +8,7 @@
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSocialLinkLookupTest, "Limen.Core.SocialLinks.LookupMissingAndEnumeration",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+/** @brief Verifies lookup failure semantics, case-insensitive matching, and enumeration behavior. */
 bool FLimenSocialLinkLookupTest::RunTest(const FString& Parameters)
 {
 	auto* Settings = GetMutableDefault<ULimenSocialLinkSettings>();

@@ -13,19 +13,24 @@
 #include "TimerManager.h"
 #include "UObject/UObjectGlobals.h"
 
+/** Exposes protected weapon state and operations to automation tests. */
 struct FLimenWeaponTestAccess
 {
+	/** Assigns the owner and firing context without requiring pickup flow. */
 	static void Attach(ALimenWeapon* Weapon, APlayerController* Controller, APawn* Pawn)
 	{
 		Weapon->SetOwner(Pawn);
 		Weapon->WeaponOwnerController = Controller;
 		Weapon->WeaponOwnerPawn = Pawn;
 	}
+	/** Returns the shot count recorded by the test fire method. */
 	static int32 Shots(ALimenWeapon* Weapon)
 	{
 		return CastChecked<ULimenWeaponTestFireMethod>(Weapon->FireMethodObject)->Shots;
 	}
+	/** Expires the weapon's firing cooldown immediately. */
 	static void Cooldown(ALimenWeapon* Weapon) { Weapon->HandleWeaponCooldown(); }
+	/** Returns the weapon's instantiated fire method. */
 	static ULimenWeaponFireMethod* Method(ALimenWeapon* Weapon) { return Weapon->FireMethodObject; }
 };
 
@@ -33,8 +38,11 @@ namespace
 {
 struct FWeaponWorld
 {
+	/** Transient world used to exercise weapon and damage behavior. */
 	UWorld* World = nullptr;
+	/** Monotonic frame counter used when advancing timers. */
 	uint64 TimerFrames = 0;
+	/** Creates and initializes an isolated game world. */
 	FWeaponWorld()
 	{
 		const UWorld::InitializationValues Values = UWorld::InitializationValues()
@@ -43,12 +51,15 @@ struct FWeaponWorld
 		GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
 		World->InitializeActorsForPlay(FURL());
 	}
+	/** Destroys the world and its engine context. */
 	~FWeaponWorld() { World->DestroyWorld(false); GEngine->DestroyWorldContext(World); }
+	/** Advances this world's timer manager by the requested duration. */
 	void AdvanceTimers(float Seconds)
 	{
 		TGuardValue<uint64> Frame(GFrameCounter, GFrameCounter + ++TimerFrames);
 		World->GetTimerManager().Tick(Seconds);
 	}
+	/** Spawns and initializes a configured test weapon. */
 	ALimenWeaponTestActor* Weapon(int32 Ammo, int32 Capacity, bool bAutomatic = false)
 	{
 		auto* Result = World->SpawnActor<ALimenWeaponTestActor>();
@@ -59,9 +70,11 @@ struct FWeaponWorld
 };
 }
 
+/** Verifies processed damage payloads retain source and hit metadata. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWeaponProcessedDamageTest, "Limen.Weapons.Damage.ProcessedPayload",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Runs the processed-payload damage test. */
 bool FLimenWeaponProcessedDamageTest::RunTest(const FString& Parameters)
 {
 	FWeaponWorld Fixture;
@@ -91,9 +104,11 @@ bool FLimenWeaponProcessedDamageTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** Verifies persistent damage tick limits and teardown behavior. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWeaponPersistentDamageTest, "Limen.Weapons.Damage.PersistentAndTeardown",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Runs the persistent-damage lifecycle test. */
 bool FLimenWeaponPersistentDamageTest::RunTest(const FString& Parameters)
 {
 	FWeaponWorld Fixture;
@@ -120,9 +135,11 @@ bool FLimenWeaponPersistentDamageTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** Verifies ammunition limits and infinite-ammo policies. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWeaponAmmoBoundsTest, "Limen.Weapons.Ammo.Bounds",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Runs the ammunition-bounds test. */
 bool FLimenWeaponAmmoBoundsTest::RunTest(const FString& Parameters)
 {
 	FWeaponWorld Fixture;
@@ -141,9 +158,11 @@ bool FLimenWeaponAmmoBoundsTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** Verifies semi-automatic trigger handling and cooldown behavior. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWeaponTriggerTest, "Limen.Weapons.Trigger.SemiAutomatic",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Runs the semi-automatic trigger test. */
 bool FLimenWeaponTriggerTest::RunTest(const FString& Parameters)
 {
 	FWeaponWorld Fixture;
@@ -165,9 +184,11 @@ bool FLimenWeaponTriggerTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** Verifies independently timed projectile cleanup and teardown. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWeaponProjectileLifetimeTest, "Limen.Weapons.Projectile.IndependentLifetimes",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Runs the projectile-lifetime test. */
 bool FLimenWeaponProjectileLifetimeTest::RunTest(const FString& Parameters)
 {
 	FWeaponWorld Fixture;
@@ -195,9 +216,11 @@ bool FLimenWeaponProjectileLifetimeTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** Verifies reentrant damage callbacks defer newly queued damage. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWeaponDamageReentrancyTest, "Limen.Weapons.Damage.ReentrantCallbacks",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Runs the damage-callback reentrancy test. */
 bool FLimenWeaponDamageReentrancyTest::RunTest(const FString& Parameters)
 {
 	FWeaponWorld Fixture;
@@ -237,9 +260,11 @@ bool FLimenWeaponDamageReentrancyTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** Verifies UObject calculation callbacks are weakly retained. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWeaponWeakCalculationTest, "Limen.Weapons.Damage.WeakCalculationLifetime",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Runs the weak calculation-callback lifetime test. */
 bool FLimenWeaponWeakCalculationTest::RunTest(const FString& Parameters)
 {
 	FWeaponWorld Fixture;
@@ -275,9 +300,11 @@ bool FLimenWeaponWeakCalculationTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** Verifies finite reload inventory, cancellation, and completion behavior. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWeaponFiniteReloadTest, "Limen.Weapons.Ammo.FiniteReload",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Runs the finite reload test. */
 bool FLimenWeaponFiniteReloadTest::RunTest(const FString& Parameters)
 {
 	FWeaponWorld Fixture;
@@ -339,9 +366,11 @@ bool FLimenWeaponFiniteReloadTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** Verifies line-trace damage handling without AI and with invalid contexts. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWeaponLineTraceContextTest, "Limen.Weapons.LineTrace.NoAIAndInvalidContext",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Runs the line-trace context test. */
 bool FLimenWeaponLineTraceContextTest::RunTest(const FString& Parameters)
 {
 	FWeaponWorld Fixture;

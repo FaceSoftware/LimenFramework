@@ -22,18 +22,24 @@ class ULimenInventoryComponent;
 ///
 
 USTRUCT()
+/** Fast-array entry representing one replicated inventory item. */
 struct FLimenReplicatedInventoryItem : public FFastArraySerializerItem
 {
 	GENERATED_BODY()
 
-	UPROPERTY()	
+	/** Class of the item represented by this replicated entry. */
+	UPROPERTY()
 	TSoftClassPtr<AActor> ItemClass;
+	/** Runtime actor instance associated with the entry, when available. */
 	UPROPERTY()
 	TWeakObjectPtr<AActor> ItemInstance;
+	/** Locally applied actor instance; transient and not sent over the network. */
 	UPROPERTY(NotReplicated, Transient)
 	TObjectPtr<AActor> AppliedItem;
 
+	/** Creates an inventory entry for an item actor. */
 	explicit FLimenReplicatedInventoryItem(AActor* InItem);
+	/** Creates an empty replicated inventory entry. */
 	FLimenReplicatedInventoryItem();
 
 	/**
@@ -71,6 +77,7 @@ struct FLimenReplicatedInventoryItem : public FFastArraySerializerItem
 
 
 USTRUCT()
+/** Fast-array serializer and owner context for replicated inventory items. */
 struct FLimenReplicatedInventoryArray : public FFastArraySerializer
 {
 	GENERATED_BODY()
@@ -80,6 +87,7 @@ struct FLimenReplicatedInventoryArray : public FFastArraySerializer
 	UPROPERTY()
 	TWeakObjectPtr<ULimenInventoryComponent> OwnerInventory;
 
+	/** Serializes only changes to the fast array. */
 	bool NetDeltaSerialize(FNetDeltaSerializeInfo & DeltaParms)
 	{
 		return FastArrayDeltaSerialize<FLimenReplicatedInventoryItem, FLimenReplicatedInventoryArray>(
@@ -106,6 +114,7 @@ struct FLimenReplicatedInventoryArray : public FFastArraySerializer
 	 * NOTE: intentionally not virtual; invoked via templated code, @see FExampleItemEntry
 	 */
 	void PostReplicatedChange(const TArrayView<int32>& ChangedIndices, int32 FinalSize);
+	/** Completes inventory synchronization after a replicated receive pass. */
 	void PostReplicatedReceive(const FFastArraySerializer::FPostReplicatedReceiveParameters& Parameters);
 };
 
@@ -118,16 +127,21 @@ DECLARE_STRUCT_OPS_TYPE_TRAITS(FLimenReplicatedInventoryArray)
 ///
 
 USTRUCT()
+/** Fast-array entry representing a named slot and its assigned item. */
 struct FLimenReplicatedInventorySlot : public FFastArraySerializerItem
 {
 	GENERATED_BODY()
 
+	/** Name identifying the inventory slot. */
 	UPROPERTY()
 	FName SlotName;
+	/** Item currently assigned to the slot. */
 	UPROPERTY()
 	TScriptInterface<ILimenSlotInventoryItem> Item;
 
+	/** Creates an empty slot entry. */
 	FLimenReplicatedInventorySlot();
+	/** Creates a slot entry with the specified slot name. */
 	explicit FLimenReplicatedInventorySlot(const FName& InSlotName);
 
 	/**
@@ -162,10 +176,14 @@ struct FLimenReplicatedInventorySlot : public FFastArraySerializerItem
 	 */
 	FString GetDebugString();
 	
+	/** Compares this entry's slot name with a name. */
 	bool operator==(const FName& InSlotName) const;
+	/** Compares two entries by their slot names. */
 	bool operator==(const FLimenReplicatedInventorySlot& Other) const;
+	/** Tests whether the specified item is assigned to this slot. */
 	bool operator==(const TScriptInterface<ILimenSlotInventoryItem>& InItem) const;
 };
+/** Hashes a replicated slot by its name. */
 FORCEINLINE uint32 GetTypeHash(const FLimenReplicatedInventorySlot& Slot)
 {
 	return GetTypeHash(Slot.SlotName);
@@ -173,15 +191,19 @@ FORCEINLINE uint32 GetTypeHash(const FLimenReplicatedInventorySlot& Slot)
 
 
 USTRUCT()
+/** Fast-array serializer and owner context for replicated inventory slots. */
 struct FLimenReplicatedInventorySlotsArray : public FFastArraySerializer
 {
 	GENERATED_BODY()
 
+	/** Replicated slot entries. */
 	UPROPERTY()
 	TArray<FLimenReplicatedInventorySlot> Items;
+	/** Inventory component that owns this replicated array. */
 	UPROPERTY()
 	TWeakObjectPtr<ULimenSlotInventoryComponent> Owner;
 
+	/** Serializes only changes to the fast array. */
 	bool NetDeltaSerialize(FNetDeltaSerializeInfo & DeltaParms)
 	{
 		return FastArrayDeltaSerialize<FLimenReplicatedInventorySlot, FLimenReplicatedInventorySlotsArray>(
@@ -208,6 +230,7 @@ struct FLimenReplicatedInventorySlotsArray : public FFastArraySerializer
 	 * NOTE: intentionally not virtual; invoked via templated code, @see FExampleItemEntry
 	 */
 	void PostReplicatedChange(const TArrayView<int32>& ChangedIndices, int32 FinalSize);
+	/** Completes slot synchronization after a replicated receive pass. */
 	void PostReplicatedReceive(const FFastArraySerializer::FPostReplicatedReceiveParameters& Parameters);
 };
 

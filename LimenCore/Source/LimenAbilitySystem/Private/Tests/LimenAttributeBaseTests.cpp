@@ -8,6 +8,7 @@
 
 namespace
 {
+	/** @brief Creates an attribute with an unrestricted recharge delay and known value. */
 	ULimenAttributeBase* CreateAttribute()
 	{
 		ULimenAttributeBase* Attribute = NewObject<ULimenAttributeBase>();

@@ -10,7 +10,7 @@ class ULimenInventoryItem;
 class ILimenInventory;
 class ILimenInventoryItem;
 
-// This class does not need to be modified.
+/** Unreal reflection wrapper for the inventory interface. */
 UINTERFACE()
 class ULimenInventory : public UInterface
 {
@@ -19,28 +19,38 @@ class ULimenInventory : public UInterface
 
 
 
+/** Inventory event carrying the item whose state changed. */
 DECLARE_MULTICAST_DELEGATE_OneParam(FInventoryItemUpdate, const TScriptInterface<ILimenInventoryItem>& /* Item */);
+/** Inventory event carrying the inventory that changed. */
 DECLARE_MULTICAST_DELEGATE_OneParam(FInventoryUpdate, const TScriptInterface<ILimenInventory>& /* Inventory */);
 
-/**
- * 
- */
+/** Contract for inventories that add, remove, query, and replicate item instances. */
 class LIMENINTERACTION_API ILimenInventory
 {
 	GENERATED_BODY()
 
 	// Add interface functions to this class. This is the class that will be inherited to implement this interface.
 public:
+	/** Interface type alias for inventory items. */
 	using IItemInterface = ILimenInventoryItem;
+	/** UObject interface type corresponding to the inventory item interface. */
 	using UItemInterface = ULimenInventoryItem;
+	/** Script interface wrapper used for inventory item references. */
 	using FItemScriptInterface = TScriptInterface<IItemInterface>;
+	/** Base actor type used by inventory item class arguments. */
 	using ABaseItemClass = AActor;
 	
+	/** Returns the delegate broadcast after any inventory content change. */
 	virtual FInventoryUpdate& GetOnInventoryUpdated() = 0;
+	/** Returns the delegate broadcast after a full inventory refresh. */
 	virtual FInventoryUpdate& GetOnInventoryRefreshed() = 0;
+	/** Returns the delegate broadcast when adding an item fails. */
 	virtual FInventoryItemUpdate& GetOnItemFailedToAdd() = 0;
+	/** Returns the delegate broadcast when an item is added. */
 	virtual FInventoryItemUpdate& GetOnItemAdded() = 0;
+	/** Returns the delegate broadcast when an item is removed. */
 	virtual FInventoryItemUpdate& GetOnItemRemoved() = 0;
+	/** Returns the delegate broadcast when an item is updated. */
 	virtual FInventoryItemUpdate& GetOnItemUpdated() = 0;
 	
 	/**
@@ -113,7 +123,9 @@ public:
 		return GetItems(T::StaticClass());
 	}
 	
+	/** Returns an item of the requested class without removing it. */
 	virtual FItemScriptInterface PeekItem(const TSubclassOf<ABaseItemClass>& ItemClass) const = 0;
+	/** Returns an item of the requested class cast to a type, without removing it. */
 	template <typename T>
 	T* PeekItem() const
 	{
@@ -121,13 +133,16 @@ public:
 		return Cast<T>(PeekItem(T::StaticClass()).GetObject());
 	}
 	
+	/** Returns all items of the requested class without removing them. */
 	virtual TArray<FItemScriptInterface> PeekItems(const TSubclassOf<ABaseItemClass>& ItemClass) const = 0;
+	/** Returns up to the requested count of items of a class without removing them. */
 	virtual TArray<FItemScriptInterface> PeekItems(const TSubclassOf<ABaseItemClass>& ItemClass, int32 Count) const = 0;
 	/**
 	 * @brief Retrieves all the items in the inventory.
 	 * @return A list with all the items in the inventory.
 	 */
 	virtual TArray<FItemScriptInterface> PeekItems() const = 0;
+	/** Returns all items of a class cast to a type without removing them. */
 	template <typename T>
 	TArray<T*> PeekItems() const
 	{
@@ -144,9 +159,14 @@ public:
 		return Result;
 	}
 	
+	/** Returns whether this inventory contains the specified item instance. */
 	virtual bool ContainsItem(const FItemScriptInterface& Item) const = 0;
+	/** Tests whether the item can currently be added. */
 	virtual bool CanAddItem(const FItemScriptInterface& Item) const = 0;
+	/** Returns how many supplied items can currently be added. */
 	virtual int32 CanAddItems(const TArray<FItemScriptInterface>& Items) const = 0;
+	/** Returns whether the inventory contains no items. */
 	virtual bool IsEmpty() const = 0;
+	/** Returns whether the inventory has reached its capacity. */
 	virtual bool IsFull() const = 0;
 };

@@ -10,11 +10,10 @@ class AActor;
 
 
 /**
- * ULimenReplicatedUObject
+ * @brief UObject with networking support for remote function calls.
  *
- * This class represents a UObject with functionality designed for networking.
- * It overrides base UObject methods to provide support for network-based
- * function calls and access to a network proxy actor.
+ * Overrides base UObject methods to route network function calls through
+ * a proxy actor and expose the object to the replication system.
  */
 UCLASS()
 class LIMENCORE_API ULimenReplicatedUObject : public UObject
@@ -22,9 +21,13 @@ class LIMENCORE_API ULimenReplicatedUObject : public UObject
 	GENERATED_BODY()
 	
 public:
+	/** @brief Default constructor. */
 	ULimenReplicatedUObject();
+	/** @brief Always reports the object as supported for networking. */
 	virtual bool IsSupportedForNetworking() const override;
+	/** @brief Resolves the callspace of net functions through the proxy actor's connection context. */
 	virtual int32 GetFunctionCallspace(UFunction* Function, FFrame* Stack) override;
+	/** @brief Sends a remote function call through the proxy actor's net driver. */
 	virtual bool CallRemoteFunction(UFunction* Function, void* Parameters, FOutParmRec* OutParms, FFrame* Stack) override;
 
 	/**
@@ -41,5 +44,6 @@ public:
 protected:
 	
 private:
+	/** @brief Cached weak reference to the actor providing this object's network context. */
 	mutable TWeakObjectPtr<AActor> NetworkProxyActor;
 };

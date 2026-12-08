@@ -11,6 +11,8 @@
 class AGameModeBase;
 
 /**
+ * @brief Base class for gameplay managers that own game-mode-scoped gameplay logic and actor registration.
+ *
  * Represents a gameplay manager base class designed to manage gameplay logic and lifecycle interactions.
  *
  * This class provides a framework for creating and managing gameplay logic associated with a specific
@@ -54,6 +56,12 @@ public:
 	 * @return A pointer to the specified gameplay manager class instance if it exists,
 	 * or nullptr if no instance is found.
 	 */
+	/**
+	 * @brief Typed convenience wrapper around the class-based GetGameplayManager overload.
+	 * @tparam ManagerClass Gameplay manager type; must derive from ALimenGameplayManager.
+	 * @param WorldContextObject Object used to resolve the world to search.
+	 * @return The ManagerClass instance in the world, or nullptr if none exists.
+	 */
 	template<typename ManagerClass>
 	static ManagerClass* GetGameplayManager(UObject* WorldContextObject)
 	{
@@ -61,10 +69,14 @@ public:
 		return Cast<ManagerClass>(GetGameplayManager(WorldContextObject, ManagerClass::StaticClass()));
 	}
 	
+	/** @brief Constructor. */
 	explicit ALimenGameplayManager(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+	/** @brief Collects actor registrations after all components have initialized. */
 	virtual void PostInitializeComponents() override;
 
 	/**
+	 * @brief Associates a GameMode instance with this manager.
+	 *
 	 * Binds the specified GameMode instance to this gameplay manager.
 	 * This method associates the provided GameModeBase instance with the manager,
 	 * allowing the manager to interact with and manage gameplay logic related to the GameMode.
@@ -73,9 +85,16 @@ public:
 	 *                   This can be used to access or link the manager's functionality with the game mode logic.
 	 */
 	void BindGameMode(AGameModeBase* InGameMode);
+	/**
+	 * @brief Notifies the manager that an actor with the given registration tag has entered the world.
+	 * @param Id Registration tag identifying which callback should handle the actor.
+	 * @param Actor The registered actor instance.
+	 */
 	virtual void NotifyActorRegistry(const FGameplayTag& Id, AActor* Actor);
 
 	/**
+	 * @brief Whether the manager completed initialization and is ready to run its logic.
+	 *
 	 * Checks whether the gameplay manager has been initialized.
 	 *
 	 * This method verifies if the manager has completed its initialization process
@@ -88,6 +107,8 @@ public:
 
 protected:
 	/**
+	 * @brief Returns the GameMode bound to this manager via BindGameMode.
+	 *
 	 * Retrieves the GameMode associated with this Gameplay Manager.
 	 * This function returns a pointer to the GameModeBase instance that is currently associated with this manager.
 	 *
@@ -96,6 +117,11 @@ protected:
 	UFUNCTION(BlueprintCallable, Category="Limen|Manager")
 	AGameModeBase* GetGameMode() const;
 	
+	/**
+	 * @brief Typed convenience wrapper around GetGameMode().
+	 * @tparam T Game mode type; must derive from AGameModeBase.
+	 * @return The bound game mode cast to T, or nullptr if unavailable or of a different type.
+	 */
 	template<typename T>
 	T* GetGameMode() const
 	{
@@ -103,9 +129,25 @@ protected:
 		return Cast<T>(GetGameMode());
 	}
 	
+	/**
+	 * @brief Fills OutRegistrations with callbacks invoked when registered actors enter the world.
+	 * Derived classes override this to declare which actors they care about, keyed by registration tag.
+	 * @param OutRegistrations Map of registration tag to the callback handling actors with that tag.
+	 */
 	virtual void RegisterActors(TMap<FGameplayTag, TFunction<void(AActor*)>>& OutRegistrations);
-	
+
+	/**
+	 * @brief Registers (or replaces) the callback invoked for actors carrying the given registration tag.
+	 * @param Id Registration tag identifying the callback.
+	 * @param RegistrationFunction Callback executed with the registered actor.
+	 */
 	void AddOrReplaceRegistration(const FGameplayTag& Id, const TFunction<void(AActor*)>& RegistrationFunction);
+	/**
+	 * @brief Typed overload of AddOrReplaceRegistration that casts the actor to T before invoking the callback.
+	 * @tparam T Expected actor type; the cast result may be nullptr if the actor is not of this type.
+	 * @param Id Registration tag identifying the callback.
+	 * @param RegistrationFunction Callback executed with the cast actor.
+	 */
 	template<typename T>
 	void AddOrReplaceRegistration(const FGameplayTag& Id, const TFunction<void(T*)>& RegistrationFunction)
 	{
@@ -118,6 +160,12 @@ protected:
 			}
 		});
 	}
+	/**
+	 * @brief Registers a callback that stores the matching actor into OutPtr as a weak pointer.
+	 * @tparam T Expected actor type; the stored pointer holds the cast result (may be null).
+	 * @param Id Registration tag identifying the callback.
+	 * @param OutPtr Weak pointer receiving the registered actor instance.
+	 */
 	template<typename T>
 	void AddOrReplaceRegistration(const FGameplayTag& Id, TWeakObjectPtr<T>* OutPtr)
 	{
@@ -129,6 +177,14 @@ protected:
 			}
 		});
 	}
+	/**
+	 * @brief Registers a member function of Object as the callback for actors carrying the given tag.
+	 * @tparam RegisteredActorType Expected actor type passed to the member function.
+	 * @tparam ObjectType Type owning the member function.
+	 * @param Id Registration tag identifying the callback.
+	 * @param Object Instance whose member function is invoked.
+	 * @param RegistrationFunction Member function receiving the cast actor.
+	 */
 	template<typename RegisteredActorType, typename ObjectType>
 	void AddOrReplaceRegistration(const FGameplayTag& Id, ObjectType* Object, TMemFunPtrType<false, ObjectType, void(RegisteredActorType*)>::Type RegistrationFunction)
 	{
@@ -142,6 +198,8 @@ protected:
 	}
 
 	/**
+	 * @brief Entry point for manager startup logic; override in derived classes.
+	 *
 	 * Starts the gameplay manager logic. This is a virtual method intended to be overridden by derived classes
 	 * to implement specific initialization or start-up functionality for the manager.
 	 *
@@ -158,6 +216,8 @@ protected:
 	 */
 	virtual void Start();
 	/**
+	 * @brief Whether this manager is allowed to start (single instance, valid game world).
+	 *
 	 * Determines whether this instance of the gameplay manager can start.
 	 *
 	 * A manager can start only if there is exactly one instance of its class in the world,
@@ -168,6 +228,8 @@ protected:
 	virtual bool CanStart() const;
 
 	/**
+	 * @brief Blueprint event fired after the manager initialized and Start() ran.
+	 *
 	 * Blueprint event triggered when the gameplay manager is initialized and its logic has started.
 	 *
 	 * This event is called after the manager successfully passes the checks defined in `CanStart()` and
@@ -184,12 +246,17 @@ protected:
 	void BP_Start();
 
 private:
+	/** @brief Callbacks invoked by NotifyActorRegistry, keyed by registration tag. */
 	TMap<FGameplayTag, TFunction<void(AActor*)>> ActorsRegistrations;
+	/** @brief Weak reference to the game mode bound via BindGameMode. */
 	TWeakObjectPtr<AGameModeBase> GameModeWeakPtr;
 
+	/** @brief Whether PostInitializeComponents completed successfully. */
 	bool bHasInitialized;
 
 	/**
+	 * @brief Collects every manager instance of the given class in the world.
+	 *
 	 * Retrieves a list of gameplay manager instances of a specified class within a given world.
 	 *
 	 * This method searches for and collects all instances of the specified gameplay manager class

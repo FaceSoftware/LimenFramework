@@ -1,5 +1,6 @@
 // Copyright FaceSoftware. All rights reserved.
 
+/** @brief Automation tests for FLimenPolymorphicData: round trips, empty state and malformed payload rejection. */
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Misc/AutomationTest.h"
@@ -7,6 +8,7 @@
 #include "Serialization/MemoryWriter.h"
 #include "Utils/LimenPolymorphicData.h"
 
+/** @brief Verifies assignment, copying, moving and serialization round trips of typed values. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenPolymorphicDataRoundTripTest, "Limen.Core.PolymorphicData.RoundTrip",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -48,6 +50,7 @@ bool FLimenPolymorphicDataRoundTripTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies that empty containers copy, move and serialize without errors. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenPolymorphicDataEmptyTest, "Limen.Core.PolymorphicData.Empty",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -74,6 +77,7 @@ bool FLimenPolymorphicDataEmptyTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies that invalid or truncated serialized payloads are rejected and clear the container. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenPolymorphicDataMalformedTest, "Limen.Core.PolymorphicData.Malformed",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 

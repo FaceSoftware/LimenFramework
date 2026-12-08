@@ -13,12 +13,15 @@
 
 
 struct FAbilityArray;
+/** Fast-array entry that holds one replicated ability object. */
 USTRUCT()
 struct FAbilityArrayItem : public FFastArraySerializerItem
 {
 	GENERATED_BODY()
 
+	/** Creates an empty array entry. */
 	FAbilityArrayItem() = default;
+	/** Creates an entry referencing the supplied ability. */
 	explicit FAbilityArrayItem(ULimenAbilityBase* Ability)
 	{
 		Item = Ability;
@@ -27,27 +30,33 @@ struct FAbilityArrayItem : public FFastArraySerializerItem
 	UPROPERTY()
 	TObjectPtr<ULimenAbilityBase> Item;
 	
+	/** Clears the referenced ability. */
 	void Reset()
 	{
 		Item = nullptr;
 	}
+	/** Assigns an ability to this entry. */
 	FAbilityArrayItem& operator=(ULimenAbilityBase* Ability)
 	{
 		Item = Ability;
 		return *this;
 	}
+	/** Accesses the referenced ability's members. */
 	ULimenAbilityBase* operator->()
 	{
 		return Item.Get();
 	}
+	/** Accesses the referenced ability's members through a const entry. */
 	ULimenAbilityBase* operator->() const
 	{
 		return Item.Get();
 	}
+	/** Dereferences this entry to its ability. */
 	ULimenAbilityBase* operator*()
 	{
 		return Item.Get();
 	}
+	/** Dereferences this const entry to its ability. */
 	ULimenAbilityBase* operator*() const
 	{
 		return Item.Get();
@@ -58,11 +67,13 @@ struct FAbilityArrayItem : public FFastArraySerializerItem
 	void PostReplicatedChange(const FAbilityArray& InArraySerializer) {}
 	FString GetDebugString() { return TEXT(""); }
 };
+/** Replicated fast array containing ability entries managed by the component. */
 USTRUCT()
 struct FAbilityArray : public FFastArraySerializer
 {
 	GENERATED_BODY()
 
+	/** Ability entries replicated with Fast Array delta serialization. */
 	UPROPERTY(Transient)
 	TArray<FAbilityArrayItem> Items;
 
@@ -102,6 +113,7 @@ struct FAbilityArray : public FFastArraySerializer
 		return Items;
 	}
 
+	/** Serializes only changed ability entries for network replication. */
 	bool NetDeltaSerialize(FNetDeltaSerializeInfo & DeltaParms)
 	{
 		return FastArrayDeltaSerialize<FAbilityArrayItem, FAbilityArray>( Items, DeltaParms, *this );
@@ -110,12 +122,15 @@ struct FAbilityArray : public FFastArraySerializer
 DECLARE_STRUCT_OPS_TYPE_TRAITS(FAbilityArray)
 
 struct FAttributeArray;
+/** Fast-array entry that holds one replicated attribute object. */
 USTRUCT()
 struct FAttributeArrayItem : public FFastArraySerializerItem
 {
 	GENERATED_BODY()
 
+	/** Creates an empty array entry. */
 	FAttributeArrayItem() = default;
+	/** Creates an entry referencing the supplied attribute. */
 	explicit FAttributeArrayItem(ULimenAttributeBase* Attribute)
 	{
 		Item = Attribute;
@@ -124,31 +139,38 @@ struct FAttributeArrayItem : public FFastArraySerializerItem
 	UPROPERTY()
 	TObjectPtr<ULimenAttributeBase> Item;
 	
+	/** Clears the referenced attribute. */
 	void Reset()
 	{
 		Item = nullptr;
 	}
+	/** Assigns an attribute to this entry. */
 	FAttributeArrayItem& operator=(ULimenAttributeBase* Attribute)
 	{
 		Item = Attribute;
 		return *this;
 	}
+	/** Compares entries by their referenced attribute objects. */
 	bool operator==(const FAttributeArrayItem& Other) const
 	{
 		return Item.Get() == Other.Item.Get();
 	}
+	/** Accesses the referenced attribute's members. */
 	ULimenAttributeBase* operator->() const
 	{
 		return Item.Get();
 	}
+	/** Accesses the referenced attribute's members. */
 	ULimenAttributeBase* operator->()
 	{
 		return Item.Get();
 	}
+	/** Dereferences this entry to its attribute. */
 	ULimenAttributeBase* operator*()
 	{
 		return Item.Get();
 	}
+	/** Dereferences this const entry to its attribute. */
 	ULimenAttributeBase* operator*() const
 	{
 		return Item.Get();
@@ -159,11 +181,13 @@ struct FAttributeArrayItem : public FFastArraySerializerItem
 	void PostReplicatedChange(const FAttributeArray& InArraySerializer) {}
 	FString GetDebugString() { return TEXT(""); }
 };
+/** Replicated fast array containing attribute entries managed by the component. */
 USTRUCT()
 struct FAttributeArray : public FFastArraySerializer
 {
 	GENERATED_BODY()
 
+	/** Attribute entries replicated with Fast Array delta serialization. */
 	UPROPERTY(Transient)
 	TArray<FAttributeArrayItem> Items;
 
@@ -203,6 +227,7 @@ struct FAttributeArray : public FFastArraySerializer
 		return Items;
 	}
 
+	/** Serializes only changed attribute entries for network replication. */
 	bool NetDeltaSerialize(FNetDeltaSerializeInfo & DeltaParms)
 	{
 		return FastArrayDeltaSerialize<FAttributeArrayItem, FAttributeArray>( Items, DeltaParms, *this );
@@ -232,9 +257,13 @@ public:
 	FAbilityComponentReady OnAbilityComponentReady;
 
 	explicit ULimenAbilityComponent(const FObjectInitializer& InObjectInitializer = FObjectInitializer::Get());
+	/** Registers replicated ability and attribute state. */
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	/** Releases ability and attribute state when the component ends play. */
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	/** Loads or initializes the component's configured ability and attribute classes. */
 	virtual void Activate(bool bReset = false) override;
+	/** Stops component activity. */
 	virtual void Deactivate() override;
 	
 	/**
@@ -444,30 +473,45 @@ protected:
 	TArray<TSoftClassPtr<ULimenAttributeBase>> AttributeClasses;
 
 private:
+	/** Replicated instances of abilities managed by this component. */
 	UPROPERTY(Replicated, Transient)
 	FAbilityArray Abilities;
+	/** Replicated instances of attributes managed by this component. */
 	UPROPERTY(Replicated, Transient)
 	FAttributeArray Attributes;
+	/** Authority-side number of abilities, used to detect client readiness. */
 	UPROPERTY(ReplicatedUsing=OnRep_ServerAbilityCount, Transient)
 	int32 AuthAbilityCount;
+	/** Authority-side number of attributes, used to detect client readiness. */
 	UPROPERTY(ReplicatedUsing=OnRep_ServerAttributeCount, Transient)
 	int32 AuthAttributeCount;
 
+	/** Whether the configured ability classes have finished loading. */
 	bool bAbilitiesLoaded;
+	/** Whether the configured attribute classes have finished loading. */
 	bool bAttributesLoaded;
+	/** Whether ability objects have been instantiated. */
 	bool bAbilitiesInstantiated;
+	/** Whether attribute objects have been instantiated. */
 	bool bAttributesInstantiated;
 
 	UFUNCTION()
+	/** Checks client ability readiness after the replicated count changes. */
 	void OnRep_ServerAbilityCount();
 	UFUNCTION()
+	/** Checks client attribute readiness after the replicated count changes. */
 	void OnRep_ServerAttributeCount();
 
+	/** Determines readiness on a non-authority instance from replicated state. */
 	bool IsNoAuthComponentGameplayReady();
 
+	/** Loads configured ability classes and begins ability setup. */
 	void InitializeAbilities();
+	/** Loads configured attribute classes and begins attribute setup. */
 	void InitializeAttributes();
+	/** Creates configured ability objects on the component owner. */
 	void InstantiateAbilities();
+	/** Creates configured attribute objects on the component owner. */
 	void InstantiateAttributes();
 };
 

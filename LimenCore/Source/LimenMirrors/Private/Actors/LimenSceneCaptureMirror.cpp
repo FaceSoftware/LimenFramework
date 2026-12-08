@@ -15,6 +15,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 
 
+/** Creates the mirror mesh hierarchy and scene capture component. */
 ALimenSceneCaptureMirror::ALimenSceneCaptureMirror()
 {
 	RenderTargetMaterialParameterName = TEXT("Texture");
@@ -33,6 +34,7 @@ ALimenSceneCaptureMirror::ALimenSceneCaptureMirror()
 	SceneCapture->bEnableClipPlane = true;
 }
 
+/** Binds the capture render target to the mirror material when available. */
 void ALimenSceneCaptureMirror::BeginPlay()
 {
 	Super::BeginPlay();
@@ -43,6 +45,7 @@ void ALimenSceneCaptureMirror::BeginPlay()
 	}
 }
 
+/** Updates capture dimensions, clipping, field of view, and reflected viewer transform. */
 void ALimenSceneCaptureMirror::Tick(const float DeltaTime)
 {
 	Super::Tick(DeltaTime);

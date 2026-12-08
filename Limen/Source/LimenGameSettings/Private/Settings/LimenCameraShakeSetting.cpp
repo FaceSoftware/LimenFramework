@@ -9,6 +9,7 @@
 #define LOCTEXT_NAMESPACE "CameraShakeSetting"
 
 
+/** Configures display text and the engine camera-shake modifier class. */
 ULimenCameraShakeSetting::ULimenCameraShakeSetting()
 {
 	
@@ -23,6 +24,7 @@ ULimenCameraShakeSetting::ULimenCameraShakeSetting()
 	CameraShakeModifierClass = UCameraModifier_CameraShake::StaticClass();
 }
 
+/** Enables or disables the current player's camera-shake modifier if present. */
 void ULimenCameraShakeSetting::ApplySettingImplementation(bool bUserRequest)
 {
 	// Super::ApplySettingImplementation(bUserRequest);

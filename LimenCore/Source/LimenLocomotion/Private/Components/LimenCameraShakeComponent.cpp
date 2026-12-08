@@ -1,6 +1,12 @@
 ﻿// Copyright Face Software. All Rights Reserved.
 
 
+/**
+ * @file
+ * Speed-scaled camera shake component implementation: starts/stops the shake with activation
+ * and rescales it each tick based on the owner pawn's velocity.
+ */
+
 #include "Components/LimenCameraShakeComponent.h"
 
 #include "GameFramework/CharacterMovementComponent.h"
@@ -10,6 +16,7 @@
 #include "Shakes/WaveOscillatorCameraShakePattern.h"
 
 
+/** @brief Initializes tick behavior, automatic activation and empty shake/velocity caches. */
 ULimenCameraShakeComponent::ULimenCameraShakeComponent(const FObjectInitializer& ObjectInitializer) :
 	Super(ObjectInitializer), VelocityPtr(nullptr), CachedSpeed(0)
 {
@@ -24,6 +31,7 @@ ULimenCameraShakeComponent::ULimenCameraShakeComponent(const FObjectInitializer&
 	CameraShake = nullptr;
 }
 
+/** @brief Caches owner movement velocity and synchronizes shake playback with activation state. */
 void ULimenCameraShakeComponent::BeginPlay()
 {
 	Super::BeginPlay();
@@ -34,6 +42,7 @@ void ULimenCameraShakeComponent::BeginPlay()
 	IsActive() ? Activate(true) : Deactivate();
 }
 
+/** @brief Updates the active shake scale when the owner's speed changes. */
 void ULimenCameraShakeComponent::TickComponent(const float DeltaTime, const ELevelTick TickType,
                                                FActorComponentTickFunction* ThisTickFunction)
 {
@@ -60,6 +69,7 @@ void ULimenCameraShakeComponent::TickComponent(const float DeltaTime, const ELev
 	}
 }
 
+/** @brief Starts this source's shake on the owning player's camera and resets the speed cache. */
 void ULimenCameraShakeComponent::Activate(bool bReset)
 {
 	const APawn* OwnerPawn = Cast<APawn>(GetOwner());
@@ -88,6 +98,7 @@ void ULimenCameraShakeComponent::Activate(bool bReset)
 	Super::Activate(bReset);
 }
 
+/** @brief Stops and destroys the current shake before deactivating the component. */
 void ULimenCameraShakeComponent::Deactivate()
 {
 	if (CameraShakePtr != nullptr && CameraShakePtr->IsActive())
@@ -106,6 +117,7 @@ void ULimenCameraShakeComponent::Deactivate()
 	Super::Deactivate();
 }
 
+/** @brief Returns the cached movement velocity magnitude, or unset if velocity is unavailable. */
 TOptional<const float> ULimenCameraShakeComponent::GetSpeed() const
 {
 	if (VelocityPtr == nullptr)

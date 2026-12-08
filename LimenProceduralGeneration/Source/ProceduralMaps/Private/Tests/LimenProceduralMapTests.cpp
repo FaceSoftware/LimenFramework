@@ -1,5 +1,8 @@
 // Copyright Face Software. All Rights Reserved.
 
+// Automation tests for the ALimenProceduralMapBuilder lifecycle: collections, load/build/
+// destroy/unload transitions, notification ordering, stale callback rejection and teardown.
+
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Misc/AutomationTest.h"
@@ -9,10 +12,13 @@
 
 namespace
 {
+	/** @brief RAII fixture creating and destroying a minimal transient test world. */
 	struct FLimenProceduralTestWorld
 	{
+		/** @brief Transient game world used by lifecycle automation tests. */
 		UWorld* World;
 
+		/** @brief Creates a lightweight game world and makes it current. */
 		FLimenProceduralTestWorld()
 		{
 			const UWorld::InitializationValues Values = UWorld::InitializationValues()
@@ -22,6 +28,7 @@ namespace
 			if (World) { GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World); }
 		}
 
+		/** @brief Destroys the world and its engine context. */
 		~FLimenProceduralTestWorld()
 		{
 			if (World)
@@ -33,6 +40,7 @@ namespace
 	};
 }
 
+// Verifies collection registration, map existence checks and clearing behavior.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapCollectionsTest, "Limen.ProceduralGeneration.Maps.Collections",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
@@ -65,6 +73,7 @@ bool FLimenProceduralMapCollectionsTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// Exercises the full load/build/destroy/unload lifecycle with deterministic seeded state and event ordering.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapLifecycleTest, "Limen.ProceduralGeneration.Maps.LifecycleAndNotifications",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
@@ -137,8 +146,10 @@ bool FLimenProceduralMapLifecycleTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Friend access helpers letting tests seed map state and drive internal transitions directly. */
 struct FLimenProceduralMapTestAccess
 {
+	/** @brief Seeds a loaded map instance with parameters and generated data; returns the map. */
 	static ULimenAutomationProceduralMap* SeedLoaded(ALimenAutomationMapBuilder* Builder, const FGuid& MapId)
 	{
 		ALimenProceduralMapBuilder::FMapInstance& Instance = Builder->MapInstances.Add(
@@ -149,22 +160,26 @@ struct FLimenProceduralMapTestAccess
 		return Map;
 	}
 
+	/** @brief Delivers a generation result to the builder as if the algorithm finished. */
 	static void FinishGeneration(ALimenAutomationMapBuilder* Builder, bool bSuccess, const FGuid& MapId, ULimenProceduralMap* Map)
 	{
 		Builder->AlgorithmFinish(bSuccess, MapId, Map);
 	}
 
+	/** @brief Seeds a map instance in the loading (not yet loaded) state. */
 	static void SeedLoading(ALimenAutomationMapBuilder* Builder, const FGuid& MapId)
 	{
 		Builder->MapInstances.Add(MapId, ALimenProceduralMapBuilder::FMapInstance(NAME_None, 0));
 	}
 
+	/** @brief Triggers the builder's EndPlay path directly. */
 	static void EndPlay(ALimenAutomationMapBuilder* Builder)
 	{
 		Builder->EndPlay(EEndPlayReason::RemovedFromWorld);
 	}
 };
 
+// A failed build releases the manager without losing loaded data, and a retry can succeed.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapBuildFailureTest, "Limen.ProceduralGeneration.Maps.FailedBuildReleasesManagerAndRetries",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
@@ -199,6 +214,7 @@ bool FLimenProceduralMapBuildFailureTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// Overlapping build requests are rejected while one is already in flight.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapDuplicateBuildTest, "Limen.ProceduralGeneration.Maps.RejectsOverlappingBuilds",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
@@ -224,6 +240,7 @@ bool FLimenProceduralMapDuplicateBuildTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// A late generation failure cannot erase or replace an already-loaded map instance.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapStaleGenerationTest, "Limen.ProceduralGeneration.Maps.StaleGenerationFailurePreservesLoadedMap",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
@@ -245,6 +262,7 @@ bool FLimenProceduralMapStaleGenerationTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// Notifications from destroyed or replaced managers are ignored by the builder.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapRetiredManagerTest, "Limen.ProceduralGeneration.Maps.RetiredManagerNotificationsIgnored",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
@@ -280,6 +298,7 @@ bool FLimenProceduralMapRetiredManagerTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// EndPlay destroys all manager actors and clears every map registry.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapTeardownTest, "Limen.ProceduralGeneration.Maps.EndPlayDestroysManagers",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
@@ -315,6 +334,7 @@ bool FLimenProceduralMapTeardownTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// Null results and stale build callbacks cannot complete or corrupt a retry.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapStaleBuildTest, "Limen.ProceduralGeneration.Maps.StaleBuildCallbacksAndNullResult",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
@@ -352,6 +372,7 @@ bool FLimenProceduralMapStaleBuildTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// Overlapping and stale destroy requests are rejected; a retry destroys exactly once.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapStaleDestroyTest, "Limen.ProceduralGeneration.Maps.StaleDestroyCallbacksAndRetry",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
@@ -397,6 +418,7 @@ bool FLimenProceduralMapStaleDestroyTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// Null, removed and duplicate generation results are rejected without resurrecting maps.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapNullGenerationTest, "Limen.ProceduralGeneration.Maps.NullAndStaleGenerationResults",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
@@ -427,6 +449,7 @@ bool FLimenProceduralMapNullGenerationTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// Pending build/destroy/generation callbacks arriving after EndPlay are ignored.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapEndedCallbacksTest, "Limen.ProceduralGeneration.Maps.EndPlayIgnoresPendingCallbacks",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
@@ -466,6 +489,7 @@ bool FLimenProceduralMapEndedCallbacksTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+// Invalid state transitions (build unloaded maps, unload built maps, etc.) are rejected.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapInvalidTransitionsTest, "Limen.ProceduralGeneration.Maps.RejectsInvalidTransitions",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 

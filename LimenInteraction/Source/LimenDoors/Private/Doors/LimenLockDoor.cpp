@@ -13,6 +13,7 @@
 #include "Keys/LimenKey.h"
 
 
+/** Creates both locks and initializes handle tags and notification defaults. */
 ALimenLockDoor::ALimenLockDoor(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
 {
 	InsideLock = CreateDefaultSubobject<ULimenLock>(TEXT("InsideLock"));
@@ -32,6 +33,7 @@ ALimenLockDoor::ALimenLockDoor(const FObjectInitializer& ObjectInitializer) : Su
 	OutsideHandleInteractionTag = TEXT("out");
 }
 
+/** Discovers tagged handle interactions and binds their callbacks. */
 void ALimenLockDoor::BeginPlay()
 {
 	Super::BeginPlay();
@@ -51,25 +53,30 @@ void ALimenLockDoor::BeginPlay()
 	}
 }
 
+/** Returns the inside handle lock. */
 ULimenLock* ALimenLockDoor::GetInsideLock() const
 {
 	return InsideLock.Get();
 }
 
+/** Returns the outside handle lock. */
 ULimenLock* ALimenLockDoor::GetOutsideLock() const
 {
 	return OutsideLock.Get();
 }
 
+/** Returns whether either handle lock is engaged. */
 bool ALimenLockDoor::IsAnyHandleLocked() const
 {
 	return InsideLock->IsLocked() || OutsideLock->IsLocked();
 }
 
+/** Intentionally ignores generic door interaction in favor of handle interactions. */
 void ALimenLockDoor::Interact(AController* InController, APawn* InPawn)
 {
 }
 
+/** Opens through the inside handle or attempts to unlock the door. */
 void ALimenLockDoor::InteractInsideHandle(AController* InController, APawn* InPawn)
 {
 	if (!InsideLock->IsLocked())
@@ -84,6 +91,7 @@ void ALimenLockDoor::InteractInsideHandle(AController* InController, APawn* InPa
 	}
 }
 
+/** Opens through the outside handle or attempts to unlock the door. */
 void ALimenLockDoor::InteractOutsideHandle(AController* InController, APawn* InPawn)
 {
 	if (!OutsideLock->IsLocked())
@@ -99,6 +107,7 @@ void ALimenLockDoor::InteractOutsideHandle(AController* InController, APawn* InP
 	}
 }
 
+/** Queues a configured unlock result notification when a player HUD is available. */
 void ALimenLockDoor::OnDoorTryUnlock(AController* InController, APawn* InPawn, const bool bSuccess)
 {
 	const APlayerController* PlayerController = Cast<APlayerController>(InController);
@@ -124,10 +133,12 @@ void ALimenLockDoor::OnDoorTryUnlock(AController* InController, APawn* InPawn, c
 	NotificationComponent->QueueNotification(Notification);
 }
 
+/** Unlocks applicable door locks using the supplied key and interaction context. */
 void ALimenLockDoor::UnlockAllLocks(ALimenKey* Key, AController* InController, APawn* InPawn) const
 {
 }
 
+/** Unlocks from inside using the key resolved for the inside lock, then releases the opposite lock. */
 void ALimenLockDoor::UnlockFromInside(AController* InController, APawn* InPawn)
 {
 	ALimenKey* Key = GetKeyFromPlayer(InsideLock.Get(), InController, InPawn);
@@ -137,6 +148,7 @@ void ALimenLockDoor::UnlockFromInside(AController* InController, APawn* InPawn)
 	}
 }
 
+/** Unlocks from outside using the key resolved for the outside lock, then releases the opposite lock. */
 void ALimenLockDoor::UnlockFromOutside(AController* InController, APawn* InPawn)
 {
 	ALimenKey* Key = GetKeyFromPlayer(OutsideLock.Get(), InController, InPawn);

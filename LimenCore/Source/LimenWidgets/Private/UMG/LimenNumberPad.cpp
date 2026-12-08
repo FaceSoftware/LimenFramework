@@ -9,6 +9,7 @@
 #include "Widgets/Text/STextBlock.h"
 
 
+/** Resets the Slate code display to its empty placeholder. */
 void ULimenNumberPad::ClearScreen()
 {
 	if (!Screen.IsValid()) return;
@@ -20,6 +21,7 @@ void ULimenNumberPad::ClearScreen()
 	Screen->SetText(FText::FromString(CurrentText));
 }
 
+/** Releases the keypad buttons, display, and their delegate bindings. */
 void ULimenNumberPad::ReleaseSlateResources(const bool bReleaseChildren)
 {
 	Super::ReleaseSlateResources(bReleaseChildren);
@@ -47,6 +49,7 @@ void ULimenNumberPad::ReleaseSlateResources(const bool bReleaseChildren)
 	ClearButton.Reset();
 }
 
+/** Creates the keypad grid, display, and button controls. */
 TSharedRef<SWidget> ULimenNumberPad::RebuildWidget()
 {
 	// return Super::RebuildWidget();
@@ -150,6 +153,7 @@ TSharedRef<SWidget> ULimenNumberPad::RebuildWidget()
 	return GridPanel;
 }
 
+/** Inserts a pressed digit into the first empty display position. */
 void ULimenNumberPad::NumberPressed(ULimenButton* Button)
 {
 	if (!Screen.IsValid() || !IsValid(Button)) return;
@@ -168,11 +172,13 @@ void ULimenNumberPad::NumberPressed(ULimenButton* Button)
 	Screen->SetText(FText::FromString(CurrentCode));
 }
 
+/** Clears the display when the clear button is pressed. */
 void ULimenNumberPad::ClearPressed(ULimenButton* Button)
 {
 	ClearScreen();
 }
 
+/** Compares the entered code with the solution and broadcasts the result. */
 void ULimenNumberPad::SubmitPressed(ULimenButton* Button)
 {
 	if (!Screen.IsValid()) return;

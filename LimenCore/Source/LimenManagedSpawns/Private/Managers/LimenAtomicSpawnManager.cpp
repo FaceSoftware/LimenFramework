@@ -1,6 +1,12 @@
 // Copyright Face Software. All Rights Reserved.
 
 
+/**
+ * @file
+ * Atomic spawn manager implementation: distributes item sets across tag-matched
+ * spawners while honoring per-spawner min/max caps and the global total.
+ */
+
 #include "Managers/LimenAtomicSpawnManager.h"
 
 #include "EngineUtils.h"
@@ -9,6 +15,7 @@
 #include "Components/LimenAtomicSpawner.h"
 
 
+/** @brief Initializes the default actor class, spawn counts and disabled floor snapping. */
 FAtomicSpawnParameters::FAtomicSpawnParameters()
 {
 	ActorClass = AActor::StaticClass();
@@ -21,10 +28,12 @@ FAtomicSpawnParameters::FAtomicSpawnParameters()
 	bSnapToFloor = false;
 }
 
+/** @brief Constructs the manager; all spawn configuration is supplied by its properties or calls. */
 ALimenAtomicSpawnManager::ALimenAtomicSpawnManager()
 {
 }
 
+/** @brief Distributes each requested item set across compatible spawners and returns successful actors. */
 TArray<AActor*> ALimenAtomicSpawnManager::SpawnItems(const TArray<FAtomicSpawnParameters>& ItemParameters)
 {
 	TArray<AActor*> Result;
@@ -51,6 +60,8 @@ TArray<AActor*> ALimenAtomicSpawnManager::SpawnItems(const TArray<FAtomicSpawnPa
 		
 		TArray<ULimenAtomicSpawner*> ShuffledSpawners = ULimenGlobalRandomStreamUtils::ShuffleArray(Spawners);
 		TMap<ULimenAtomicSpawner*, int32> SpawnedPerSpawner;
+		// Distributes the item set across shuffled spawners in rounds, respecting per-spawner caps;
+		// stops when the total is reached or a full round spawns nothing (all caps exhausted).
 		while (ItemParam.SpawnedAmount < ItemParam.TotalAmount)
 		{
 			const int32 PreviousSpawnedAmount = ItemParam.SpawnedAmount;
@@ -95,11 +106,13 @@ TArray<AActor*> ALimenAtomicSpawnManager::SpawnItems(const TArray<FAtomicSpawnPa
 	return Result;
 }
 
+/** @brief Spawns the manager's configured parameter sets. */
 TArray<AActor*> ALimenAtomicSpawnManager::SpawnItems()
 {
 	return SpawnItems(SpawnParameters);
 }
 
+/** @brief Collects active, tag-compatible atomic spawners from actors in this world. */
 TArray<ULimenAtomicSpawner*> ALimenAtomicSpawnManager::GetItemSpawners(const FName& SpawnerTag) const
 {
 	TArray<ULimenAtomicSpawner*> Spawners;
@@ -128,6 +141,7 @@ TArray<ULimenAtomicSpawner*> ALimenAtomicSpawnManager::GetItemSpawners(const FNa
 	return Spawners;
 }
 
+/** @brief Chooses a randomized per-spawner amount bounded by remaining demand and configured limits. */
 int32 ALimenAtomicSpawnManager::GetAmountToSpawnForSingleSpawner(const FAtomicSpawnParameters& Params)
 {
 	if (Params.SpawnedAmount >= Params.TotalAmount)
@@ -148,6 +162,7 @@ int32 ALimenAtomicSpawnManager::GetAmountToSpawnForSingleSpawner(const FAtomicSp
 	return FMath::Min(RandomAmount, Params.TotalAmount - Params.SpawnedAmount);
 }
 
+/** @brief Sums the requested total across all parameter sets. */
 int32 ALimenAtomicSpawnManager::GetTargetItemCount(const TArray<FAtomicSpawnParameters>& Params)
 {
 	int32 Target = 0;
@@ -158,6 +173,7 @@ int32 ALimenAtomicSpawnManager::GetTargetItemCount(const TArray<FAtomicSpawnPara
 	return Target;
 }
 
+/** @brief Checks whether a request and its matching spawners satisfy basic total and maximum constraints. */
 bool ALimenAtomicSpawnManager::CanSpawnAllItems(const FAtomicSpawnParameters& Param,
                                               const TArray<ULimenAtomicSpawner*>& Spawners)
 {

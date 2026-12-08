@@ -6,6 +6,7 @@
 #include "LogMacros/LimenLogMacros.h"
 
 
+/** Initializes base metadata and saved-data lifecycle state. */
 ULimenSetting::ULimenSetting()
 {
 	DevelopmentName = TEXT("DefaultSettingDevelopmentName");
@@ -16,6 +17,7 @@ ULimenSetting::ULimenSetting()
 	bShouldLoadData = false;
 }
 
+/** Associates the owner and applies the setting's initial default exactly once. */
 void ULimenSetting::InitializeSetting(ULimenModularSettingsSubsystem* InOwnerSubsystem)
 {
 	if (bHasInitialized) { return; }
@@ -32,10 +34,12 @@ void ULimenSetting::InitializeSetting(ULimenModularSettingsSubsystem* InOwnerSub
 	LIMEN_LOG(LogLimen, Log, this, TEXT("Initialized setting %s"), *GetDevelopmentName().ToString());
 }
 
+/** Provides a post-initialization hook for settings with cross-setting dependencies. */
 void ULimenSetting::NotifySubsystemInitialized(ULimenModularSettingsSubsystem* ModularSettingsSubsystem)
 {
 }
 
+/** Returns the localized description configured for this setting. */
 const FText& ULimenSetting::GetDescription() const
 {
 	return Description;
@@ -61,21 +65,25 @@ Limen::ModularSettings::FLimenSettingInterface::FSettingUpdated& ULimenSetting::
 	return OnSettingEditableStateChanged;
 }
 
+/** Allows editing by default; derived settings may impose restrictions. */
 bool ULimenSetting::CanEdit() const
 {
 	return true;
 }
 
+/** Indicates that base settings do not reapply when the controller changes. */
 bool ULimenSetting::ShouldReApplyOnPlayerControllerChange() const
 {
 	return false;
 }
 
+/** Indicates that base settings do not reapply when the pawn changes. */
 bool ULimenSetting::ShouldReApplyOnPawnChange() const
 {
 	return false;
 }
 
+/** Applies the current value, updates applied state, and broadcasts completion. */
 void ULimenSetting::ApplySetting(const bool bUserRequest)
 {
 	ApplySettingImplementation(bUserRequest);
@@ -88,15 +96,18 @@ void ULimenSetting::ApplySetting(const bool bUserRequest)
 	LIMEN_LOG(LogLimen, Log, this, TEXT("Applying setting %s"), *GetDevelopmentName().ToString());
 }
 
+/** Returns whether the current value has been applied. */
 bool ULimenSetting::IsApplied() const
 {
 	return bIsApplied;
 }
 
+/** Provides the optional base hook for initializing derived setting defaults. */
 void ULimenSetting::SetDefaults()
 {
 }
 
+/** Resets the current value and broadcasts that the setting changed. */
 void ULimenSetting::SetDefaultValue()
 {
 	SetDefaultValueImplementation();
@@ -104,11 +115,13 @@ void ULimenSetting::SetDefaultValue()
 	OnSettingUpdated.Broadcast(this);
 }
 
+/** Disables further saved-data loading after the load callback completes. */
 void ULimenSetting::PostDataLoaded()
 {
 	bShouldLoadData = false;
 }
 
+/** Requires both storage-level eligibility and this setting's initialized state. */
 bool ULimenSetting::ShouldLoadData() const
 {
 	if (!Super::ShouldLoadData())

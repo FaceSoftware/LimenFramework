@@ -2,11 +2,13 @@
 
 #define LOCTEXT_NAMESPACE "FLimenModularSettingsModule"
 
+/** @brief Performs module startup initialization. */
 void FLimenModularSettingsModule::StartupModule()
 {
     
 }
 
+/** @brief Performs module shutdown cleanup. */
 void FLimenModularSettingsModule::ShutdownModule()
 {
     

@@ -6,17 +6,20 @@
 #include "Engine/StaticMesh.h"
 
 
+/** @brief Disables ticking because instances are generated only on request. */
 ULimenMeshInstanceBuilder::ULimenMeshInstanceBuilder()
 {
 	PrimaryComponentTick.bCanEverTick = false;
 }
 
+/** @brief Leaves instance generation explicit rather than starting it automatically. */
 void ULimenMeshInstanceBuilder::BeginPlay()
 {
 	// StartSpawningInstances();
 	Super::BeginPlay();
 }
 
+/** @brief Updates the placement bounds and regenerates instances when a mesh is assigned. */
 void ULimenMeshInstanceBuilder::StartSpawningInstances()
 {
 	if (!GetStaticMesh())
@@ -28,6 +31,7 @@ void ULimenMeshInstanceBuilder::StartSpawningInstances()
 	SpawnInstances();
 }
 
+/** @brief Computes boundary-shell grid positions from mesh bounds and generation settings. */
 TArray<FVector> ULimenMeshInstanceBuilder::CalculatePoints() const
 {
 	if (!GetStaticMesh() || !InstanceAreaBoundingBox.IsValid ||
@@ -71,6 +75,7 @@ TArray<FVector> ULimenMeshInstanceBuilder::CalculatePoints() const
 			{
 				const float OffsetZ = GenerationParams.GetOffset(EAxis::Z);
 
+				// Only boundary cells are emitted, producing a hollow shell of instances around the volume.
 				if (x == 0 || x == NumberOfInstances.X - 1 ||
 					y == 0 || y == NumberOfInstances.Y - 1 ||
 					z == 0 || z == NumberOfInstances.Z - 1 )
@@ -88,6 +93,7 @@ TArray<FVector> ULimenMeshInstanceBuilder::CalculatePoints() const
 	return OutPoints;
 }
 
+/** @brief Replaces existing instances with transforms at all calculated positions. */
 void ULimenMeshInstanceBuilder::SpawnInstances()
 {
 	const TArray<FVector> Points = CalculatePoints();

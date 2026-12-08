@@ -10,13 +10,26 @@
 #include "HAL/UnrealMemory.h"
 #include "Misc/AutomationTest.h"
 
+/**
+ * @brief Memory snapshot used by automation tests to report allocation deltas.
+ * Captures process physical memory and per-allocator statistics at construction;
+ * call Report after the measured operation to log the differences.
+ */
 struct FLimenProceduralMemorySample
 {
+	/** @brief Per-allocator statistics captured when the sample was taken. */
 	FGenericMemoryStats Allocator;
+	/** @brief Process physical memory usage in bytes when the sample was taken. */
 	uint64 UsedPhysical = FPlatformMemory::GetStats().UsedPhysical;
 
+	/** @brief Captures the current allocator statistics. */
 	FLimenProceduralMemorySample() { GMalloc->GetAllocatorStats(Allocator); }
 
+	/**
+	 * @brief Logs memory deltas between this sample and a freshly captured one.
+	 * @param Test Automation test to attach the information to.
+	 * @param Label Prefix for each reported line.
+	 */
 	void Report(FAutomationTestBase& Test, const FString& Label) const
 	{
 		const FLimenProceduralMemorySample After;

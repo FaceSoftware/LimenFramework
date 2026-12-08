@@ -25,6 +25,7 @@ void ULimenLevelManagerSubsystem::Initialize(FSubsystemCollectionBase& Collectio
 	Super::Initialize(Collection);
 
 #if !WITH_EDITOR
+	// In packaged builds, persist the configured initialization level as the game default map.
 	UGameMapsSettings* Settings = GetMutableDefault<UGameMapsSettings>();
 	if (const TSoftObjectPtr<UWorld> Level = ULimenLevelsDeveloperSettings::GetInitializationLevel(); !Level.IsNull())
 	{
@@ -112,6 +113,7 @@ void ULimenLevelManagerSubsystem::RedoLastLevelTravel()
 	UGameInstance* GameInstance = GetGameInstance();
 	check(GameInstance)
 	
+	// Replay the last travel URL; dedicated servers use ServerTravel, clients use ClientTravel.
 	const FString LastTravelURL = GameInstance->GetWorldContext()->LastURL.ToString();
 	if (IsRunningDedicatedServer())
 	{

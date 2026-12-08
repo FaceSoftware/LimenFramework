@@ -1,6 +1,6 @@
 ﻿// Copyright FaceSoftware. All rights reserved.
 
-
+/** @brief Implementation of ULimenGameViewportClient input rebroadcasting. */
 #include "Subsystems/LimenGameViewportClient.h"
 
 

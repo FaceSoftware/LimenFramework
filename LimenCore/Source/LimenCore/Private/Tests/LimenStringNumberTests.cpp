@@ -1,11 +1,13 @@
 // Copyright Face Software. All Rights Reserved.
 
+/** @brief Automation tests for FLimenStringNumber: parsing, numeric construction and arithmetic/comparison operators. */
 #include "Namespaces/LimenCoreMath.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Misc/AutomationTest.h"
 
+/** @brief Verifies string parsing including signs, exponents and invalid input yielding NaN. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStringNumberParsingTest, "Limen.Core.StringNumber.Parsing",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -48,6 +50,7 @@ bool FLimenStringNumberParsingTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies construction from integral and floating point values without precision loss. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStringNumberNumericConstructionTest, "Limen.Core.StringNumber.NumericConstruction",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -68,6 +71,7 @@ bool FLimenStringNumberNumericConstructionTest::RunTest(const FString& Parameter
 	return true;
 }
 
+/** @brief Verifies addition and subtraction across sign combinations and magnitudes. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStringNumberAdditionSubtractionTest, "Limen.Core.StringNumber.AdditionSubtraction",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -99,6 +103,7 @@ bool FLimenStringNumberAdditionSubtractionTest::RunTest(const FString& Parameter
 	return true;
 }
 
+/** @brief Verifies multiplication including fractional and large-digit cases. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStringNumberMultiplicationTest, "Limen.Core.StringNumber.Multiplication",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -125,6 +130,7 @@ bool FLimenStringNumberMultiplicationTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies division, including repeating quotients and NaN on division by zero. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStringNumberDivisionTest, "Limen.Core.StringNumber.Division",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -158,6 +164,7 @@ bool FLimenStringNumberDivisionTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies ordering and equality comparisons over a sorted set of values. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStringNumberComparisonTest, "Limen.Core.StringNumber.Comparison",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 

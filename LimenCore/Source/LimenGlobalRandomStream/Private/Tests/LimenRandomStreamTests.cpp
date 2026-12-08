@@ -6,12 +6,17 @@
 
 namespace
 {
+	/** @brief Saves and restores the subsystem's shared random stream state around a test. */
 	struct FScopedLimenRandomState
 	{
+		/** @brief Random subsystem whose stream is isolated. */
 		ULimenGlobalRandomStreamSubsystem* Subsystem;
+		/** @brief Stream state restored when the guard is destroyed. */
 		FRandomStream Saved;
+		/** @brief Captures the current stream state. */
 		explicit FScopedLimenRandomState(ULimenGlobalRandomStreamSubsystem* InSubsystem)
 			: Subsystem(InSubsystem), Saved(*InSubsystem->GetGlobalRandomStream()) {}
+		/** @brief Restores the captured stream state. */
 		~FScopedLimenRandomState() { *Subsystem->GetGlobalRandomStream() = Saved; }
 	};
 }

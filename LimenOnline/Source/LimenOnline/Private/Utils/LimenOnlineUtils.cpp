@@ -12,6 +12,7 @@ namespace
     constexpr TCHAR BinaryFormatPrefix[] = TEXT("LimenAES1:");
 }
 
+/** @brief Encrypts binary data into the versioned Base64 ciphertext format. */
 FString FLimenOnlineUtils::Encrypt(const TArray<uint8>& Data, const FString& Key)
 {	
     if (Key.IsEmpty())
@@ -52,6 +53,7 @@ FString FLimenOnlineUtils::Encrypt(const TArray<uint8>& Data, const FString& Key
     return FString(BinaryFormatPrefix) + FBase64::Encode(EncryptedBytes);
 }
 
+/** @brief Decrypts versioned or legacy ciphertext into its original bytes. */
 TArray<uint8> FLimenOnlineUtils::Decrypt(const FString& Data, const FString& Key)
 {
     if (Key.IsEmpty())

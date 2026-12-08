@@ -14,11 +14,13 @@
 #include "Widgets/Text/STextBlock.h"
 
 
+/** @brief Initializes a setting widget as visible. */
 ULimenSettingWidget::ULimenSettingWidget(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
 {
 	SetVisibilityInternal(ESlateVisibility::Visible);
 }
 
+/** @brief Binds this widget to setting notifications and invokes its binding hook when constructed. */
 void ULimenSettingWidget::BindSetting(ULimenSetting* InSetting)
 {
 	if (SettingPtr.IsValid())
@@ -42,6 +44,7 @@ void ULimenSettingWidget::BindSetting(ULimenSetting* InSetting)
 	if (IsConstructed()) { SettingBound(SettingPtr.Get()); }
 }
 
+/** @brief Resolves the configured setting and initializes the widget after construction. */
 void ULimenSettingWidget::NativeConstruct()
 {
 	Super::NativeConstruct();
@@ -62,18 +65,21 @@ void ULimenSettingWidget::NativeConstruct()
 	}
 }
 
+/** @brief Binds the base widget and stores the numeric setting reference. */
 void ULimenValueSettingWidget::BindSetting(ULimenSetting* InSetting)
 {
 	BoundSetting = CastChecked<ULimenValueSetting>(InSetting, ECastCheckedType::NullAllowed);
 	Super::BindSetting(InSetting);
 }
 
+/** @brief Binds the base widget and stores the selection setting reference. */
 void ULimenSelectionSettingWidget::BindSetting(ULimenSetting* InSetting)
 {
 	BoundSetting = CastChecked<ULimenSelectionSetting>(InSetting, ECastCheckedType::NullAllowed);
 	Super::BindSetting(InSetting);
 }
 
+/** @brief Initializes the default alignments for categories and setting entries. */
 ULimenSettingsListWidget::ULimenSettingsListWidget()
 {
 	SettingVerticalAlignment = VAlign_Top;
@@ -83,6 +89,7 @@ ULimenSettingsListWidget::ULimenSettingsListWidget()
 	CategoryTextJustification = ETextJustify::Left;
 }
 
+/** @brief Builds the categorized, scrollable settings list and resolves navigation. */
 TSharedRef<SWidget> ULimenSettingsListWidget::RebuildWidget()
 {
 	ResolveSubsystem();
@@ -136,11 +143,13 @@ TSharedRef<SWidget> ULimenSettingsListWidget::RebuildWidget()
 	return SettingsContainer;
 }
 
+/** @brief Returns whether the settings subsystem has been resolved. */
 bool ULimenSettingsListWidget::AreParamsValid() const
 {
 	return Subsystem.IsValid();
 }
 
+/** @brief Resolves the configured subsystem for the owning local player. */
 void ULimenSettingsListWidget::ResolveSubsystem()
 {
 	if (!ModularSettingsSubsystem) return;
@@ -168,6 +177,7 @@ void ULimenSettingsListWidget::ResolveSubsystem()
 	}
 }
 
+/** @brief Configures sequential navigation between generated setting widgets. */
 void ULimenSettingsListWidget::ResolveNavigation()
 {
 	if (SettingEntries.IsEmpty()) { return; }

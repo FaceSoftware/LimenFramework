@@ -10,6 +10,7 @@
 #define LOCTEXT_NAMESPACE "LocalizationSetting"
 
 
+/** Sets the setting's user-facing name and description. */
 ULimenCultureSetting::ULimenCultureSetting()
 {
 	DevelopmentName = TEXT("setting_culture");
@@ -18,6 +19,7 @@ ULimenCultureSetting::ULimenCultureSetting()
 	Description = LOCTEXT("Description", "The language to display.");
 }
 
+/** Builds the available culture choices and defaults to the current culture. */
 void ULimenCultureSetting::SetDefaults()
 {
 	Super::SetDefaults();
@@ -55,6 +57,7 @@ void ULimenCultureSetting::SetDefaults()
 	DefaultSelectionId = FName(DefaultEntry.Id);
 }
 
+/** Sets the current culture to the selected culture when it resolves successfully. */
 void ULimenCultureSetting::ApplySettingImplementation(const bool bUserRequest)
 {
 	// Super::ApplySettingImplementation(bUserRequest);

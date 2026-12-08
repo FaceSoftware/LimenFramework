@@ -331,6 +331,7 @@ private:
 };
 }
 
+/** @brief Exercises HTTP requests against a local loopback server. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenBackendRealHttpTest,
 	"Limen.Online.Backend.RealHttpLoopback",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
@@ -569,6 +570,7 @@ private:
 };
 }
 
+/** @brief Measures backend throughput and queued-request latency. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenBackendPerformanceTest, "LimenPerformance.Online.Backend.ThroughputAndQueueLatency",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
 bool FLimenBackendPerformanceTest::RunTest(const FString& Parameters)
@@ -577,6 +579,7 @@ bool FLimenBackendPerformanceTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Exercises timeout, cancellation, teardown, and capacity stress paths. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenBackendStressTest, "LimenStress.Online.Backend.TimeoutCancelTeardownCapacity",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::StressFilter)
 bool FLimenBackendStressTest::RunTest(const FString& Parameters)

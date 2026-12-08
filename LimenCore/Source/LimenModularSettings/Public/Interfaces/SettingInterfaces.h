@@ -10,18 +10,26 @@ class ULimenSetting;
 
 namespace Limen::ModularSettings
 {
+	/** @brief Common operations and notifications exposed by modular settings. */
 	class FLimenSettingInterface
 	{
 	public:
+		/** @brief Notification emitted when a setting changes. */
 		DECLARE_MULTICAST_DELEGATE_OneParam(FSettingUpdated, const ULimenSetting* /* UpdatedSetting */);
 		
+		/** @brief Console variable priority used when applying user settings. */
 		static constexpr EConsoleVariableFlags ConsoleVariableUserSettingFlag = EConsoleVariableFlags::ECVF_SetByGameOverride;
 		
+		/** @brief Virtual destructor for interface implementations. */
 		virtual ~FLimenSettingInterface() = default;
 		
+		/** @brief Returns the possible-values update delegate. */
 		virtual FSettingUpdated& GetOnSettingPossibleValuesUpdated() & = 0;
+		/** @brief Returns the value update delegate. */
 		virtual FSettingUpdated& GetOnSettingUpdated() & = 0;
+		/** @brief Returns the setting-applied delegate. */
 		virtual FSettingUpdated& GetOnSettingApplied() & = 0;
+		/** @brief Returns the editability-change delegate. */
 		virtual FSettingUpdated& GetOnSettingEditableStateChanged() & = 0;
 		
 		/**
@@ -49,16 +57,19 @@ namespace Limen::ModularSettings
 		 * @brief Informs if the current value is the same as the applied value
 		 * @return True if it is, false otherwise.
 		 */
+		/** @brief Whether the setting currently has unapplied changes. */
 		virtual bool IsApplied() const = 0;
 		/**
 		 * @brief Initialize default variable values of the setting, such as possible states, default value, etc.
 		 */
 		virtual void SetDefaults() = 0;
+		/** @brief Resets the setting's current value to its configured default. */
 		virtual void SetDefaultValue() = 0;
 	};
 
 
 	template<typename SettingType>
+	/** @brief Typed operations for reading and changing a setting value. */
 	class TLimenSettingInterface
 	{
 	public:
@@ -93,42 +104,60 @@ namespace Limen::ModularSettings
 		virtual SettingType GetAppliedValue() const = 0;
 	};
 	
+	/** @brief Base interface for a setting that applies console variable values. */
 	struct FConsoleSetting
-	{	
+	{
+		/** @brief Constructs an empty console setting descriptor. */
 		FConsoleSetting() = default;
+		/** @brief Copies a console setting descriptor. */
 		FConsoleSetting(const FConsoleSetting& Other) = default;
+		/** @brief Moves a console setting descriptor. */
 		FConsoleSetting(FConsoleSetting&& Other) = default;
+		/** @brief Virtual destructor for console setting implementations. */
 		virtual ~FConsoleSetting() = default;
 
+		/** @brief Returns the name assigned to this setting. */
 		virtual FString GetName() const = 0;
+		/** @brief Assigns the setting name. */
 		virtual void SetName(const FString& InName) = 0;
 
+		/** @brief Applies the stored console variable values. */
 		virtual void ApplyCVars() = 0;
+		/** @brief Removes all stored console variable values. */
 		virtual void ResetCVars() = 0;
 	};
 
 	template<typename SettingValue>
+	/** @brief Console-setting implementation that stores values for one value type. */
 	struct TConsoleSetting : FConsoleSetting
-	{	
+	{
+		/** @brief Constructs an unnamed console setting. */
 		TConsoleSetting() = default;
+		/** @brief Constructs a console setting with the specified name. */
 		explicit TConsoleSetting(const FString& InName) : FConsoleSetting(), Name(InName) { }
 
+		/** @brief Returns the setting name. */
 		virtual FString GetName() const override { return Name; }
+		/** @brief Assigns the setting name. */
 		virtual void SetName(const FString& InName) override { Name = InName; }
 
+		/** @brief Adds or replaces a console variable value by name. */
 		virtual void AddCVar(const FString& InCVarName, const SettingValue InCVarValue)
 		{
 			CVars.Add(InCVarName, InCVarValue);
 		}
+		/** @brief Adds or replaces the console variable represented by a pair. */
 		virtual void AddCVar(TPair<const FString, const SettingValue> InCVar)
 		{
 			CVars.Add(InCVar);
 		}
+		/** @brief Adds or replaces all entries from a console variable map. */
 		virtual void AddCVars(const TMap<FString, SettingValue>& InCVars)
 		{
 			CVars.Append(InCVars);
 		}
 
+		/** @brief Applies stored values to matching console variables. */
 		virtual void ApplyCVars() override
 		{
 			if (CVars.IsEmpty()) return;
@@ -143,13 +172,16 @@ namespace Limen::ModularSettings
 			}
 		}
 
+		/** @brief Clears all stored console variable values. */
 		virtual void ResetCVars() override
 		{
 			CVars.Empty();
 		}
 
 	protected:
+		/** @brief Name identifying this console setting. */
 		FString Name;
+		/** @brief Console variable names and their values to apply. */
 		TMap<FString, SettingValue> CVars;
 	};
 	
@@ -159,11 +191,15 @@ namespace Limen::ModularSettings
 	struct TConsoleSettingPtr : TSharedPtr<TConsoleSetting<SettingValue>>
 	{
 	public:
+		/** @brief Constructs an empty typed console-setting pointer. */
 		TConsoleSettingPtr() = default;
+		/** @brief Constructs a typed pointer from a shared console setting. */
 		explicit TConsoleSettingPtr(const TSharedPtr<TConsoleSetting<SettingValue>>& Other) : TSharedPtr<TConsoleSetting<SettingValue>>(Other) { }
+		/** @brief Destroys the typed console-setting pointer. */
 		virtual ~TConsoleSettingPtr() = default;
 	};
-	
+
+	/** @brief Creates a shared console setting with the supplied name. */
 	template<typename SettingValue>
 	[[nodiscard]] FORCEINLINE static TConsoleSettingPtr<SettingValue> MakeConsoleSetting(const FString& InName)
 	{

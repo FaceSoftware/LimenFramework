@@ -1,6 +1,12 @@
 ﻿// Copyright Face Software. All Rights Reserved.
 
 
+/**
+ * @file
+ * Loading screen widget implementation: viewport-persistent presentation bound to the
+ * level transition subsystem's PSO progress and completion events.
+ */
+
 #include "UMG/LimenLoadingScreenWidget.h"
 
 #include "Engine/GameInstance.h"

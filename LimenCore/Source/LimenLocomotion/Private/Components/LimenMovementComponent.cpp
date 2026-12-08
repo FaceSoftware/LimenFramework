@@ -1,6 +1,12 @@
 ﻿// Copyright Face Software. All Rights Reserved.
 
 
+/**
+ * @file
+ * Limen character movement implementation: sprint/slow walk modifiers, custom air strafing
+ * physics, crouch jumping and optional surfing on top of UCharacterMovementComponent.
+ */
+
 #include "Components/LimenMovementComponent.h"
 
 #include "BlueprintLibraries/LimenCoreStatics.h"
@@ -9,6 +15,7 @@
 #include "Serialization/MemoryReader.h"
 
 
+/** @brief Initializes movement speeds and the default air-strafing, jumping and surfing options. */
 ULimenMovementComponent::ULimenMovementComponent(const FObjectInitializer& InObjectInitializer)
 	: Super(InObjectInitializer)
 {	
@@ -32,6 +39,7 @@ ULimenMovementComponent::ULimenMovementComponent(const FObjectInitializer& InObj
 	bEnableSurfing = false;
 }
 
+/** @brief Registers the replicated air-strafing and surfing properties. */
 void ULimenMovementComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
@@ -42,6 +50,7 @@ void ULimenMovementComponent::GetLifetimeReplicatedProps(TArray<FLifetimePropert
 		FDoRepLifetimeParams(COND_None, REPNOTIFY_OnChanged, true))
 }
 
+/** @brief Caches baseline speeds, initializes air strafing and applies the configured initial walk mode. */
 void ULimenMovementComponent::BeginPlay()
 {
 	MaxWalkSpeedCrouched_Cached = MaxWalkSpeedCrouched;
@@ -54,6 +63,7 @@ void ULimenMovementComponent::BeginPlay()
 	Super::BeginPlay();
 }
 
+/** @brief Performs normal movement ticking and optionally logs authority-side horizontal speed. */
 void ULimenMovementComponent::TickComponent(float DeltaTime, ELevelTick TickType,
 	FActorComponentTickFunction* ThisTickFunction)
 {
@@ -66,6 +76,7 @@ void ULimenMovementComponent::TickComponent(float DeltaTime, ELevelTick TickType
 	}
 }
 
+/** @brief Lazily creates and returns client prediction data for Limen saved moves. */
 FNetworkPredictionData_Client* ULimenMovementComponent::GetPredictionData_Client() const
 {
 	if (!ClientPredictionData)
@@ -77,26 +88,31 @@ FNetworkPredictionData_Client* ULimenMovementComponent::GetPredictionData_Client
 	return ClientPredictionData;
 }
 
+/** @brief Selects sprint mode or restores the unmodified walking mode. */
 void ULimenMovementComponent::SetSprintMode(const bool bEnabled)
 {	
 	SetWalkModifier(bEnabled ? EWalkModifier::Sprint : EWalkModifier::None);
 }
 
+/** @brief Reports sprint mode only while the character is walking. */
 bool ULimenMovementComponent::IsSprinting() const
 {
 	return IsWalking() && WalkMode == EWalkModifier::Sprint;
 }
 
+/** @brief Selects slow-walk mode or restores the unmodified walking mode. */
 void ULimenMovementComponent::SetSlowWalkMode(const bool bEnabled)
 {
 	SetWalkModifier(bEnabled ? EWalkModifier::SlowWalk : EWalkModifier::None);
 }
 
+/** @brief Reports slow-walk mode only while the character is moving on the ground. */
 bool ULimenMovementComponent::IsSlowWalking() const
 {
 	return IsMovingOnGround() && WalkMode == EWalkModifier::SlowWalk;
 }
 
+/** @brief Changes the walk modifier once and applies the corresponding speed settings. */
 void ULimenMovementComponent::SetWalkModifier(const EWalkModifier NewModifier)
 {
 	if (WalkMode == NewModifier) return;
@@ -105,43 +121,51 @@ void ULimenMovementComponent::SetWalkModifier(const EWalkModifier NewModifier)
 	OnWalkModeChanged(WalkMode);
 }
 
+/** @brief Returns the current walk modifier. */
 ULimenMovementComponent::EWalkModifier ULimenMovementComponent::GetWalkModifier() const
 {
 	return WalkMode;
 }
 
+/** @brief Updates the sprinting maximum walk speed. */
 void ULimenMovementComponent::SetMaxSprintSpeed(const float Multiplier)
 {
 	SprintSpeed = Multiplier;
 }
 
+/** @brief Returns the sprinting maximum walk speed. */
 float ULimenMovementComponent::GetMaxSprintSpeed() const
 {
 	return SprintSpeed;
 }
 
+/** @brief Updates the maximum walk speed used while crouched and sprinting. */
 void ULimenMovementComponent::SetCrouchSprintSpeed(const float Multiplier)
 {
 	CrouchSprintSpeed = Multiplier;
 }
 
+/** @brief Returns the maximum walk speed used while crouched and sprinting. */
 float ULimenMovementComponent::GetCrouchSprintSpeed() const
 {
 	return CrouchSprintSpeed;
 }
 
+/** @brief Changes air-strafing state and marks the replicated property dirty. */
 void ULimenMovementComponent::SetAllowAirStrafing(const bool bAllow)
 {
 	bEnableAirStrafing = bAllow;
 	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, bEnableAirStrafing, this);
 }
 
+/** @brief Changes surfing state and marks the replicated property dirty. */
 void ULimenMovementComponent::SetAllowSurfing(const bool bAllow)
 {
 	bEnableSurfing = bAllow;
 	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, bEnableSurfing, this);
 }
 
+/** @brief Decodes the compressed sprint/slow-walk bits and applies the resulting modifier. */
 void ULimenMovementComponent::UpdateFromCompressedFlags(const uint8 Flags)
 {
 	Super::UpdateFromCompressedFlags(Flags);
@@ -163,12 +187,14 @@ void ULimenMovementComponent::UpdateFromCompressedFlags(const uint8 Flags)
 	}
 }
 
+/** @brief Runs base falling physics followed by custom air-strafing acceleration. */
 void ULimenMovementComponent::PhysFalling(const float DeltaTime, const int32 Iterations)
 {
 	Super::PhysFalling(DeltaTime, Iterations);
 	PhysAirStrafing(DeltaTime, Iterations);
 }
 
+/** @brief Adds bounded horizontal acceleration along the airborne wish direction. */
 void ULimenMovementComponent::PhysAirStrafing(const float DeltaTime, const int32 Iterations)
 {
 	if (!bEnableAirStrafing) return;
@@ -188,6 +214,7 @@ void ULimenMovementComponent::PhysAirStrafing(const float DeltaTime, const int32
 	Velocity += AccelSpeed * HorizontalWishVelocity;
 }
 
+/** @brief Allows a jump while crouched when configured, including while falling. */
 bool ULimenMovementComponent::CanAttemptJump() const
 {
 	if (!bAllowJumpingWhileCrouched) return Super::CanAttemptJump();
@@ -197,6 +224,7 @@ bool ULimenMovementComponent::CanAttemptJump() const
 	return IsJumpAllowed() && (IsMovingOnGround() || IsFalling());
 }
 
+/** @brief Uses the base character slide calculation only when surfing is enabled. */
 FVector ULimenMovementComponent::ComputeSlideVector(const FVector& Delta, const float Time, const FVector& Normal,
 	const FHitResult& Hit) const
 {
@@ -205,6 +233,7 @@ FVector ULimenMovementComponent::ComputeSlideVector(const FVector& Delta, const 
 		: UPawnMovementComponent::ComputeSlideVector(Delta, Time, Normal, Hit);
 }
 
+/** @brief Delegates slope boosting to the base implementation and rejects it during surfing. */
 FVector ULimenMovementComponent::HandleSlopeBoosting(const FVector& SlideResult, const FVector& Delta, const float Time,
                                                      const FVector& Normal, const FHitResult& Hit) const
 {
@@ -212,6 +241,7 @@ FVector ULimenMovementComponent::HandleSlopeBoosting(const FVector& SlideResult,
 	return Super::HandleSlopeBoosting(SlideResult, Delta, Time, Normal, Hit);
 }
 
+/** @brief Applies the selected walk speeds and broadcasts the modifier change. */
 void ULimenMovementComponent::OnWalkModeChanged(const EWalkModifier NewMode)
 {
 	check(NewMode == WalkMode)
@@ -243,6 +273,7 @@ void ULimenMovementComponent::OnWalkModeChanged(const EWalkModifier NewMode)
 	OnWalkModifierChanged.Broadcast(NewMode);
 }
 
+/** @brief Disables built-in air-control and falling braking when custom air strafing is enabled. */
 void ULimenMovementComponent::SetupAirStrafing()
 {
 	if (!bEnableAirStrafing) return;

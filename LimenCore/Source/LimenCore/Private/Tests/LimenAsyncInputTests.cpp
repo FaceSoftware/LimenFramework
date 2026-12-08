@@ -1,5 +1,6 @@
 // Copyright Face Software. All Rights Reserved.
 
+/** @brief Automation tests for ULimenListenForKeyInput: world isolation, repeated activation, validation and cleanup. */
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Tests/LimenAsyncInputTestTypes.h"
@@ -12,10 +13,14 @@
 namespace
 {
 
+/** @brief RAII fixture creating an isolated game world with its own world context. */
 struct FAsyncInputWorld
 {
+	/** @brief Isolated game world owned by this fixture. */
 	UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+	/** @brief Creates the world and makes it current for the engine. */
 	FAsyncInputWorld() { GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World); }
+	/** @brief Destroys the world and its context. */
 	~FAsyncInputWorld()
 	{
 		if (World)
@@ -28,6 +33,7 @@ struct FAsyncInputWorld
 
 }
 
+/** @brief Verifies that a key-input timeout only accumulates time from ticks of its own world. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAsyncInputWorldTest, "Limen.Core.AsyncInput.WorldIsolation",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
@@ -54,6 +60,7 @@ bool FLimenAsyncInputWorldTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies that repeated Activate() calls neither double-count elapsed time nor complete twice. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAsyncInputRepeatedActivationTest, "Limen.Core.AsyncInput.RepeatedActivation",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
@@ -78,6 +85,7 @@ bool FLimenAsyncInputRepeatedActivationTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies that invalid world/controller combinations are rejected at creation time. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAsyncInputValidationTest, "Limen.Core.AsyncInput.InvalidController",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
@@ -92,6 +100,7 @@ bool FLimenAsyncInputValidationTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies that destroying the world detaches the action's tick and cleanup callbacks. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAsyncInputWorldCleanupTest, "Limen.Core.AsyncInput.WorldCleanup",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 

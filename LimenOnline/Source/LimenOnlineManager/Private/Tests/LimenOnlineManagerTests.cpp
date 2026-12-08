@@ -9,6 +9,7 @@
 #include "UObject/StrongObjectPtr.h"
 #include "UObject/UObjectGlobals.h"
 
+/** @brief Provides controlled access to private manager state for tests. */
 struct FLimenOnlineManagerTestAccess
 {
 	static CSteamID Lobby(uint32 Account = 42)
@@ -68,6 +69,7 @@ struct FLimenOnlineManagerTestAccess
 	}
 };
 
+/** @brief Verifies lobby-type conversion and fallback behavior. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenOnlineConversionsTest, "Limen.Online.Manager.Conversions",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -88,6 +90,7 @@ bool FLimenOnlineConversionsTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies the manager's offline lifecycle and state cleanup. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenOnlineOfflineTest, "Limen.Online.Manager.OfflineLifecycle",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -116,6 +119,7 @@ bool FLimenOnlineOfflineTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies invalid avatar image inputs are handled safely. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenOnlineImageInputsTest, "Limen.Online.Manager.InvalidAvatarInputs",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -129,6 +133,7 @@ bool FLimenOnlineImageInputsTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Verifies manager callback lifecycle and state handling. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenOnlineCallbacksTest, "Limen.Online.Manager.CallbackLifecycle",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -174,6 +179,7 @@ bool FLimenOnlineCallbacksTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** @brief Stress-tests callback generation guards and teardown behavior. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenOnlineManagerStressTest, "LimenStress.Online.Manager.GenerationAndTeardown",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::StressFilter)
 

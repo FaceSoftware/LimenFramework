@@ -14,10 +14,12 @@
 
 namespace
 {
+	/** Owns a minimal world and actor for upgrade automation tests. */
 	struct FUpgradeTestWorld
 	{
 		UWorld* World;
 		AActor* Owner;
+		/** Creates a test world and its owning actor. */
 		FUpgradeTestWorld()
 		{
 			const UWorld::InitializationValues Values = UWorld::InitializationValues()
@@ -27,9 +29,11 @@ namespace
 			Owner = World->SpawnActor<AActor>();
 		}
 
+		/** Destroys the test world after the test completes. */
 		~FUpgradeTestWorld() { World->DestroyWorld(false); }
 	};
 
+	/** Creates a float curve with keys at levels zero, one, and two. */
 	UCurveFloat* MakeUpgradeCurve(float AtZero, float AtOne, float AtTwo)
 	{
 		UCurveFloat* Curve = NewObject<UCurveFloat>();
@@ -43,6 +47,7 @@ namespace
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenCreditsTransactionsTest, "Limen.Upgrades.Credits.Transactions",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies credit deposits, withdrawals, and balance formatting. */
 bool FLimenCreditsTransactionsTest::RunTest(const FString& Parameters)
 {
 	FUpgradeTestWorld Context;
@@ -65,6 +70,7 @@ bool FLimenCreditsTransactionsTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenUpgradeMultiplierHistoryTest, "Limen.Upgrades.MultiplierHistory",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies multiplier changes preserve historical level calculations. */
 bool FLimenUpgradeMultiplierHistoryTest::RunTest(const FString& Parameters)
 {
 	ULimenUpgradeTestUpgrade* Upgrade = NewObject<ULimenUpgradeTestUpgrade>();
@@ -86,6 +92,7 @@ bool FLimenUpgradeMultiplierHistoryTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenUpgradePurchaseTest, "Limen.Upgrades.PurchaseAndLimits",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies purchase validation, payment, level progression, and limits. */
 bool FLimenUpgradePurchaseTest::RunTest(const FString& Parameters)
 {
 	FUpgradeTestWorld Context;
@@ -117,6 +124,7 @@ bool FLimenUpgradePurchaseTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenUpgradeShopGenerationTest, "Limen.Upgrades.Shop.Generation",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies limited and unlimited shop offer generation. */
 bool FLimenUpgradeShopGenerationTest::RunTest(const FString& Parameters)
 {
 	FUpgradeTestWorld Context;
@@ -148,6 +156,7 @@ bool FLimenUpgradeShopGenerationTest::RunTest(const FString& Parameters)
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenUpgradeShopRerollTest, "Limen.Upgrades.Shop.RerollAffordability",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Verifies reroll affordability and charging behavior. */
 bool FLimenUpgradeShopRerollTest::RunTest(const FString& Parameters)
 {
 	FUpgradeTestWorld Context;

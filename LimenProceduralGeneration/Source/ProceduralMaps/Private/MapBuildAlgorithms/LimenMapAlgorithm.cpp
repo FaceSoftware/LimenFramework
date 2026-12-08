@@ -1,6 +1,9 @@
 // Copyright Face Software. All Rights Reserved.
 
 
+// Implementation of ULimenMapAlgorithm: request validation, worker-thread generation and
+// game-thread completion delivery with cooperative cancellation support.
+
 #include "MapBuildAlgorithms/LimenMapAlgorithm.h"
 
 #include "Async/Async.h"
@@ -10,16 +13,19 @@
 #include "Misc/DataValidation.h"
 
 
+/** @brief Constructs an algorithm with no active generation request. */
 ULimenMapAlgorithm::ULimenMapAlgorithm() : Super()
 {
 }
 
+/** @brief Cancels worker activity before UObject destruction proceeds. */
 void ULimenMapAlgorithm::BeginDestroy()
 {
 	CancelGeneration();
 	Super::BeginDestroy();
 }
 
+/** @brief Starts worker-thread generation and retains the callback for game-thread delivery. @param MapId Identifier for this request. @param MapParameters Generation settings. @param FinishCallback Callback receiving the result. */
 void ULimenMapAlgorithm::CreateMap(const FGuid& MapId, const UProceduralMapParameters* MapParameters, FAlgorithmFinish& FinishCallback)
 {
 	FAlgorithmFinish Callback = FinishCallback;
@@ -40,6 +46,7 @@ void ULimenMapAlgorithm::CreateMap(const FGuid& MapId, const UProceduralMapParam
 	}
 }
 
+/** @brief Generates map data synchronously. @param MapId Identifier for this request. @param MapParameters Generation settings. @return Generated data, or nullptr if setup fails or cancellation is requested. */
 ULimenProceduralMap* ULimenMapAlgorithm::CreateMap(const FGuid& MapId, const UProceduralMapParameters* MapParameters)
 {
 	if (!PrepareGeneration(MapId, MapParameters)) { return nullptr; }
@@ -49,6 +56,7 @@ ULimenProceduralMap* ULimenMapAlgorithm::CreateMap(const FGuid& MapId, const UPr
 	return !bStopRequested.Load() && IsValid(GeneratedMap.Get()) ? GeneratedMap.Get() : nullptr;
 }
 
+/** @brief Stops and joins active generation, then clears its retained request data. */
 void ULimenMapAlgorithm::CancelGeneration()
 {
 	check(IsInGameThread());
@@ -64,6 +72,7 @@ void ULimenMapAlgorithm::CancelGeneration()
 	GeneratedMapParameters.Reset();
 }
 
+/** @brief Validates and initializes a generation request. @param MapId Request identifier. @param MapParameters Generation settings. @return True when the request is ready to run. */
 bool ULimenMapAlgorithm::PrepareGeneration(const FGuid& MapId, const UProceduralMapParameters* MapParameters)
 {
 	CancelGeneration();
@@ -85,11 +94,13 @@ bool ULimenMapAlgorithm::PrepareGeneration(const FGuid& MapId, const UProcedural
 	return GeneratedMap.IsValid();
 }
 
+/** @brief Initializes the runnable before its worker thread starts. @return True to continue execution. */
 bool ULimenMapAlgorithm::Init()
 {
 	return true;
 }
 
+/** @brief Runs the generation implementation on the worker thread. @return Runnable completion code. */
 uint32 ULimenMapAlgorithm::Run()
 {
 	if (!bStopRequested.Load())
@@ -99,11 +110,13 @@ uint32 ULimenMapAlgorithm::Run()
 	return 0;
 }
 
+/** @brief Signals the worker to stop cooperatively. */
 void ULimenMapAlgorithm::Stop()
 {
 	bStopRequested.Store(true);
 }
 
+/** @brief Schedules validated completion delivery on the game thread. */
 void ULimenMapAlgorithm::Exit()
 {
 	const TWeakObjectPtr<ULimenMapAlgorithm> WeakThis(this);

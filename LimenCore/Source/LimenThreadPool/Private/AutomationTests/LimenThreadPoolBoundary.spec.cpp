@@ -10,6 +10,7 @@
 
 namespace LimenThreadPoolTests
 {
+	/** Waits until a predicate succeeds or the timeout expires. */
 	bool WaitUntil(TFunctionRef<bool()> Predicate, double TimeoutSeconds = 3.0)
 	{
 		const double Deadline = FPlatformTime::Seconds() + TimeoutSeconds;
@@ -21,44 +22,66 @@ namespace LimenThreadPoolTests
 		return true;
 	}
 
+	/** Thread-safe observations shared by worker-boundary test jobs and callbacks. */
 	struct FWorkerState
 	{
+		/** Signals that a worker has entered the blocking test function. */
 		std::atomic<bool> Entered{false};
+		/** Releases workers waiting at the test synchronization gate. */
 		std::atomic<bool> Release{false};
+		/** Signals that the test worker function returned. */
 		std::atomic<bool> Returned{false};
+		/** Records whether a test wait reached its deadline. */
 		std::atomic<bool> TimedOut{false};
+		/** Records whether worker work ran on the game thread. */
 		std::atomic<bool> WorkerOnGameThread{false};
+		/** Records whether a dispatched callback ran on the game thread. */
 		std::atomic<bool> CallbackOnGameThread{false};
+		/** Records whether a slice received a non-positive budget. */
 		std::atomic<bool> InvalidBudget{false};
+		/** Records whether the published queue count became negative. */
 		std::atomic<bool> NegativeQueueCount{false};
+		/** Signals that the lifetime test job was destroyed. */
 		std::atomic<bool> Destroyed{false};
+		/** Records whether destruction occurred on the game thread. */
 		std::atomic<bool> DestructionOnGameThread{false};
+		/** Counts ordinary worker calls. */
 		std::atomic<int32> Calls{0};
+		/** Counts game-thread callbacks. */
 		std::atomic<int32> Callbacks{0};
+		/** Counts calls to a rebound function that should not execute. */
 		std::atomic<int32> ReboundCalls{0};
+		/** Counts executed slices. */
 		std::atomic<int32> Slices{0};
+		/** Per-index execution counters for exactly-once checks. */
 		std::atomic<int32> Hits[128]{};
 	};
 
+	/** Slice job whose destruction thread and execution count are observable. */
 	struct FLifetimeJob final : ULimenThreadPoolSubsystem::ISliceJob
 	{
+		/** Creates a lifetime job backed by shared test observations. */
 		explicit FLifetimeJob(const TSharedRef<FWorkerState, ESPMode::ThreadSafe>& InState) : State(InState) {}
+		/** Records destruction and the thread on which it occurs. */
 		virtual ~FLifetimeJob() override
 		{
 			State->DestructionOnGameThread = IsInGameThread();
 			State->Destroyed = true;
 		}
+		/** Records one slice and completes the job. */
 		virtual bool ExecuteSlice(double BudgetSeconds) override
 		{
 			++State->Calls;
 			return true;
 		}
+		/** Shared observations retained for the job lifetime. */
 		TSharedRef<FWorkerState, ESPMode::ThreadSafe> State;
 	};
 }
 
 BEGIN_DEFINE_SPEC(FThreadPoolBoundarySpec, "Limen.Core.ThreadPool.Boundary",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	/** Thread-pool subsystem exercised by each boundary scenario. */
 	ULimenThreadPoolSubsystem* Pool = nullptr;
 END_DEFINE_SPEC(FThreadPoolBoundarySpec)
 

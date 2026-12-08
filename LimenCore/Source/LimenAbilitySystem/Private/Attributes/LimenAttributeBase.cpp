@@ -46,6 +46,7 @@ bool ULimenAttributeBase::IsSupportedForNetworking() const
 	return true;
 }
 
+/** Selects local and remote execution based on the owning actor's net role and RPC flags. */
 int32 ULimenAttributeBase::GetFunctionCallspace(UFunction* Function, FFrame* Stack)
 {
 	// return Super::GetFunctionCallspace(Function, Stack);
@@ -112,6 +113,7 @@ int32 ULimenAttributeBase::GetFunctionCallspace(UFunction* Function, FFrame* Sta
 	}
 }
 
+/** Sends an attribute RPC through the owning actor's net driver. */
 bool ULimenAttributeBase::CallRemoteFunction(UFunction* Function, void* Parameters, FOutParmRec* OutParms,
 	FFrame* Stack)
 {

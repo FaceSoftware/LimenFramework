@@ -10,10 +10,13 @@
 
 namespace
 {
+	/** Creates and destroys a minimal game world for framework automation tests. */
 	struct FGameFrameworkTestWorld
 	{
+		/** Test world initialized for actor spawning and play. */
 		UWorld* World;
 
+		/** Creates the test world and initializes its actors for play. */
 		FGameFrameworkTestWorld()
 		{
 			const UWorld::InitializationValues Values = UWorld::InitializationValues()
@@ -23,13 +26,16 @@ namespace
 			World->InitializeActorsForPlay(FURL());
 		}
 
+		/** Destroys the test world. */
 		~FGameFrameworkTestWorld() { World->DestroyWorld(false); }
 	};
 }
 
+/** Verifies player registry membership, duplicate handling, and change notifications. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenPlayerRegistryTest, "Limen.GameFramework.PlayerRegistry.BasicMembership",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Exercises player registration and removal behavior in a test world. */
 bool FLimenPlayerRegistryTest::RunTest(const FString& Parameters)
 {
 	FGameFrameworkTestWorld Context;
@@ -57,9 +63,11 @@ bool FLimenPlayerRegistryTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** Verifies pawn delegate bindings follow pawn replacement and unpossession. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenPawnBindingLifecycleTest, "Limen.GameFramework.PawnBindingLifecycle",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
+/** Exercises the controller's pawn-binding lifecycle in a test world. */
 bool FLimenPawnBindingLifecycleTest::RunTest(const FString& Parameters)
 {
 	FGameFrameworkTestWorld Context;

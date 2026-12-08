@@ -18,18 +18,25 @@
 
 namespace
 {
+	/** @brief Owns a minimal game world and helpers for advancing cinematic runtime tests. */
 	struct FCinematicRuntimeWorld
 	{
+		/** @brief Preserves the global frame counter while this test world exists. */
 		TGuardValue<uint64> FrameScope{GFrameCounter, GFrameCounter};
+		/** @brief Game world used by the runtime fixture. */
 		UWorld* World = UWorld::CreateWorld(EWorldType::Game, false);
+		/** @brief Registers and initializes the test world and advances its timer manager. */
 		FCinematicRuntimeWorld()
 		{
 			GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
 			World->InitializeActorsForPlay(FURL());
 			Advance(0.f);
 		}
+		/** @brief Destroys the fixture world and its engine world context. */
 		~FCinematicRuntimeWorld() { World->DestroyWorld(false); GEngine->DestroyWorldContext(World); }
+		/** @brief Advances the frame counter and ticks the world's timer manager by the given seconds. */
 		void Advance(float Seconds) { ++GFrameCounter; World->GetTimerManager().Tick(Seconds); }
+		/** @brief Creates an initialized transient sequence with a short playback range. */
 		ULevelSequence* MakeSequence()
 		{
 			auto* Sequence = NewObject<ULevelSequence>(World);
@@ -37,6 +44,7 @@ namespace
 			Sequence->GetMovieScene()->SetPlaybackRange(0, 24000);
 			return Sequence;
 		}
+		/** @brief Counts sequence actors currently present in the fixture world. */
 		int32 SequenceActors() const
 		{
 			int32 Count = 0;

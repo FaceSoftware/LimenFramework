@@ -16,6 +16,7 @@
 
 class UEnhancedInputLocalPlayerSubsystem;
 
+// Initializes sensitivity metadata, value range, and input-binding defaults.
 ULimenSensitivitySetting::ULimenSensitivitySetting()
 {
 	DevelopmentName = TEXT("setting_sensitivity");
@@ -32,6 +33,7 @@ ULimenSensitivitySetting::ULimenSensitivitySetting()
 	bInputActionBoundToPlayerController = false;
 }
 
+// Resolves the key-bind subsystem used to locate the relevant input mapping.
 void ULimenSensitivitySetting::SetDefaults()
 {
 	Super::SetDefaults();
@@ -45,12 +47,14 @@ void ULimenSensitivitySetting::SetDefaults()
 	check(KeybindSubsystem.IsValid())
 }
 
+// Reapplies sensitivity when the controlled pawn changes.
 bool ULimenSensitivitySetting::ShouldReApplyOnPawnChange() const
 {
 	// return Super::ShouldReApplyOnPawnChange();
 	return true;
 }
 
+// Updates the scalar input modifier for the configured action and rebuilds mappings.
 void ULimenSensitivitySetting::ApplySettingImplementation(const bool bUserRequest)
 {
 	Super::ApplySettingImplementation(bUserRequest);

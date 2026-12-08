@@ -7,42 +7,46 @@
 #include "LimenAISenseConfig_Exposure.generated.h"
 
 
-/**
- * 
- */
+/** Configuration for the radial exposure AI sense. */
 UCLASS()
 class LIMENAI_API ULimenAISenseConfig_Exposure : public UAISenseConfig
 {
 	GENERATED_BODY()
 	
 public:
+	/** Creates the exposure-sense configuration with its default property values. */
 	ULimenAISenseConfig_Exposure();
+	/** Returns the AI sense class implemented by this configuration. */
 	virtual TSubclassOf<UAISense> GetSenseImplementation() const override;
-	
+	/** Returns the maximum distance scanned from the listener's eyes. */
 	float GetScanRadius() const;
+	/** Returns the minimum unobstructed ray distance required to report exposure. */
 	float GetMinExposedDistance() const;
+	/** Returns the number of horizontal radial rays cast per scan. */
 	float GetRayCount() const;
+	/** Returns the configured interval between scans, in seconds. */
 	float GetScanInterval() const;
+	/** Returns the collision channel used by exposure line traces. */
 	ECollisionChannel GetTraceChannel() const;
 	
 protected:
-	// How far out to scan for open sightlines/exposure
+	/** Maximum ray length from the listener's eye viewpoint, in world units. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Exposure")
 	float ScanRadius = 2000.0f;
 
-	// Minimum unblocked distance for a direction to be flagged as "exposed"
+	/** Minimum ray travel distance for a direction to be considered exposed. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Exposure")
 	float MinExposedDistance = 1200.0f;
 
-	// Number of radial rays cast per scan (e.g., 16 rays = ~22.5 deg intervals)
+	/** Number of evenly spaced horizontal rays cast during each scan. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Exposure")
 	int32 RayCount = 16;
 
-	// How often (in seconds) the sense scans the environment per AI
+	/** Interval between environment scans, in seconds. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Exposure")
 	float ScanInterval = 0.5f;
 
-	// How often (in seconds) the sense scans the environment per AI
+	/** Collision channel queried by each exposure line trace. */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Exposure")
 	TEnumAsByte<ECollisionChannel> TraceChannel = ECollisionChannel::ECC_Visibility;
 
