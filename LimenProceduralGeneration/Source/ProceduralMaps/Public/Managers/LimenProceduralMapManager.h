@@ -26,6 +26,8 @@ public:
 	DECLARE_MULTICAST_DELEGATE(FMapComplete)
 	/** @brief Broadcast when a player enters the map. */
 	DECLARE_MULTICAST_DELEGATE(FMapEnter)
+	
+	ALimenProceduralMapManager();
 
 	/**
 	 * @brief Called from the map builder class to notify the manager that the map has been built.
@@ -57,13 +59,30 @@ public:
 		return Cast<T>(Builder);
 	}
 
+	/**
+	 * @brief Returns whether the "map completion delegate" was executed more than once.
+	 * @return True if the broadcast count is greater than zero, false otherwise.
+	 */
+	FORCEINLINE bool HasCompletedMap() const { return MapCompleteNotifyCount > 0; }
+	/**
+	 * @brief Returns whether the "map entered delegate" was executed more than once.
+	 * @return True if the broadcast count is greater than zero, false otherwise.
+	 */
+	FORCEINLINE bool HasEnteredMap() const { return MapEnteredNotifyCount > 0; }
 
 protected:
 
 private:
 	/** @brief Internal storage for the map complete delegate. */
 	FMapComplete OnMapComplete;
+	
+	/** @brief Map completion event broadcast count */
+	uint16 MapCompleteNotifyCount;
+	
 	/** @brief Internal storage for the map entered delegate. */
 	FMapEnter OnMapEntered;
+	
+	/** @brief Map enter event broadcast count */
+	uint16 MapEnteredNotifyCount;
 	
 };

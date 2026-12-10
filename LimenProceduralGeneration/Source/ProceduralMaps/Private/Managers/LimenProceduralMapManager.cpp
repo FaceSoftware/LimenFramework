@@ -6,6 +6,10 @@
 #include "Managers/LimenProceduralMapManager.h"
 
 
+ALimenProceduralMapManager::ALimenProceduralMapManager() : MapCompleteNotifyCount(0u), MapEnteredNotifyCount(0u)
+{
+}
+
 /** @brief Receives notification that the map's world content has been built. @param Map The built map data. */
 void ALimenProceduralMapManager::MapBuilt(ULimenProceduralMap* Map)
 {
@@ -15,12 +19,14 @@ void ALimenProceduralMapManager::MapBuilt(ULimenProceduralMap* Map)
 /** @brief Broadcasts the map-complete notification. */
 void ALimenProceduralMapManager::NotifyMapComplete()
 {
+	MapCompleteNotifyCount++;
 	OnMapComplete.Broadcast();
 }
 
 /** @brief Broadcasts the map-entered notification. */
 void ALimenProceduralMapManager::NotifyMapEntered()
 {
+	MapEnteredNotifyCount++;
 	OnMapEntered.Broadcast();
 }
 
