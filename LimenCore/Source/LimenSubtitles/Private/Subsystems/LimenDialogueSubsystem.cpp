@@ -50,7 +50,7 @@ void ULimenDialogueSubsystem::Deinitialize()
 	
 	if (SubtitleDisplayWidget != nullptr)
 	{
-		SubtitleDisplayWidget->InstantlyRemoveFromParent();
+		SubtitleDisplayWidget->RemoveFromParent();
 		SubtitleDisplayWidget = nullptr;
 	}
 	

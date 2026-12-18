@@ -158,7 +158,7 @@ protected:
 		if (InWidget)
 		{
 			RemoveWidgetFromList(InWidget);
-			InWidget->InstantlyRemoveFromParent();
+			InWidget->RemoveFromParent();
 		}
 	}
 	/** Cleans up a strongly held widget and resets its pointer. */

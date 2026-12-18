@@ -131,7 +131,7 @@ void ULimenHint::HideHintInternal(const bool bReleaseWidget)
 	{
 		ULimenHintWidget* Widget = HintWidgetInstance.Get();
 		HintWidgetInstance = nullptr;
-		Widget->RemoveFromParent();
+		Widget->HideAndRemoveFromParent();
 	}
 	else
 	{

@@ -23,7 +23,7 @@ bool FLimenWidgetVisibilityTest::RunTest(const FString& Parameters)
 	int32 VisibilityChanges = 0;
 	Widget->OnLimenVisibilityChanged.AddLambda([&](bool) { ++VisibilityChanges; });
 	const ESlateVisibility InitialVisibility = Widget->GetVisibility();
-	Widget->RemoveFromParent();
+	Widget->HideAndRemoveFromParent();
 	TestTrue(TEXT("Removing an unattached widget preserves visibility"), Widget->GetVisibility() == InitialVisibility);
 	Parent->AddChild(Widget);
 	Widget->ConstructForTest();
@@ -77,7 +77,7 @@ bool FLimenWidgetUnconstructedRemovalTest::RunTest(const FString& Parameters)
 	Widget->ShowWidget(FLimenWidgetShown::CreateLambda([&] { ++Completions; }));
 	TestTrue(TEXT("Unconstructed child can show without Slate"), Widget->IsShowing());
 	TestEqual(TEXT("Unconstructed child completes show"), Completions, 2);
-	Widget->RemoveFromParent();
+	Widget->HideAndRemoveFromParent();
 	TestNull(TEXT("Unconstructed child is detached synchronously"), Widget->GetParent());
 	TestEqual(TEXT("Removal updates panel membership"), Parent->GetChildrenCount(), 0);
 	return true;

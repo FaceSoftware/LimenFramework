@@ -74,7 +74,7 @@ bool ULimenWidget::ShowWidget(const bool bSkipAnimation)
 	if (!bSkipAnimation && ShowAnimation)
 	{
 		bIsAnimating = true;
-		ShowAnimationHandle = PlayAnimation(ShowAnimation.Get(), 0.f, 1, EUMGSequencePlayMode::Forward, 1.f, false);
+		ShowAnimationHandle = PlayAnimation(ShowAnimation.Get());
 		ShowAnimationHandle.GetAnimationState()->GetOnWidgetAnimationFinished().AddUObject(this, &ThisClass::ShowAnimationFinished);
 	}
 	else
@@ -116,20 +116,31 @@ bool ULimenWidget::ForceShowWidget(bool bSkipAnimation)
 bool ULimenWidget::HideWidget(const bool bSkipAnimation, const bool bForce)
 {
 	if (bForce || (!bIsAnimating && !IsHiding()))
-	{
-		WidgetHidden();
-		OnLimenVisibilityChanged.Broadcast(false);
-		
-		if (!bSkipAnimation && HideAnimation)
+	{		
+		const bool bAnimationScheduled = [&] () -> bool
 		{
-			bIsAnimating = true;
-			HideAnimationHandle = PlayAnimation(HideAnimation.Get(), 0.f, 1, EUMGSequencePlayMode::Forward, 1.f, false);
-			HideAnimationHandle.GetAnimationState()->GetOnWidgetAnimationFinished().AddUObject(this, &ThisClass::HideAnimationFinished);
-		}
-		else
+			if (!bSkipAnimation && HideAnimation)
+			{
+				bIsAnimating = true;
+				HideAnimationHandle = PlayAnimation(HideAnimation.Get());
+			
+				if (FWidgetAnimationState* AnimationState = HideAnimationHandle.GetAnimationState())
+				{
+					AnimationState->GetOnWidgetAnimationFinished().AddUObject(this, &ThisClass::HideAnimationFinished);
+					return true;
+				}
+			}
+			return false;
+		}();
+		
+		WidgetHidden();
+		
+		if (UNLIKELY(!bAnimationScheduled))
 		{
 			HideAnimationFinished();
 		}
+		
+		OnLimenVisibilityChanged.Broadcast(false);
 		
 		return true;
 	}
@@ -179,11 +190,11 @@ void ULimenWidget::HideWidget(const FLimenWidgetHidden& OnWidgetHidden, const bo
 }
 
 /** Hides the widget before removing it from its parent. */
-void ULimenWidget::RemoveFromParent()
+void ULimenWidget::HideAndRemoveFromParent()
 {
 	if (!GetParent() && !IsInViewport())
 	{
-		Super::RemoveFromParent();
+		RemoveFromParent();
 		return;
 	}
 
@@ -192,15 +203,9 @@ void ULimenWidget::RemoveFromParent()
 	{
 		if (WeakThis.IsValid())
 		{
-			WeakThis->Super::RemoveFromParent();
+			WeakThis->RemoveFromParent();
 		}
 	}));
-}
-
-/** Immediately removes the widget without playing a hide animation. */
-void ULimenWidget::InstantlyRemoveFromParent()
-{
-	Super::RemoveFromParent();
 }
 
 /** Toggles between the configured visible and hidden states. */

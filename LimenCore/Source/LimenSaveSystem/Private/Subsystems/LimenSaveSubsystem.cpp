@@ -43,7 +43,7 @@ void ULimenSaveSubsystem::Deinitialize()
 	if (SaveWidgetStrongPtr.IsValid())
 	{
 		SaveWidgetStrongPtr->OnLimenAnimationFinished.RemoveAll(this);
-		SaveWidgetStrongPtr->RemoveFromParent();
+		SaveWidgetStrongPtr->HideAndRemoveFromParent();
 		SaveWidgetStrongPtr.Reset();
 	}
 }

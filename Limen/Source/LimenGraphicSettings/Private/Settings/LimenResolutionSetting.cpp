@@ -78,7 +78,7 @@ void ULimenResolutionSetting::Tick(float DeltaTime)
 	CurrentTime -= DeltaTime;
 	if (bIsResolutionChangeConfirmed)
 	{
-		ModalWidget->RemoveFromParent();
+		ModalWidget->HideAndRemoveFromParent();
 		ModalWidget.Reset();
 		bShouldTick = false;
 	}
@@ -87,7 +87,7 @@ void ULimenResolutionSetting::Tick(float DeltaTime)
 		SetNewValue(CachedResolutionId);
 		ApplySetting();
 		
-		ModalWidget->RemoveFromParent();
+		ModalWidget->HideAndRemoveFromParent();
 		bShouldTick = false;
 	}
 	else

@@ -147,7 +147,7 @@ void ULimenAsyncActionKeyRebind::ResetStates(const bool bIsBeingDestroyed) const
 	}
 	if (DisplayModal != nullptr)
 	{
-		bIsBeingDestroyed ? DisplayModal->InstantlyRemoveFromParent() : DisplayModal->RemoveFromParent();
+		bIsBeingDestroyed ? DisplayModal->RemoveFromParent() : DisplayModal->HideAndRemoveFromParent();
 	}
 }
 

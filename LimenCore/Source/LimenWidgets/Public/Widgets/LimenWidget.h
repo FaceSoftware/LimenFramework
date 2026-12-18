@@ -83,10 +83,8 @@ public:
 	void HideWidgetWithCallback(FLimenBlueprintWidgetHidden OnWidgetHidden);
 	/** Hides the widget and invokes the native delegate when hidden. */
 	void HideWidget(const FLimenWidgetHidden& OnWidgetHidden, bool bForce = false);
-	/** Removes the widget from its parent using the widget's hide behavior. */
-	virtual void RemoveFromParent() override;
 	/** Removes the widget from its parent immediately without waiting for animation. */
-	virtual void InstantlyRemoveFromParent();
+	virtual void HideAndRemoveFromParent();
 	
 	/** Toggles between the widget's default visible and hidden states. */
 	void ToggleWidgetVisibility();
