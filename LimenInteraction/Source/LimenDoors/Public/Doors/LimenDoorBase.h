@@ -10,13 +10,17 @@
 class ULimenLock;
 class ALimenKey;
 
-enum class EDoorState : uint8
+UENUM(BlueprintType)
+enum class ELimenDoorState : uint8
 {
-	Undefined, ///< The door has not yet been initialized to an open or closed state.
+	Undefined UMETA(Hidden), ///< The door has not yet been initialized to an open or closed state.
 	Open, ///< The door is fully open.
 	Closed, ///< The door is fully closed.
 	Opening, ///< The door's open animation is in progress.
+	OpenFailed, ///< The door's "open failed" animation is in progress.
 	Closing, ///< The door's close animation is in progress.
+	CloseFailed, ///< The door's "close failed" animation is in progress.
+	MAX UMETA(Hidden), ///< Max enumerator index
 };
 
 /** Base interactable door with animation-driven or immediate state changes. */
@@ -27,7 +31,7 @@ class LIMENDOORS_API ALimenDoorBase : public ALimenInteractable
 
 public:
 	/** Broadcast when the door enters a new state. */
-	DECLARE_MULTICAST_DELEGATE_OneParam(FOpenStateChangedDelegate, EDoorState /* DoorState */);
+	DECLARE_MULTICAST_DELEGATE_OneParam(FOpenStateChangedDelegate, ELimenDoorState /* DoorState */);
 	
 	FOpenStateChangedDelegate OnDoorStateChanged; ///< Notifies listeners whenever the door state changes.
 	
@@ -59,7 +63,7 @@ public:
 	bool IsOpen() const;
 
 	/** Returns the current transitional or settled door state. */
-	EDoorState GetDoorState() const;
+	ELimenDoorState GetDoorState() const;
 
 protected:
 	UPROPERTY(EditAnywhere, Category="Limen|Config")
@@ -88,8 +92,8 @@ protected:
 	void NotifyAnimationFinished(const bool bIsOpenAnimation);
 
 	/** Assigns the internal state without broadcasting a state-change event. */
-	void SetDoorState(const EDoorState NewState);
+	void SetDoorState(const ELimenDoorState NewState);
 	
 private:
-	EDoorState DoorState; ///< Current door state, including active transitions.
+	ELimenDoorState DoorState; ///< Current door state, including active transitions.
 };
