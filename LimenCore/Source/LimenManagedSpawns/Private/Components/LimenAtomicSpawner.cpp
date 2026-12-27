@@ -48,7 +48,7 @@ TArray<AActor*> ULimenAtomicSpawner::SpawnItem(const TSubclassOf<AActor>& Class,
 	{
 		const FVector SpawnLocation = SpawnBounds.Origin + UKismetMathLibrary::RandomPointInBoundingBoxFromStream(RandomStream.Get(), FVector::ZeroVector, SpawnBounds.BoxExtent);
 		
-		AActor* SpawnedActor = World->SpawnActor(Class, &SpawnLocation, &FRotator::ZeroRotator);
+		AActor* SpawnedActor = World->SpawnActor(Class, &SpawnLocation, &FRotator::ZeroRotator, SpawnParams);
 		if (IsValid(SpawnedActor))
 		{
 			Result.Push(SpawnedActor);

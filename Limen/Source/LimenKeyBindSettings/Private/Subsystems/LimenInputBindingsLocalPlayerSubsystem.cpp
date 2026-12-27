@@ -24,6 +24,28 @@ void ULimenInputBindingsLocalPlayerSubsystem::PlayerControllerChanged(APlayerCon
 
 	OldPlayerController = CurrentPlayerController;
 	CurrentPlayerController = NewPlayerController;
+
+	// Stale and null weak pointers compare equal, so a null controller always cleans up.
+	if (!NewPlayerController || OldPlayerController != CurrentPlayerController)
+	{
+		if (OldPlayerController.IsValid())
+		{
+			OldPlayerController->OnPossessedPawnChanged.RemoveDynamic(this, &ThisClass::PossessedPawnChanged);
+		}
+
+		UEnhancedInputLocalPlayerSubsystem* InputSystem = GetLocalPlayerChecked()->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>();
+		if (InputSystem && ControllerMappingContext.IsValid())
+		{
+			InputSystem->RemoveMappingContext(ControllerMappingContext.Get());
+		}
+		ControllerMappingContext.Reset();
+
+		if (!NewPlayerController)
+		{
+			NewPawnNotify(nullptr);
+		}
+	}
+
 	UpdateControllerBindings(CurrentPlayerController.Get());
 }
 
@@ -75,6 +97,7 @@ void ULimenInputBindingsLocalPlayerSubsystem::UpdateControllerBindings(APlayerCo
 		PlayerMappings != nullptr)
 	{
 		InputSystem->AddMappingContext(PlayerMappings, PlayerControllerMappingContextPriority);
+		ControllerMappingContext = PlayerMappings;
 		for (auto& Mapping : PlayerMappings->GetMappings())
 		{
 			InputBindUpdated(Mapping);
@@ -88,14 +111,6 @@ void ULimenInputBindingsLocalPlayerSubsystem::UpdateControllerBindings(APlayerCo
 
 	if (OldPlayerController != PC)
 	{
-		if (OldPlayerController.IsValid())
-		{
-			OldPlayerController->GetOnNewPawnNotifier().Remove(NewPawnDelegateHandle);
-		}
-
-		// NewPawnDelegateHandle = PC->GetOnNewPawnNotifier().AddUObject(this, &ThisClass::NewPawnNotify);
-		// NewPawnNotify(PC->GetPawn().Get());
-
 		PC->OnPossessedPawnChanged.AddUniqueDynamic(this, &ThisClass::PossessedPawnChanged);
 		PossessedPawnChanged(nullptr, PC->GetPawn().Get());
 	}

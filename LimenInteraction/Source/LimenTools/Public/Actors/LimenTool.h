@@ -37,6 +37,8 @@ public:
 	virtual void BeginPlay() override;
 	/** Deactivates the tool before ending play. */
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	/** Reapplies the active state after restoring a SaveGame archive on a tool that has begun play. */
+	virtual void Serialize(FArchive& Ar) override;
 
 	/** Activates the tool if activation is currently allowed. */
 	bool ActivateTool();
@@ -70,6 +72,6 @@ protected:
 
 private:
 	/** Current active state, persisted with actor save data. */
-	UPROPERTY(SaveGame, Transient)
+	UPROPERTY(SaveGame)
 	bool bIsActive;
 };

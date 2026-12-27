@@ -10,6 +10,8 @@ public class LimenModularPuzzles : ModuleRules
             new string[]
             {
                 "Core",
+                "CoreUObject",
+                "Engine",
                 
                 "LimenCore",
             }
@@ -18,8 +20,7 @@ public class LimenModularPuzzles : ModuleRules
         PrivateDependencyModuleNames.AddRange(
             new string[]
             {
-                "CoreUObject",
-                "Engine",
+                "NetCore",
                 "Slate",
                 "SlateCore"
             }

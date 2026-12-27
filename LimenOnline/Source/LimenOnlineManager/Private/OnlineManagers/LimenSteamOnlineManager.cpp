@@ -8,10 +8,11 @@
 #include "TextureResource.h"
 #include "TimerManager.h"
 #include "Async/Async.h"
-#include "Engine/NetConnection.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "Misc/CoreMisc.h"
+#include "OnlineSubsystem.h"
 #include "steam/isteammatchmaking.h"
 
 
@@ -74,8 +75,13 @@ bool ULimenSteamOnlineManager::ShouldCreateSubsystem(UObject* Outer) const
 		return false;
 	}
 	
-	// return SteamAPI_Init();
-	return false;
+	if (IsRunningDedicatedServer() || IsRunningCommandlet())
+	{
+		return false;
+	}
+
+	// OnlineSubsystemSteam owns SteamAPI initialization, so only check that it is available.
+	return IOnlineSubsystem::Get(STEAM_SUBSYSTEM) && SteamUser() && SteamMatchmaking();
 }
 
 void ULimenSteamOnlineManager::Initialize(FSubsystemCollectionBase& Collection)
@@ -135,30 +141,13 @@ void ULimenSteamOnlineManager::ConnectToGameServer()
 
 	if (!GetWorld() || !GetWorld()->GetFirstPlayerController()) return;
 
+	// A P2P host is the game server itself and must not travel to itself.
+	ISteamUser* UserInterface = SteamUser();
+	if (!UserInterface || CurrentLobbyGameServerID == UserInterface->GetSteamID()) return;
+
 	const FString SteamURL = FString::Printf(TEXT("Steam.%llu"), CurrentLobbyGameServerID.ConvertToUint64());
-	const TWeakObjectPtr<APlayerController> Controller = GetWorld()->GetFirstPlayerController();
-	const uint64 Generation = CallbackGeneration;
-	const CSteamID Server = CurrentLobbyGameServerID;
-	const TWeakObjectPtr<ULimenSteamOnlineManager> WeakThis(this);
-	GetWorld()->GetTimerManager().SetTimer(TravelTimer, FTimerDelegate::CreateLambda([WeakThis, Controller, SteamURL, Generation, Server]
-	{
-		ULimenSteamOnlineManager* Manager = WeakThis.Get();
-		if (!Manager) return;
-		UWorld* World = Manager->GetWorld();
-		if (!World) return;
-		APlayerController* PC = Controller.Get();
-		if (!Manager->bCallbacksActive || Manager->CallbackGeneration != Generation
-			|| Manager->CurrentLobbyGameServerID != Server || !IsValid(PC) || PC->GetWorld() != World)
-		{
-			World->GetTimerManager().ClearTimer(Manager->TravelTimer);
-			return;
-		}
-		if (PC->GetNetConnection() && PC->GetNetConnection()->GetConnectionState() == USOCK_Open)
-		{
-			World->GetTimerManager().ClearTimer(Manager->TravelTimer);
-			PC->ClientTravel(SteamURL, TRAVEL_Absolute);
-		}
-	}), 0.5f, true);
+	GetWorld()->GetTimerManager().ClearTimer(TravelTimer);
+	GetWorld()->GetFirstPlayerController()->ClientTravel(SteamURL, TRAVEL_Absolute);
 }
 
 void ULimenSteamOnlineManager::CreateLobby(const ELimenLobbyType Type, const int32 MaxMembers)
@@ -223,13 +212,19 @@ TArray<FLimenOnlineUser> ULimenSteamOnlineManager::GetLobbyParticipants()
 		FLimenOnlineUser Temp;
 		Temp.Nickname = FriendsInterface->GetFriendPersonaName(Member);
 
-//		const int32 AvatarHandle = FriendsInterface->GetLargeFriendAvatar(Member);
-//		uint8* Image = new uint8[32 * 32 * 4 * sizeof(char)]; // Width * Height * 4 bytes per pixel (RGBA)
-//
-//		if (Utils->GetImageRGBA(AvatarHandle, Image, 32 * 32 * 4 * sizeof(char)))
-//		{
-//			Temp.Avatar = CreateTextureFromRGBA(Image, 32, 32);
-//		}
+		// 0 means no avatar and -1 means still loading; callers can query again after OnMemberAvatarLoaded.
+		const int32 AvatarHandle = FriendsInterface->GetLargeFriendAvatar(Member);
+		uint32 Width = 0;
+		uint32 Height = 0;
+		if (AvatarHandle > 0 && Utils->GetImageSize(AvatarHandle, &Width, &Height))
+		{
+			TArray<uint8> Image;
+			Image.SetNumUninitialized(Width * Height * 4); // 4 bytes per pixel (RGBA)
+			if (Utils->GetImageRGBA(AvatarHandle, Image.GetData(), Image.Num()))
+			{
+				Temp.Avatar = CreateTextureFromRGBA(Image.GetData(), Width, Height);
+			}
+		}
 
 		LobbyMembers.Push(Temp);
 	}
@@ -248,7 +243,21 @@ void ULimenSteamOnlineManager::LobbyCreated(LobbyCreated_t* pParam)
 		return;
 	}
 
-	CurrentLobbyID = CSteamID(pParam->m_ulSteamIDLobby);
+	const CSteamID NewLobbyID(pParam->m_ulSteamIDLobby);
+	if (CurrentLobbyID != NewLobbyID)
+	{
+		if (CurrentLobbyID.IsValid())
+		{
+			if (ISteamMatchmaking* MatchmakingInterface = SteamMatchmaking())
+			{
+				MatchmakingInterface->LeaveLobby(CurrentLobbyID);
+			}
+		}
+		++CallbackGeneration;
+		CurrentLobbyGameServerID.Clear();
+		CurrentLobbyMembersID.Empty();
+	}
+	CurrentLobbyID = NewLobbyID;
 	bIsLobbyHost = true;
 	QueueNotification(&ThisClass::OnLobbyCreated);
 }
@@ -269,6 +278,10 @@ void ULimenSteamOnlineManager::LobbyJoined(LobbyEnter_t* pParam)
 
 	if (CurrentLobbyID != CSteamID(pParam->m_ulSteamIDLobby))
 	{
+		if (CurrentLobbyID.IsValid())
+		{
+			MatchmakingInterface->LeaveLobby(CurrentLobbyID);
+		}
 		++CallbackGeneration;
 		CurrentLobbyGameServerID.Clear();
 		bIsLobbyHost = false;
@@ -282,7 +295,22 @@ void ULimenSteamOnlineManager::LobbyJoined(LobbyEnter_t* pParam)
 		CurrentLobbyMembersID.AddUnique(Member);
 	}
 
+	// The game server may have been set before we joined, in which case no LobbyGameCreated_t arrives.
+	uint32 ServerIP = 0;
+	uint16 ServerPort = 0;
+	CSteamID ServerID;
+	const bool bHasGameServer = MatchmakingInterface->GetLobbyGameServer(CurrentLobbyID, &ServerIP, &ServerPort, &ServerID)
+		&& ServerID.IsValid();
+	if (bHasGameServer)
+	{
+		CurrentLobbyGameServerID = ServerID;
+	}
+
 	QueueNotification(&ThisClass::OnLobbyJoined);
+	if (bHasGameServer)
+	{
+		QueueNotification(&ThisClass::OnLobbyGameServerSet);
+	}
 }
 
 void ULimenSteamOnlineManager::LobbyInviteAccepted(GameLobbyJoinRequested_t* pParam)

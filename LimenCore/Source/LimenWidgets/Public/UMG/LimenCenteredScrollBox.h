@@ -6,7 +6,7 @@
 #include "Components/Widget.h"
 #include "LimenCenteredScrollBox.generated.h"
 
-/** UMG widget intended to display scrollable content centered horizontally; it currently declares no custom properties or behavior. */
+/** UMG widget intended to display scrollable content centered horizontally; it currently only renders an empty scroll box. */
 UCLASS()
 class LIMENWIDGETS_API ULimenCenteredScrollBox : public UWidget
 {
@@ -14,5 +14,7 @@ class LIMENWIDGETS_API ULimenCenteredScrollBox : public UWidget
 
 public:
 protected:
+	/** Builds an empty scroll box; slots and centering are not implemented. */
+	virtual TSharedRef<SWidget> RebuildWidget() override;
 private:
 };

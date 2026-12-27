@@ -26,7 +26,12 @@ public class LimenObjectives : ModuleRules
 			new string[]
 			{
 				"Core", 
+				"CoreUObject",
+				"Engine",
+				"LimenCore",
 				"LimenSaveSystem",
+				"LimenWidgets",
+				"UMG",
 				// ... add other public dependencies that you statically link with here ...
 			}
 			);
@@ -35,13 +40,8 @@ public class LimenObjectives : ModuleRules
 		PrivateDependencyModuleNames.AddRange(
 			new string[]
 			{
-				"CoreUObject",
-				"Engine",
 				"Slate",
 				"SlateCore",
-				"LimenCore",
-				"LimenWidgets",
-				"UMG",
 				// ... add private dependencies that you statically link with here ...	
 			}
 			);

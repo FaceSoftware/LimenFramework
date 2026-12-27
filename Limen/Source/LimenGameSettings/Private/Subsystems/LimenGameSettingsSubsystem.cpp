@@ -5,6 +5,8 @@
 
 #include "Developer/LimenGameSettingsDeveloperSettings.h"
 
+DEFINE_LOG_CATEGORY_STATIC(LogLimenGameSettings, Log, All);
+
 
 /** Assigns the persistent storage name used for game settings. */
 ULimenGameSettingsSubsystem::ULimenGameSettingsSubsystem()
@@ -48,7 +50,14 @@ void ULimenGameSettingsSubsystem::LoadDefaultSettingsList()
 			continue;
 		}
 		
-		ULimenSetting* NewSetting = NewObject<ULimenSetting>(this, SettingClass.LoadSynchronous());
+		UClass* LoadedClass = SettingClass.LoadSynchronous();
+		if (!LoadedClass)
+		{
+			UE_LOG(LogLimenGameSettings, Warning, TEXT("Skipping setting class that failed to load: %s"), *SettingClass.ToString());
+			continue;
+		}
+		
+		ULimenSetting* NewSetting = NewObject<ULimenSetting>(this, LoadedClass);
 		check(NewSetting != nullptr);
 		NewSetting->InitializeSetting(this);
 		AddItem(NewSetting);

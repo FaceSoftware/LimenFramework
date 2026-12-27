@@ -113,7 +113,7 @@ public:
 	TScriptInterface<T> GetItemInterfaceFromSlot(const FName& SlotName)
 	{
 		static_assert(TIsIInterface<T>::Value);		
-		return TScriptInterface<T>(GetItemFromSlot(SlotName)).GetObject();
+		return TScriptInterface<T>(GetItemFromSlot(SlotName).GetObject());
 	}
 
 	/** Returns the item in a slot without removing it. */

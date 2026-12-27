@@ -6,9 +6,11 @@
 #include "FMODStudioModule.h"
 #include "fmod_errors.h"
 #include "fmod_studio.hpp"
+#include "Kismet/GameplayStatics.h"
 #include "LogMacros/LimenLogMacros.h"
 #include "Modules/ModuleManager.h"
 #include "Sound/SoundClass.h"
+#include "Sound/SoundMix.h"
 
 
 ULimenVolumeLevelSetting::ULimenVolumeLevelSetting()
@@ -59,11 +61,27 @@ void ULimenVolumeLevelSetting::SetDefaults()
 	}
 }
 
+bool ULimenVolumeLevelSetting::ShouldReApplyOnPlayerControllerChange() const
+{
+	return (SoundMix && SoundClass) || Super::ShouldReApplyOnPlayerControllerChange();
+}
+
 void ULimenVolumeLevelSetting::ApplySettingImplementation(const bool bUserRequest)
 {
 	// Super::ApplySettingImplementation(bUserRequest);
 	IFMODStudioModule* Module = FModuleManager::GetModulePtr<IFMODStudioModule>(TEXT("FMODStudio"));
 	if (!Module || !Module->GetStudioSystem(EFMODSystemContext::Runtime)) { FmodBus = nullptr; }
 	if (FmodBus) { FmodBus->setVolume(GetCurrentValue()); }
-	if (SoundClass) { SoundClass->Properties.Volume = GetCurrentValue(); }
+	if (!SoundClass) { return; }
+	
+	if (!SoundMix)
+	{
+		SoundClass->Properties.Volume = GetCurrentValue();
+	}
+	else if (GetWorld())
+	{
+		// Without a world this is skipped; the player controller change re-apply picks the value up.
+		UGameplayStatics::SetSoundMixClassOverride(this, SoundMix, SoundClass, GetCurrentValue(), 1.0f, 0.0f, true);
+		UGameplayStatics::PushSoundMixModifier(this, SoundMix);
+	}
 }

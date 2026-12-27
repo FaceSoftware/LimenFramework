@@ -4,11 +4,24 @@
 
 #include "Tests/LimenStorageTestTypes.h"
 #include "LimenStorageSubsystem.h"
+#include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/LocalPlayer.h"
+#include "Engine/World.h"
+#include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/EngineVersionComparison.h"
 #include "Subsystems/LimenSaveSubsystem.h"
+#include "Subsystems/SubsystemCollection.h"
 #include "UObject/UnrealType.h"
+
+#if UE_VERSION_OLDER_THAN(5, 5, 0)
+#define LIMEN_STORAGE_TEST_CONTEXT_MASK EAutomationTestFlags::ApplicationContextMask
+#else
+#define LIMEN_STORAGE_TEST_CONTEXT_MASK EAutomationTestFlags_ApplicationContextMask
+#endif
 
 namespace
 {
@@ -31,7 +44,7 @@ namespace
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStorageRegistryTest, "Limen.Storage.Registry.DuplicateAndMissing",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	LIMEN_STORAGE_TEST_CONTEXT_MASK | EAutomationTestFlags::EngineFilter)
 
 /** @brief Verifies storage registration, duplicate handling, and missing-item behavior. */
 bool FLimenStorageRegistryTest::RunTest(const FString& Parameters)
@@ -55,7 +68,7 @@ bool FLimenStorageRegistryTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStorageFilterTest, "Limen.Storage.Lookup.ClassFilters",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	LIMEN_STORAGE_TEST_CONTEXT_MASK | EAutomationTestFlags::EngineFilter)
 
 /** @brief Verifies class-filtered storage lookups and category enumeration. */
 bool FLimenStorageFilterTest::RunTest(const FString& Parameters)
@@ -78,7 +91,7 @@ bool FLimenStorageFilterTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStorageInvalidRecordTest, "Limen.Storage.Load.EmptyRecord",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	LIMEN_STORAGE_TEST_CONTEXT_MASK | EAutomationTestFlags::EngineFilter)
 
 /** @brief Verifies empty serialized records preserve existing storage state. */
 bool FLimenStorageInvalidRecordTest::RunTest(const FString& Parameters)
@@ -97,7 +110,7 @@ bool FLimenStorageInvalidRecordTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStorageDynamicLoadTest, "Limen.Storage.Load.DynamicAndCorruptRecords",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	LIMEN_STORAGE_TEST_CONTEXT_MASK | EAutomationTestFlags::EngineFilter)
 
 /** @brief Verifies dynamic storage loading skips corrupt records and invalid classes. */
 bool FLimenStorageDynamicLoadTest::RunTest(const FString& Parameters)
@@ -130,7 +143,7 @@ bool FLimenStorageDynamicLoadTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStorageInitializationTest, "Limen.Storage.Lifecycle.InitialSaveAndReload",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	LIMEN_STORAGE_TEST_CONTEXT_MASK | EAutomationTestFlags::EngineFilter)
 
 /** @brief Verifies initialization, persistence, reload, and teardown behavior. */
 bool FLimenStorageInitializationTest::RunTest(const FString& Parameters)
@@ -171,7 +184,7 @@ bool FLimenStorageInitializationTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStorageDefaultSlotTest, "Limen.Storage.Lifecycle.DefaultSlotAndMissingDependency",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	LIMEN_STORAGE_TEST_CONTEXT_MASK | EAutomationTestFlags::EngineFilter)
 
 /** @brief Verifies default slot naming and handling of missing initialization dependencies. */
 bool FLimenStorageDefaultSlotTest::RunTest(const FString& Parameters)
@@ -197,6 +210,145 @@ bool FLimenStorageDefaultSlotTest::RunTest(const FString& Parameters)
 	NoContext.InitializeStorage(SaveSubsystem.Get(), nullptr);
 	TestFalse(TEXT("Invalid initialization does not claim saved data"), NoContext.HasSavedData());
 	NoContext.DeinitializeStorage();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStorageSameClassTest, "Limen.Storage.Load.SameClassItems",
+	LIMEN_STORAGE_TEST_CONTEXT_MASK | EAutomationTestFlags::EngineFilter)
+
+/** @brief Verifies items sharing a class restore their own data regardless of registration order. */
+bool FLimenStorageSameClassTest::RunTest(const FString& Parameters)
+{
+	FTestStorage Storage;
+	ULimenTestStorageItem* First = NewObject<ULimenTestStorageItem>();
+	ULimenTestStorageItem* Second = NewObject<ULimenTestStorageItem>();
+	First->DevelopmentName = TEXT("First");
+	Second->DevelopmentName = TEXT("Second");
+	First->Value = 11;
+	Second->Value = 22;
+	Storage.AddItem(First);
+	Storage.AddItem(Second);
+	Storage.Save();
+	Storage.RemoveItem(First);
+	Storage.RemoveItem(Second);
+	Storage.AddItem(Second);
+	Storage.AddItem(First);
+	First->Value = Second->Value = -1;
+	Storage.Load();
+	TestEqual(TEXT("First item receives its own value"), First->Value, 11);
+	TestEqual(TEXT("Second item receives its own value"), Second->Value, 22);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStorageDynamicReloadTest, "Limen.Storage.Load.DynamicRepeatedReload",
+	LIMEN_STORAGE_TEST_CONTEXT_MASK | EAutomationTestFlags::EngineFilter)
+
+/** @brief Verifies repeated loads and initializations do not duplicate dynamic items. */
+bool FLimenStorageDynamicReloadTest::RunTest(const FString& Parameters)
+{
+	TStrongObjectPtr<UGameInstance> GameInstance(NewObject<UGameInstance>());
+	TStrongObjectPtr<ULimenSaveSubsystem> SaveSubsystem(NewObject<ULimenSaveSubsystem>(GameInstance.Get()));
+	TStrongObjectPtr<ULimenTestStorageItem> Context(NewObject<ULimenTestStorageItem>());
+	const FString Slot = TEXT("LimenStorageReload_") + FGuid::NewGuid().ToString(EGuidFormats::Digits);
+	FTestStorage Storage(FLimenStorageSubsystem::EStorageType::Dynamic);
+	Storage.SetSaveName(Slot);
+	ULimenTestStorageItem* Item = NewObject<ULimenTestStorageItem>();
+	Item->Value = 42;
+	ULimenTestTransientStorageItem* TransientItem = NewObject<ULimenTestTransientStorageItem>();
+	Storage.AddItem(Item);
+	Storage.AddItem(TransientItem);
+	Storage.InitializeStorage(SaveSubsystem.Get(), Context.Get());
+	Storage.Load();
+	Storage.Load();
+	TestEqual(TEXT("Repeated loads keep the item count"), Storage.GetItemCount(), 2);
+	Storage.InitializeStorage(SaveSubsystem.Get(), Context.Get());
+	Storage.InitializeStorage(SaveSubsystem.Get(), Context.Get());
+	TestEqual(TEXT("Repeated initialization keeps the item count"), Storage.GetItemCount(), 2);
+	TestTrue(TEXT("Transient item is kept"),
+		Storage.GetItem(ULimenTestTransientStorageItem::StaticClass()) == TransientItem);
+	const ULimenTestStorageItem* Loaded = Cast<ULimenTestStorageItem>(Storage.GetItem(ULimenTestStorageItem::StaticClass()));
+	if (TestNotNull(TEXT("Saved item restored"), Loaded))
+	{
+		TestEqual(TEXT("Restored item keeps its value"), Loaded->Value, 42);
+	}
+	Storage.DeinitializeStorage();
+	TestTrue(TEXT("Test slot removed"), UGameplayStatics::DeleteGameInSlot(Slot, 0));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStorageForeignSlotTest, "Limen.Storage.Lifecycle.ForeignSlotPreserved",
+	LIMEN_STORAGE_TEST_CONTEXT_MASK | EAutomationTestFlags::EngineFilter)
+
+/** @brief Verifies an existing slot holding another save class is never overwritten. */
+bool FLimenStorageForeignSlotTest::RunTest(const FString& Parameters)
+{
+	TStrongObjectPtr<UGameInstance> GameInstance(NewObject<UGameInstance>());
+	TStrongObjectPtr<ULimenSaveSubsystem> SaveSubsystem(NewObject<ULimenSaveSubsystem>(GameInstance.Get()));
+	TStrongObjectPtr<ULimenTestStorageItem> Context(NewObject<ULimenTestStorageItem>());
+	const FString Slot = TEXT("LimenStorageForeign_") + FGuid::NewGuid().ToString(EGuidFormats::Digits);
+	ULimenSaveData* Original = NewObject<ULimenSaveData>();
+	Original->AddObjectSaveData(Context.Get());
+	if (!TestTrue(TEXT("Foreign save written"), SaveSubsystem->SaveData(Original, Slot))) { return false; }
+
+	AddExpectedError(TEXT("cannot be loaded as storage data"), EAutomationExpectedErrorFlags::Contains, 1);
+	FTestStorage Storage;
+	Storage.SetSaveName(Slot);
+	Storage.AddItem(Context.Get());
+	Storage.InitializeStorage(SaveSubsystem.Get(), Context.Get());
+	TestFalse(TEXT("Foreign data is not claimed as saved data"), Storage.HasSavedData());
+	Storage.Save();
+	Storage.DeinitializeStorage();
+
+	const ULimenSaveData* Remaining = SaveSubsystem->LoadData(Slot);
+	if (TestNotNull(TEXT("Foreign save still exists"), Remaining))
+	{
+		TestTrue(TEXT("Foreign save class is unchanged"), Remaining->GetClass() == ULimenSaveData::StaticClass());
+		TestEqual(TEXT("Foreign save records are unchanged"), static_cast<int32>(Remaining->GetObjectSaveDataCount()), 1);
+	}
+	TestTrue(TEXT("Test slot removed"), UGameplayStatics::DeleteGameInSlot(Slot, 0));
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenStorageLocalPlayerSlotTest, "Limen.Storage.Lifecycle.LocalPlayerSlots",
+	LIMEN_STORAGE_TEST_CONTEXT_MASK | EAutomationTestFlags::EngineFilter)
+
+/** @brief Verifies local players get separate default slots and explicit names are preserved. */
+bool FLimenStorageLocalPlayerSlotTest::RunTest(const FString& Parameters)
+{
+	if (!TestNotNull(TEXT("Engine available"), GEngine)) { return false; }
+	TStrongObjectPtr<UGameInstance> GameInstance(NewObject<UGameInstance>(GEngine));
+	GameInstance->InitializeStandalone();
+	UWorld* World = GameInstance->GetWorld();
+	TStrongObjectPtr<UGameViewportClient> Viewport(NewObject<UGameViewportClient>(GEngine));
+	Viewport->Init(*GameInstance->GetWorldContext(), GameInstance.Get(), false);
+
+	auto CreateStorage = [&Viewport](const FPlatformUserId UserId, const FString& SaveName)
+	{
+		ULocalPlayer* Player = NewObject<ULocalPlayer>(GEngine);
+		Player->ViewportClient = Viewport.Get();
+		Player->SetPlatformUserId(UserId);
+		TStrongObjectPtr<ULimenTestLocalPlayerStorage> Storage(NewObject<ULimenTestLocalPlayerStorage>(Player));
+		Storage->SetSaveName(SaveName);
+		FSubsystemCollection<ULocalPlayerSubsystem> Collection;
+		Storage->Initialize(Collection);
+		return Storage;
+	};
+	const FPlatformUserId PrimaryUser = IPlatformInputDeviceMapper::Get().GetPrimaryPlatformUser();
+	const FPlatformUserId SecondaryUser = FPlatformUserId::CreateFromInternalId(PrimaryUser.GetInternalId() + 1);
+	const auto Primary = CreateStorage(PrimaryUser, FString());
+	const auto Secondary = CreateStorage(SecondaryUser, FString());
+	const auto Explicit = CreateStorage(SecondaryUser, TEXT("ExplicitSlot"));
+
+	AddExpectedError(TEXT("Storage initialization requires a save subsystem"), EAutomationExpectedErrorFlags::Contains, 1);
+	FTestStorage Unsuffixed;
+	Unsuffixed.InitializeStorage(nullptr, Primary.Get());
+	TestEqual(TEXT("Primary player keeps the class-path slot"), Primary->GetSaveName(), Unsuffixed.GetSaveName());
+	TestNotEqual(TEXT("Local players get different default slots"), Secondary->GetSaveName(), Primary->GetSaveName());
+	TestEqual(TEXT("Explicit slot name is preserved"), Explicit->GetSaveName(), FString(TEXT("ExplicitSlot")));
+
+	GameInstance->Shutdown();
+	GEngine->DestroyWorldContext(World);
+	World->DestroyWorld(false);
 	return true;
 }
 

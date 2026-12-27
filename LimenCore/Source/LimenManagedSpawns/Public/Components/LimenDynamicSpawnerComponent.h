@@ -46,7 +46,8 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category="Limen", meta=(ClampMin="1"))
 	int32 MaxSpawns;
 	/**
-	 * @brief Attempts to find a valid spawn location. -1 means try until it succeeds.
+	 * @brief Extra attempts to find a valid spawn location within one timer tick after the first one fails.
+	 * 0 means a single attempt with no retries; -1 means one attempt per tick, retrying on later ticks until it succeeds.
 	 */
 	UPROPERTY(EditDefaultsOnly, Category="Limen", meta=(ClampMin="-1"))
 	int32 MaxSpawnRetries;
@@ -73,9 +74,10 @@ private:
 /**
  * @brief Dynamic spawner that picks random reachable navigation points around a center.
  * Spawned actors face back toward the spawn center.
+ * @deprecated Use an Environment Query (EQS) to pick spawn locations in a ULimenDynamicSpawnerComponent subclass.
  */
 UCLASS()
-class LIMENMANAGEDSPAWNS_API ULimenRangedDynamicSpawner : public ULimenDynamicSpawnerComponent
+class UE_DEPRECATED(5.5, "ULimenRangedDynamicSpawner is deprecated. Use an Environment Query (EQS) in a ULimenDynamicSpawnerComponent subclass instead.") LIMENMANAGEDSPAWNS_API ULimenRangedDynamicSpawner : public ULimenDynamicSpawnerComponent
 {
 	GENERATED_BODY()
 

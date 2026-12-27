@@ -15,9 +15,15 @@ namespace
 		FRandomStream Saved;
 		/** @brief Captures the current stream state. */
 		explicit FScopedLimenRandomState(ULimenGlobalRandomStreamSubsystem* InSubsystem)
-			: Subsystem(InSubsystem), Saved(*InSubsystem->GetGlobalRandomStream()) {}
+			: Subsystem(InSubsystem)
+		{
+			Subsystem->WithLockedStream([this](FRandomStream& Stream) { Saved = Stream; });
+		}
 		/** @brief Restores the captured stream state. */
-		~FScopedLimenRandomState() { *Subsystem->GetGlobalRandomStream() = Saved; }
+		~FScopedLimenRandomState()
+		{
+			Subsystem->WithLockedStream([this](FRandomStream& Stream) { Stream = Saved; });
+		}
 	};
 }
 

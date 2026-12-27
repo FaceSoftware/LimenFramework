@@ -16,6 +16,7 @@
 #include "Net/UnrealNetwork.h"
 #include "Perception/AIPerceptionSystem.h"
 #include "Perception/AISense_Hearing.h"
+#include "Recoil/LimenProceduralRecoil.h"
 #include "Utils/LimenReplicationUtils.h"
 
 
@@ -23,6 +24,7 @@ ALimenWeapon::ALimenWeapon(const FObjectInitializer& InObjectInitializer) : Supe
 {
 	PrimaryActorTick.bCanEverTick = true;
 	bReplicates = true;
+	bReplicateUsingRegisteredSubObjectList = true;
 	bAlwaysRelevant = true;
 	SetReplicatingMovement(true);
 	SetNetUpdateFrequency(20.f);
@@ -46,11 +48,12 @@ ALimenWeapon::ALimenWeapon(const FObjectInitializer& InObjectInitializer) : Supe
 	ReloadTimeInSeconds = 0;
 	WeaponRange = 0;
 	ImpactDamageFalloffMultiplier = 0;
-	ImpactDistanceFalloffMultiplier = 0;
+	ImpactDistanceFalloffMultiplier = 1;
 	FireSoundRange = 5000;
 	AINoiseEventLoudness = 0;
 	CurrentAmmo = 0;
 	ShotsInARow = 0;
+	bIsReplicatedPredictedShot = false;
 }
 
 void ALimenWeapon::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -78,6 +81,7 @@ void ALimenWeapon::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, bIsReloading, Params)
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, bIsNextShotReady, Params)
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, FireMethodObject, Params)
+	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, WeaponOwnerPawn, Params)
 }
 
 void ALimenWeapon::Tick(float DeltaSeconds)
@@ -91,6 +95,11 @@ void ALimenWeapon::Tick(float DeltaSeconds)
 	else
 	{
 		ShotsInARow = 0;
+	}
+
+	if (RecoilObject && WeaponOwnerPawn && WeaponOwnerPawn->IsLocallyControlled())
+	{
+		RecoilObject->UpdateRecoil(WeaponOwnerPawn->GetController(), DeltaSeconds);
 	}
 }
 
@@ -107,12 +116,20 @@ void ALimenWeapon::BeginDestroy()
 void ALimenWeapon::EndPlay(EEndPlayReason::Type EndPlayReason)
 {
 	if (GetWorld()) { GetWorld()->GetTimerManager().ClearAllTimersForObject(this); }
-	if (FireMethodObject) { FireMethodObject->Deinitialize(); FireMethodObject = nullptr; }
+	if (FireMethodObject)
+	{
+		FireMethodObject->Deinitialize();
+		RemoveReplicatedSubObject(FireMethodObject);
+		FireMethodObject = nullptr;
+		MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, FireMethodObject, this)
+	}
+	RecoilObject = nullptr;
 	bIsHoldingTrigger = false;
 	bIsReloading = false;
 	bIsFiring = false;
 	WeaponOwnerController.Reset();
 	WeaponOwnerPawn = nullptr;
+	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, WeaponOwnerPawn, this)
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -337,16 +354,24 @@ void ALimenWeapon::BeginPlay()
 	Super::BeginPlay();
 	
 	MagazineCapacity = FMath::Max(0, MagazineCapacity);
-	CurrentAmmo = FMath::Clamp(InitialAmmo, 0, MagazineCapacity);
-	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, CurrentAmmo, this)
 
 	if (HasAuthority())
 	{
+		CurrentAmmo = FMath::Clamp(InitialAmmo, 0, MagazineCapacity);
+		MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, CurrentAmmo, this)
+
 		if (UClass* Class = FireMethodClass.LoadSynchronous(); Class && !Class->HasAnyClassFlags(CLASS_Abstract))
 		{
 			FireMethodObject = NewObject<ULimenWeaponFireMethod>(this, Class);
 			FireMethodObject->Initialize();
+			AddReplicatedSubObject(FireMethodObject);
+			MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, FireMethodObject, this)
 		}
+	}
+
+	if (UClass* Class = RecoilClass.Get(); Class && !Class->HasAnyClassFlags(CLASS_Abstract))
+	{
+		RecoilObject = NewObject<ULimenProceduralRecoil>(this, Class);
 	}
 	
 	if (GetWorld()->IsGameWorld())
@@ -369,6 +394,8 @@ void ALimenWeapon::Dropped(AController* InController, APawn* InPawn)
 	
 	WeaponOwnerController.Reset();
 	WeaponOwnerPawn = nullptr;
+	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, WeaponOwnerPawn, this)
+	if (RecoilObject) { RecoilObject->ResetRecoil(); }
 	SetFireStateInternal(false);
 	StopReloadTimer();
 }
@@ -379,6 +406,7 @@ void ALimenWeapon::PickedUp(AController* InController, APawn* InPawn)
 	
 	WeaponOwnerController = InController;
 	WeaponOwnerPawn = InPawn;
+	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, WeaponOwnerPawn, this)
 
 	TArray<UPrimitiveComponent*> Components;
 	GetComponents<UPrimitiveComponent>(Components);
@@ -430,6 +458,11 @@ void ALimenWeapon::WeaponFired()
 	StartFireCameraShake();
 	StopFireCameraShake();
 
+	if (RecoilObject && !bIsReplicatedPredictedShot && WeaponOwnerPawn && WeaponOwnerPawn->IsLocallyControlled())
+	{
+		RecoilObject->ProcessRecoil(WeaponOwnerPawn->GetController(), WeaponOwnerPawn, this);
+	}
+
 	if (HasAuthority() && !bIsSilenced)
 	{
 		UAISystem* AISystem = GetWorld() ? Cast<UAISystem>(GetWorld()->GetAISystem()) : nullptr;
@@ -461,6 +494,9 @@ void ALimenWeapon::Fire()
 {
 	if (!CanFire())
 	{
+		// An automatic weapon waiting for its next shot is still firing.
+		if (IsWaitingForFireRateCooldown()) { return; }
+
 		if (bIsFiring)
 		{
 			bIsFiring = false;
@@ -529,6 +565,14 @@ void ALimenWeapon::Fire()
 	}
 }
 
+bool ALimenWeapon::IsWaitingForFireRateCooldown() const
+{
+	const bool bHasAmmo = InfiniteAmmoType == EInfiniteAmmoType::InfiniteBullets || CurrentAmmo > 0;
+	return bIsAutomatic && !bIsFireRateCooldownOver && !bIsReloading && bHasAmmo &&
+		FireMethodObject && WeaponOwnerController.IsValid() && IsValid(WeaponOwnerPawn) &&
+		FMath::IsFinite(RoundsPerMinute) && RoundsPerMinute > 0.f;
+}
+
 void ALimenWeapon::Reload()
 {
 	switch (InfiniteAmmoType)
@@ -560,6 +604,14 @@ void ALimenWeapon::Reload()
 void ALimenWeapon::OnRep_CurrentAmmo()
 {
 	OnAmmoUpdated.Broadcast(CurrentAmmo);
+}
+
+void ALimenWeapon::OnRep_FireMethodObject()
+{
+	if (FireMethodObject)
+	{
+		FireMethodObject->Initialize();
+	}
 }
 
 void ALimenWeapon::HandleWeaponCooldown()
@@ -641,7 +693,7 @@ void ALimenWeapon::Server_SetReloadState_Implementation(const bool bEnabled)
 
 void ALimenWeapon::Multicast_ReloadCanceled_Implementation()
 {
-	if (const auto* OwnerPawn = GetOwner<APawn>(); OwnerPawn && OwnerPawn->IsLocallyControlled())
+	if (const auto* OwnerPawn = GetOwner<APawn>(); !HasAuthority() && OwnerPawn && OwnerPawn->IsLocallyControlled())
 	{
 		return;
 	}
@@ -651,7 +703,7 @@ void ALimenWeapon::Multicast_ReloadCanceled_Implementation()
 
 void ALimenWeapon::Multicast_ReloadStart_Implementation()
 {
-	if (const auto* OwnerPawn = GetOwner<APawn>(); OwnerPawn && OwnerPawn->IsLocallyControlled())
+	if (const auto* OwnerPawn = GetOwner<APawn>(); !HasAuthority() && OwnerPawn && OwnerPawn->IsLocallyControlled())
 	{
 		return;
 	}
@@ -671,6 +723,8 @@ void ALimenWeapon::Multicast_StopWeaponFire_Implementation()
 
 void ALimenWeapon::Multicast_WeaponFired_Implementation()
 {
+	// A predicting client already applied recoil for this shot in Fire().
+	const TGuardValue<bool> Guard(bIsReplicatedPredictedShot, !HasAuthority() && WeaponOwnerController.IsValid());
 	WeaponFired();
 }
 
@@ -701,14 +755,28 @@ void ALimenWeapon::SetReloadStateInternal(const bool bEnabled)
 		}
 
 		StartReloadTimer();
-		Multicast_ReloadStart();
+		if (HasAuthority())
+		{
+			Multicast_ReloadStart();
+		}
+		else
+		{
+			ReloadStart();
+		}
 	}
 	else
 	{
 		if (bIsReloading)
 		{
 			StopReloadTimer();
-			Multicast_ReloadCanceled();
+			if (HasAuthority())
+			{
+				Multicast_ReloadCanceled();
+			}
+			else
+			{
+				ReloadCancelled();
+			}
 		}
 	}
 }

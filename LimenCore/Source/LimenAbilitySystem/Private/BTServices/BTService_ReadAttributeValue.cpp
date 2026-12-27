@@ -22,8 +22,11 @@ void UBTService_ReadAttributeValue::InitializeFromAsset(UBehaviorTree& Asset)
 {
 	Super::InitializeFromAsset(Asset);
 	
-	AttributeInstanceKey.ResolveSelectedKey(*Asset.GetBlackboardAsset());
-	KeyToStoreValue.ResolveSelectedKey(*Asset.GetBlackboardAsset());
+	if (const UBlackboardData* BlackboardData = Asset.GetBlackboardAsset())
+	{
+		AttributeInstanceKey.ResolveSelectedKey(*BlackboardData);
+		KeyToStoreValue.ResolveSelectedKey(*BlackboardData);
+	}
 }
 
 void UBTService_ReadAttributeValue::OnBecomeRelevant(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
@@ -39,7 +42,10 @@ void UBTService_ReadAttributeValue::TickNode(UBehaviorTreeComponent& OwnerComp, 
 	if (AttributeInstanceKey.IsNone()) return;
 	if (KeyToStoreValue.IsNone()) return;
 
-	UObject* TempAttribute = OwnerComp.GetBlackboardComponent()->GetValueAsObject(AttributeInstanceKey.SelectedKeyName);
+	UBlackboardComponent* BlackboardComponent = OwnerComp.GetBlackboardComponent();
+	if (!BlackboardComponent) return;
+
+	UObject* TempAttribute = BlackboardComponent->GetValueAsObject(AttributeInstanceKey.SelectedKeyName);
 	const auto* Attribute = Cast<ULimenAttributeBase>(TempAttribute);
 	if (!Attribute) return;
 
@@ -59,5 +65,5 @@ void UBTService_ReadAttributeValue::TickNode(UBehaviorTreeComponent& OwnerComp, 
 		break;
 	}
 
-	OwnerComp.GetBlackboardComponent()->SetValueAsFloat(KeyToStoreValue.SelectedKeyName, ValueToSet);
+	BlackboardComponent->SetValueAsFloat(KeyToStoreValue.SelectedKeyName, ValueToSet);
 }

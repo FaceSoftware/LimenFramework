@@ -21,7 +21,7 @@ protected:
 	 * @brief Closes this menu and sets the input to the game.
 	 */
 	UFUNCTION(BlueprintCallable)
-	virtual void ReturnToGame() {}
+	virtual void ReturnToGame();
 	
 	/** Called when the bound player controller is available. */
 	virtual void PlayerControllerBound_Implementation(APlayerController* InPlayerController) override;
@@ -31,7 +31,7 @@ protected:
 	/** Blueprint event emitted when wrapper initialization is complete. */
 	UFUNCTION(BlueprintNativeEvent)
 	void OnWidgetInitialized();
-	void OnWidgetInitialized_Implementation() {}
+	virtual void OnWidgetInitialized_Implementation() {}
 
 private:
 	/** Number of readiness checks completed during initialization. */

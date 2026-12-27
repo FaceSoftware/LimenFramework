@@ -43,15 +43,6 @@ ALimenPlayerControllerBase::ALimenPlayerControllerBase(const FObjectInitializer&
 void ALimenPlayerControllerBase::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
-	
-	if (IsLocalController())
-	{
-		if (HasAuthority() && LimenBaseHUD.IsValid() && GetPawn() == nullptr)
-		{
-			LimenBaseHUD->UpdateWidgets(this, GetPawn());
-			BindWidgetDelegates();
-		}
-	}
 }
 
 void ALimenPlayerControllerBase::SetPawn(APawn* InPawn)
@@ -60,21 +51,27 @@ void ALimenPlayerControllerBase::SetPawn(APawn* InPawn)
 
 	Super::SetPawn(InPawn);
 
+	// Unbind before the HUD rebuilds its widgets
+	UnbindWidgetDelegates();
+	
 	if (PrevPawn)
 	{
-		UnbindWidgetDelegates();
 		UnbindPawnDelegates(PrevPawn);
 	}
 
 	if (InPawn)
 	{
 		BindPawnDelegates(InPawn);
-		BindWidgetDelegates();
 	}
 	
 	if (!GetWorld()->bIsTearingDown && LimenBaseHUD.IsValid())
 	{
 		LimenBaseHUD->UpdateWidgets(this, InPawn);
+	}
+	
+	if (InPawn || LimenBaseHUD.IsValid())
+	{
+		BindWidgetDelegates();
 	}
 }
 
@@ -83,6 +80,13 @@ void ALimenPlayerControllerBase::ClientSetHUD_Implementation(TSubclassOf<AHUD> N
 	Super::ClientSetHUD_Implementation(NewHUDClass);
 
 	LimenBaseHUD = Cast<ALimenBaseHUD>(GetHUD());
+	
+	if (LimenBaseHUD.IsValid() && !GetWorld()->bIsTearingDown)
+	{
+		UnbindWidgetDelegates();
+		LimenBaseHUD->UpdateWidgets(this, GetPawn());
+		BindWidgetDelegates();
+	}
 }
 
 void ALimenPlayerControllerBase::OnRep_PlayerState()
@@ -91,6 +95,7 @@ void ALimenPlayerControllerBase::OnRep_PlayerState()
 
 	if (!GetWorld()->bIsTearingDown && LimenBaseHUD.IsValid())
 	{
+		UnbindWidgetDelegates();
 		LimenBaseHUD->UpdateWidgets(this, GetPawn());
 		BindWidgetDelegates();
 	}
@@ -99,6 +104,8 @@ void ALimenPlayerControllerBase::OnRep_PlayerState()
 void ALimenPlayerControllerBase::SetViewTargetWithBlend(AActor* NewViewTarget, const float BlendTime,
 	const EViewTargetBlendFunction BlendFunc, const float BlendExp, const bool bLockOutgoing)
 {
+	GetWorld()->GetTimerManager().ClearTimer(ViewTargetTransitionTimerHandle);
+	
 	Super::SetViewTargetWithBlend(NewViewTarget, BlendTime, BlendFunc, BlendExp, bLockOutgoing);
 
 	if (FMath::IsNearlyEqual(BlendTime, 0.f))
@@ -107,11 +114,15 @@ void ALimenPlayerControllerBase::SetViewTargetWithBlend(AActor* NewViewTarget, c
 	}
 	else
 	{
-		GetWorld()->GetTimerManager().SetTimer(ViewTargetTransitionTimerHandle, [this, NewViewTarget]
-		{
-			BlendViewTargetSet(NewViewTarget);
-		}
-		, BlendTime, false);
+		const TWeakObjectPtr<AActor> WeakViewTarget(NewViewTarget);
+		GetWorld()->GetTimerManager().SetTimer(ViewTargetTransitionTimerHandle,
+			FTimerDelegate::CreateWeakLambda(this, [this, WeakViewTarget]
+			{
+				if (AActor* ViewTarget = WeakViewTarget.Get())
+				{
+					BlendViewTargetSet(ViewTarget);
+				}
+			}), BlendTime, false);
 	}
 }
 
@@ -247,6 +258,8 @@ bool ALimenPlayerControllerBase::CanSeeLocation(const FVector& InLocation) const
 
 bool ALimenPlayerControllerBase::CanSeeActor(const AActor* OtherActor) const
 {
+	if (!IsValid(OtherActor)) { return false; }
+	
 	FVector PlayerViewLocation;
 	FRotator PlayerViewRotation;
 	GetPlayerViewPoint(PlayerViewLocation, PlayerViewRotation);
@@ -274,6 +287,26 @@ bool ALimenPlayerControllerBase::CanSeeActor(const AActor* OtherActor) const
 	}
 
 	return true;
+}
+
+void ALimenPlayerControllerBase::SetMouseYawMultiplier(const float InMultiplier)
+{
+	MouseYawMultiplier = InMultiplier;
+}
+
+float ALimenPlayerControllerBase::GetMouseYawMultiplier() const
+{
+	return MouseYawMultiplier;
+}
+
+void ALimenPlayerControllerBase::SetMousePitchMultiplier(const float InMultiplier)
+{
+	MousePitchMultiplier = InMultiplier;
+}
+
+float ALimenPlayerControllerBase::GetMousePitchMultiplier() const
+{
+	return MousePitchMultiplier;
 }
 
 void ALimenPlayerControllerBase::AddYawInput(const float Val)

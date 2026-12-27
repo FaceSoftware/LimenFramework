@@ -185,50 +185,31 @@ FLimenReplicatedGridInventoryItem::FLimenReplicatedGridInventoryItem() : bRotate
 
 void FLimenReplicatedGridInventoryItem::PreReplicatedRemove(const FLimenReplicatedGridInventoryArray& InArraySerializer)
 {
-	AsyncTask(ENamedThreads::GameThread, [this, InArraySerializer]
+	ULimenGridInventoryComponent* Inventory = InArraySerializer.OwnerInventory.Get();
+	if (Inventory && Inventory->GetOwner() && !Inventory->GetOwner()->HasAuthority() && AppliedItem)
 	{
-		if (!InArraySerializer.OwnerInventory.IsValid() || !InArraySerializer.OwnerInventory->GetOwner())
-		{
-			return;
-		}
-
-		check(!InArraySerializer.OwnerInventory->GetOwner()->HasAuthority())
-		check(ItemInstance.IsValid())
-		
-		if (InArraySerializer.OwnerInventory->GetItem(ItemInstance.Get()))
-		{			
-			STATIC_LIMEN_LOG(LogLimenInteraction, Warning, FString(TEXT("FLimenReplicatedInventoryItemRegistry")),
-				TEXT("Missed item removal prediction. Item: %s"), *ItemInstance->GetName());
-		}
-	});
+		Inventory->GetItem(TScriptInterface<ILimenInventoryItem>(AppliedItem.Get()));
+	}
+	AppliedItem = nullptr;
 }
 
 void FLimenReplicatedGridInventoryItem::PostReplicatedAdd(const FLimenReplicatedGridInventoryArray& InArraySerializer)
 {
-	AsyncTask(ENamedThreads::GameThread, [this, InArraySerializer]
-	{
-		if (!InArraySerializer.OwnerInventory.IsValid() || !InArraySerializer.OwnerInventory->GetOwner())
-		{
-			return;
-		}
-			
-		check(!InArraySerializer.OwnerInventory->GetOwner()->HasAuthority())
-		check(ItemInstance.IsValid())
-		
-		if (!InArraySerializer.OwnerInventory->PeekItems(Coordinates).Contains(ItemInstance.Get()))
-		{
-			check(!InArraySerializer.OwnerInventory->ContainsItem(ItemInstance.Get()))
-			InArraySerializer.OwnerInventory->AddItem(ItemInstance.Get(), Coordinates, bRotated);
-			
-			STATIC_LIMEN_LOG(LogLimenInteraction, Warning, FString(TEXT("FLimenReplicatedInventoryItemRegistry")),
-				TEXT("Missed item removal prediction. Item: %s"), *ItemInstance->GetName());
-		}
-	});
+	ULimenGridInventoryComponent* Inventory = InArraySerializer.OwnerInventory.Get();
+	if (!Inventory || !Inventory->GetOwner() || Inventory->GetOwner()->HasAuthority() || !ItemInstance.IsValid()) { return; }
+	if (AppliedItem == ItemInstance.Get()) { return; }
+	PreReplicatedRemove(InArraySerializer);
+	const TScriptInterface<ILimenInventoryItem> Item(ItemInstance.Get());
+	if (!Item) { return; }
+	// A failed add leaves AppliedItem empty so that a later receive retries it.
+	if (!Inventory->ContainsItem(Item) && !Inventory->AddItem(Item, Coordinates, bRotated)) { return; }
+	AppliedItem = ItemInstance.Get();
 }
 
 void FLimenReplicatedGridInventoryItem::PostReplicatedChange(
 	const FLimenReplicatedGridInventoryArray& InArraySerializer)
 {
+	PostReplicatedAdd(InArraySerializer);
 }
 
 FString FLimenReplicatedGridInventoryItem::GetDebugString()
@@ -260,6 +241,64 @@ void FLimenReplicatedGridInventoryArray::PostReplicatedChange(const TArrayView<i
 {
 }
 
+void FLimenReplicatedGridInventoryArray::PostReplicatedReceive(const FFastArraySerializer::FPostReplicatedReceiveParameters& Parameters)
+{
+	ULimenGridInventoryComponent* Inventory = OwnerInventory.Get();
+	if (!Inventory || !Inventory->GetOwner() || Inventory->GetOwner()->HasAuthority()) { return; }
+
+	struct FPendingMove
+	{
+		FLimenReplicatedGridInventoryItem* Entry;
+		TScriptInterface<ILimenInventoryItem> Item;
+		FInventoryCellUpdate Previous;
+		const FGridInventoryCell* NewCell = nullptr;
+	};
+	TArray<FPendingMove> Moves;
+
+	// Remove every misplaced item before adding any of them back, so that swaps do not collide.
+	for (FLimenReplicatedGridInventoryItem& Entry : Items)
+	{
+		if (!Entry.ItemInstance.IsValid()) { continue; }
+		const TScriptInterface<ILimenInventoryItem> Item(Entry.ItemInstance.Get());
+		if (!Item || !Inventory->ContainsItem(Item)) { continue; }
+
+		const FIntVector2 RootCoordinates = Inventory->GetItemCoordinates(Item);
+		const bool bLocalRotated = Inventory->GetCell(RootCoordinates)->IsItemRotated();
+		if (RootCoordinates == Entry.Coordinates && bLocalRotated == Entry.bRotated) { continue; }
+
+		FGridInventoryCell* OldCell = nullptr;
+		if (!Inventory->GetItemInternal(Item, RootCoordinates, OldCell)) { continue; }
+		Moves.Add({&Entry, Item, FInventoryCellUpdate(RootCoordinates, OldCell, bLocalRotated)});
+	}
+
+	for (FPendingMove& Move : Moves)
+	{
+		FGridInventoryCell* NewCell = nullptr;
+		if (Inventory->AddItemInternal(Move.Item, Move.Entry->Coordinates, NewCell, Move.Entry->bRotated))
+		{
+			Move.NewCell = NewCell;
+		}
+	}
+
+	// Notify only once the grid is in its final layout.
+	for (const FPendingMove& Move : Moves)
+	{
+		if (Move.NewCell)
+		{
+			Inventory->ItemMovedInternal(Move.Item, Move.Previous,
+				FInventoryCellUpdate(Move.Entry->Coordinates, Move.NewCell, Move.Entry->bRotated));
+		}
+		else
+		{
+			Move.Entry->AppliedItem = nullptr;
+			Inventory->ItemRemovedInternal(Move.Item, Move.Previous);
+		}
+	}
+
+	// Apply entries that could not be added while other items still occupied their cells.
+	for (FLimenReplicatedGridInventoryItem& Entry : Items) { Entry.PostReplicatedAdd(*this); }
+}
+
 
 
 ///
@@ -283,6 +322,7 @@ ULimenGridInventoryComponent::ULimenGridInventoryComponent()
 void ULimenGridInventoryComponent::InitializeComponent()
 {
 	Super::InitializeComponent();
+	ReplicatedItems.OwnerInventory = this;
 	Cells.AddDefaulted(Size.X * Size.Y);
 }
 
@@ -372,7 +412,11 @@ ULimenGridInventoryComponent::FItemScriptInterface ULimenGridInventoryComponent:
 bool ULimenGridInventoryComponent::GetItem(const FItemScriptInterface& Item)
 {
 	if (!ContainsItem(Item)) { return false; }
-	GetItem(GetItemCoordinates(Item));
+
+	const FIntVector2 RootCoordinates = GetItemCoordinates(Item);
+	FInventoryCell* ParentCell;
+	if (!GetItemInternal(Item, RootCoordinates, ParentCell)) { return false; }
+	ItemRemovedInternal(Item, FInventoryCellUpdate(RootCoordinates, ParentCell));
 	return true;
 }
 
@@ -476,7 +520,8 @@ TArray<ULimenGridInventoryComponent::FItemScriptInterface> ULimenGridInventoryCo
 TArray<ILimenInventory::FItemScriptInterface> ULimenGridInventoryComponent::PeekItems(
 	const TSubclassOf<ABaseItemClass>& ItemClass, int32 Count) const
 {
-	int32 TotalItemsRetrieved = 0;
+	if (Count <= 0) { return TArray<FItemScriptInterface>(); }
+	
 	// Make this a set so we don't add items that span multiple cells twice.
 	TSet<FItemScriptInterface> Out;
 	for (int X = 0; X < Size.X; ++X)
@@ -487,8 +532,11 @@ TArray<ILimenInventory::FItemScriptInterface> ULimenGridInventoryComponent::Peek
 
 			if (Items[0] && Items[0]->GetActor()->IsA(ItemClass))
 			{
-				Out.Append(Items);
-				++TotalItemsRetrieved;
+				for (const FItemScriptInterface& Item : Items)
+				{
+					Out.Add(Item);
+					if (Out.Num() >= Count) { return Out.Array(); }
+				}
 			}
 		}
 
@@ -621,8 +669,9 @@ bool ULimenGridInventoryComponent::CanAddItemAt(const FItemScriptInterface& Item
 	if (!ItemDatabase) { return false; }
 	if (ContainsItem(Item)) { return false; }
 	
-	const FGridItemDefinition& ItemDefinition = ItemDatabase->GetItemDefinitionChecked(Item);
-	const FIntVector2 ItemSize = bRotate ? Limen::Math::SwizzleIntVector2(ItemDefinition.Size) : ItemDefinition.Size;
+	const FGridItemDefinition* ItemDefinition = ItemDatabase->GetItemDefinition(Item);
+	if (!ItemDefinition) { return false; }
+	const FIntVector2 ItemSize = bRotate ? Limen::Math::SwizzleIntVector2(ItemDefinition->Size) : ItemDefinition->Size;
 	if (!IsRegionValid(Coordinates, ItemSize)) { return false; }
 
 	for (int X = Coordinates.X; X < Coordinates.X + ItemSize.X; ++X)
@@ -639,13 +688,13 @@ bool ULimenGridInventoryComponent::CanAddItemAt(const FItemScriptInterface& Item
 
 			const bool bIsFree = !CurrentCell.IsOccupied();
 			const bool bIsSameItem = CurrentCellItems.Contains(Item);
-			const bool bCanStack = CurrentCell.GetDefinition()->Class == ItemDefinition.Class && ItemDefinition.
+			const bool bCanStack = CurrentCell.GetDefinition()->Class == ItemDefinition->Class && ItemDefinition->
 				bCanStack;
 
 			if (!bIsFree && !bIsSameItem)
 			{
-				return bCanStack && CurrentCell.IsParent() && CurrentCoordinates == Coordinates && CurrentCellItems.Num() < CurrentCell.
-					GetDefinition()->StackLimit;
+				return bCanStack && bRotate == CurrentCell.IsItemRotated() && CurrentCell.IsParent() &&
+					CurrentCoordinates == Coordinates && CurrentCellItems.Num() < CurrentCell.GetDefinition()->StackLimit;
 			}
 		}
 	}
@@ -670,12 +719,34 @@ bool ULimenGridInventoryComponent::CanMoveItemTo(const FItemScriptInterface& Ite
 {
 	check(Item)
 
-	if (!ItemDatabase) { return false; }
-	if (!ContainsItem(Item)) { return false; }
+	return CountMovableItems({Item}, Coordinates, bRotate) > 0;
+}
+
+int32 ULimenGridInventoryComponent::CanMoveStackTo(const TArray<FItemScriptInterface>& Items,
+	const FIntVector2& Coordinates, const bool bRotate) const
+{
+	return CountMovableItems(Items, Coordinates, bRotate);
+}
+
+int32 ULimenGridInventoryComponent::CountMovableItems(const TArray<FItemScriptInterface>& Items,
+	const FIntVector2& Coordinates, const bool bRotate) const
+{
+	if (!ItemDatabase || Items.IsEmpty()) { return 0; }
+
+	bool bIsUnchanged = true;
+	for (const FItemScriptInterface& Item : Items)
+	{
+		check(Item)
+		if (!ContainsItem(Item)) { return 0; }
+		const FIntVector2 RootCoordinates = GetItemCoordinates(Item);
+		bIsUnchanged &= RootCoordinates == Coordinates && GetCell(RootCoordinates)->IsItemRotated() == bRotate;
+	}
+	if (bIsUnchanged) { return Items.Num(); }
 	
-	const FGridItemDefinition& ItemDefinition = ItemDatabase->GetItemDefinitionChecked(Item);
-	const FIntVector2 ItemSize = bRotate ? FIntVector2(ItemDefinition.Size.Y, ItemDefinition.Size.X) : ItemDefinition.Size;
-	if (!IsRegionValid(Coordinates, ItemSize)) { return false; }
+	const FGridItemDefinition* ItemDefinition = ItemDatabase->GetItemDefinition(Items[0]);
+	if (!ItemDefinition) { return 0; }
+	const FIntVector2 ItemSize = bRotate ? Limen::Math::SwizzleIntVector2(ItemDefinition->Size) : ItemDefinition->Size;
+	if (!IsRegionValid(Coordinates, ItemSize)) { return 0; }
 
 	for (int X = Coordinates.X; X < Coordinates.X + ItemSize.X; ++X)
 	{
@@ -689,33 +760,26 @@ bool ULimenGridInventoryComponent::CanMoveItemTo(const FItemScriptInterface& Ite
 			const FInventoryCell& CurrentCell = Cells[CurrentIndex];
 			const auto& CurrentCellItems = CurrentCell.PeekItems();
 
-			const bool bIsFree = !CurrentCell.IsOccupied();
-			const bool bIsSameItem = CurrentCellItems.Contains(Item);
-			const bool bCanStack = CurrentCell.GetDefinition()->Class == ItemDefinition.Class && ItemDefinition.
+			// A cell is free for this move if it is empty or every item in it is moving.
+			const bool bIsVacated = !CurrentCellItems.ContainsByPredicate([&Items] (const FItemScriptInterface& Other)
+			{
+				return !Items.Contains(Other);
+			});
+			if (bIsVacated) { continue; }
+
+			const bool bCanStack = CurrentCell.GetDefinition()->Class == ItemDefinition->Class && ItemDefinition->
 				bCanStack;
 
-			if (!bIsFree && !bIsSameItem)
+			if (!bCanStack || bRotate != CurrentCell.IsItemRotated() || !CurrentCell.IsParent() ||
+				CurrentCoordinates != Coordinates)
 			{
-				return bCanStack && CurrentCoordinates == Coordinates && CurrentCellItems.Num() < CurrentCell.
-					GetDefinition()->StackLimit;
+				return 0;
 			}
+			return FMath::Clamp(CurrentCell.GetDefinition()->StackLimit - CurrentCellItems.Num(), 0, Items.Num());
 		}
 	}
 
-	return true;
-}
-
-int32 ULimenGridInventoryComponent::CanMoveStackTo(const TArray<FItemScriptInterface>& Items,
-	const FIntVector2& Coordinates, const bool bRotate) const
-{
-	int32 TotalItemsThatCanBeMoved = 0;
-	for (const FItemScriptInterface& Item : Items)
-	{
-		check(Item)
-		TotalItemsThatCanBeMoved += static_cast<int32>(CanMoveItemTo(Item, Coordinates, bRotate));
-	}
-
-	return TotalItemsThatCanBeMoved;
+	return Items.Num();
 }
 
 void ULimenGridInventoryComponent::AddItemChecked(const FItemScriptInterface& Item)
@@ -750,23 +814,22 @@ bool ULimenGridInventoryComponent::MoveItem(const FItemScriptInterface& Item, co
 	const FIntVector2 CurrentItemCoordinates = GetItemCoordinates(Item);
 	
 	check(PeekItems(CurrentItemCoordinates).Contains(Item))
+	const bool bCurrentRotation = GetCell(CurrentItemCoordinates)->IsItemRotated();
 	
 	FInventoryCell* OldParentCell;
 	if (GetItemInternal(Item, CurrentItemCoordinates, OldParentCell).GetObject() != Item.GetObject())
 	{
-		FInventoryCell* DummyCell;
-		verify(AddItemInternal(Item, NewCoordinates, DummyCell, bRotate))
 		return false;
 	}
 	
 	FInventoryCell* NewParentCell;
 	if (!AddItemInternal(Item, NewCoordinates, NewParentCell, bRotate))
 	{
-		verify(AddItemInternal(Item, CurrentItemCoordinates, NewParentCell, bRotate))
+		verify(AddItemInternal(Item, CurrentItemCoordinates, NewParentCell, bCurrentRotation))
 		return false;
 	}
 	
-	FInventoryCellUpdate OldCell(CurrentItemCoordinates, OldParentCell);
+	FInventoryCellUpdate OldCell(CurrentItemCoordinates, OldParentCell, bCurrentRotation);
 	FInventoryCellUpdate NewCell(NewCoordinates, NewParentCell, bRotate);
 	
 	ItemMovedInternal(Item, MoveTemp(OldCell), MoveTemp(NewCell));
@@ -776,13 +839,42 @@ bool ULimenGridInventoryComponent::MoveItem(const FItemScriptInterface& Item, co
 
 int32 ULimenGridInventoryComponent::MoveItemStack(const FIntVector2& From, const FIntVector2& To, const bool bRotate)
 {
-	int32 Count = 0;
-	TArray ItemsCopy = Cells[CoordinateToIndex(From)].PeekItems();
+	const TArray<FItemScriptInterface> ItemsCopy = Cells[CoordinateToIndex(From)].PeekItems();
+	if (CanMoveStackTo(ItemsCopy, To, bRotate) <= 0) { return 0; }
+
+	const FIntVector2 SourceCoordinates = GetItemCoordinates(ItemsCopy[0]);
+	const bool bSourceRotated = GetCell(SourceCoordinates)->IsItemRotated();
+	if (SourceCoordinates == To && bSourceRotated == bRotate) { return ItemsCopy.Num(); }
+
+	// Lift the whole stack first so that it cannot block its own destination.
+	FInventoryCell* OldParentCell = nullptr;
 	for (const FItemScriptInterface& Item : ItemsCopy)
 	{
-		Count += static_cast<int32>(MoveItem(Item, To, bRotate));
+		verify(GetItemInternal(Item, SourceCoordinates, OldParentCell))
 	}
-	return Count;
+
+	TArray<FItemScriptInterface> MovedItems;
+	FInventoryCell* NewParentCell = nullptr;
+	for (const FItemScriptInterface& Item : ItemsCopy)
+	{
+		FInventoryCell* TargetCell = nullptr;
+		if (AddItemInternal(Item, To, TargetCell, bRotate))
+		{
+			NewParentCell = TargetCell;
+			MovedItems.Push(Item);
+		}
+		else
+		{
+			verify(AddItemInternal(Item, SourceCoordinates, TargetCell, bSourceRotated))
+		}
+	}
+
+	for (const FItemScriptInterface& Item : MovedItems)
+	{
+		ItemMovedInternal(Item, FInventoryCellUpdate(SourceCoordinates, OldParentCell, bSourceRotated),
+			FInventoryCellUpdate(To, NewParentCell, bRotate));
+	}
+	return MovedItems.Num();
 }
 
 TArray<ULimenGridInventoryComponent::FItemScriptInterface> ULimenGridInventoryComponent::GetItemStack(
@@ -864,7 +956,8 @@ void ULimenGridInventoryComponent::ReplicateMoveItem(const FItemScriptInterface&
 	check(ReplicatedItems.Items.IsValidIndex(Index))
 	
 	FLimenReplicatedGridInventoryItem& ReplicatedItemRef = ReplicatedItems.Items[Index];
-	ReplicatedItemRef.InventoryCellData = *GetCell(NewCoordinates);
+	ReplicatedItemRef.Coordinates = NewCoordinates;
+	ReplicatedItemRef.bRotated = bRotated;
 	ReplicatedItems.MarkItemDirty(ReplicatedItemRef);
 	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, ReplicatedItems, this)
 }
@@ -969,20 +1062,22 @@ bool ULimenGridInventoryComponent::AddItemInternal(const FItemScriptInterface& I
 	if (!Item) { return false; }
 	if (!CanAddItemAt(Item, Coordinates, bRotate)) { return false; }
 
-	const FGridItemDefinition ItemDefinition = ItemDatabase->GetItemDefinitionChecked(Item);
-	const FIntVector2 ItemSize = bRotate ? Limen::Math::SwizzleIntVector2(ItemDefinition.Size) : ItemDefinition.Size;
+	const FGridItemDefinition* ItemDefinition = ItemDatabase->GetItemDefinition(Item);
+	if (!ItemDefinition) { return false; }
+	const FIntVector2 ItemSize = bRotate ? Limen::Math::SwizzleIntVector2(ItemDefinition->Size) : ItemDefinition->Size;
 	check(IsRegionValid(Coordinates, ItemSize))
 
 	const int32 ParentCellIndex = CoordinateToIndex(Coordinates);
 
 	if (Cells[ParentCellIndex].IsOccupied())
 	{
+		// Stacking: the footprint already exists, so only the stack changes.
 		Cells[ParentCellIndex].AddItem(Item);
+		OutParentCell = &Cells[ParentCellIndex];
+		return true;
 	}
-	else
-	{
-		Cells[ParentCellIndex] = FInventoryCell::MakeParent(ItemDefinition, Item, bRotate);
-	}
+	
+	Cells[ParentCellIndex] = FInventoryCell::MakeParent(*ItemDefinition, Item, bRotate);
 	
 	for (int X = Coordinates.X; X < Coordinates.X + ItemSize.X; ++X)
 	{

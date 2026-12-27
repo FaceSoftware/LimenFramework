@@ -12,7 +12,11 @@
 class USpringArmComponent;
 class UTextureRenderTarget2D;
 
-/** Captures the owner's surrounding scene into a minimap render target. */
+/**
+ * Captures the owner's surrounding scene into a minimap render target.
+ * WIP: this class may be broken and/or partially implemented.
+ * The capture clip plane requires the project's global clip plane setting (r.AllowGlobalClipPlane).
+ */
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
 class LIMENGAMEMAP_API ULimenMinimapComponent : public UActorComponent
 {
@@ -53,10 +57,14 @@ protected:
 
 private:
 	friend struct FLimenMinimapTestAccess;
-	/** Strong reference to the instantiated minimap display material. */
-	TStrongObjectPtr<UMaterialInstanceDynamic> RenderTargetMaterialInstance;
-	/** Strong reference to the component capturing the minimap scene. */
-	TStrongObjectPtr<USceneCaptureComponent2D> SceneCaptureComponent;
+	/** Moves the capture clip plane to its world-space position relative to the owner. */
+	void UpdateClipPlaneBase();
+	/** Instantiated minimap display material. */
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> RenderTargetMaterialInstance;
+	/** Component capturing the minimap scene. */
+	UPROPERTY()
+	TObjectPtr<USceneCaptureComponent2D> SceneCaptureComponent;
 	/** Cached vertical half-height of the owner used when positioning capture. */
 	float OwnerHalfHeight;
 };

@@ -44,14 +44,41 @@ void ULimenWindowModeSetting::SetDefaults()
 {
 	check(GEngine)
 	check(GEngine->GetGameUserSettings())
+	
+	PossibleSelections.Reset();
+	if (bUseFullscreen)
+	{
+		FSelectionSettingEntry Entry(LOCTEXT("FullscreenEntry", "Fullscreen"));
+		Entry.Id = FullscreenOptionDisplayId;
+		PossibleSelections.Add(Entry);
+	}
+	if (bUseWindowedFullscreen)
+	{
+		FSelectionSettingEntry Entry(LOCTEXT("WindowedFullscreenEntry", "Windowed Fullscreen"));
+		Entry.Id = WindowedFullscreenOptionDisplayId;
+		PossibleSelections.Add(Entry);
+	}
+	if (bUseWindowed)
+	{
+		FSelectionSettingEntry Entry(LOCTEXT("WindowedEntry", "Windowed"));
+		Entry.Id = WindowedOptionDisplayId;
+		PossibleSelections.Add(Entry);
+	}
+	
 	check(!PossibleSelections.IsEmpty())
+	DefaultSelectionId = PossibleSelections[0].Id;
 }
 
 EWindowMode::Type ULimenWindowModeSetting::GetAppliedWindowMode() const
 {
-	if (GetCurrentValue().Id == FullscreenOptionDisplayId)			{ return EWindowMode::Fullscreen;			}
-	if (GetCurrentValue().Id == WindowedFullscreenOptionDisplayId)	{ return EWindowMode::WindowedFullscreen;	}
-	if (GetCurrentValue().Id == WindowedOptionDisplayId)			{ return EWindowMode::Windowed;				}
+	FName ModeId = GetAppliedValue().Id;
+	// Nothing may have been applied yet, so fall back to the pending or default selection.
+	if (ModeId.IsNone()) { ModeId = GetCurrentValue().Id; }
+	if (ModeId.IsNone()) { ModeId = DefaultSelectionId; }
+	
+	if (ModeId == FullscreenOptionDisplayId)			{ return EWindowMode::Fullscreen;			}
+	if (ModeId == WindowedFullscreenOptionDisplayId)	{ return EWindowMode::WindowedFullscreen;	}
+	if (ModeId == WindowedOptionDisplayId)				{ return EWindowMode::Windowed;				}
 	
 	checkNoEntry()
 	return EWindowMode::Windowed;

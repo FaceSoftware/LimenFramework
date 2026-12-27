@@ -15,7 +15,7 @@ void UDialoguePlayerBase::BeginDestroy()
 
 	if (bHasFinished.IsSet())
 	{
-		checkf(bHasFinished, TEXT("Call UDialoguePlayerBase::FinishPlayDialogue so the subsystem knows when to cleanup dialogue players."))
+		ensureMsgf(bHasFinished.GetValue(), TEXT("Call UDialoguePlayerBase::FinishPlayDialogue so the subsystem knows when to cleanup dialogue players."));
 	}
 }
 

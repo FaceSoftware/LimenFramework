@@ -3,6 +3,8 @@
 
 #include "Widgets/LimenGridInventoryWidget.h"
 
+#include "LogMacros/LimenInteractionLogMacros.h"
+#include "LogMacros/LimenLogMacros.h"
 #include "Widgets/LimenGridInventoryEntryWidget.h"
 
 
@@ -124,21 +126,36 @@ FReply SLimenGridInventory::OnDrop(const FGeometry& MyGeometry, const FDragDropE
 	
 	if (Operation->GetBoundInventoryComponent() == InventoryComponent.Get())
 	{
-		if (InventoryComponent->CanMoveStackTo(Operation->GetBoundItems(), CellCoordinates, bRotateItem) > 0)
+		if (InventoryComponent->CanMoveStackTo(Operation->GetBoundItems(), CellCoordinates, bRotateItem) > 0 &&
+			InventoryComponent->MoveItemStack(Operation->GetCoordinates(), CellCoordinates, bRotateItem) <= 0)
 		{
-			verify(InventoryComponent->MoveItemStack(Operation->GetCoordinates(), CellCoordinates, bRotateItem) > 0)
+			STATIC_LIMEN_LOG(LogLimenInteraction, Warning, FString(TEXT("SLimenGridInventory")),
+				TEXT("Could not move the dragged stack."));
 		}
 	}
-	else
+	else if (ULimenGridInventoryComponent* SourceInventory = Operation->GetBoundInventoryComponent())
 	{
 		if (InventoryComponent->CanAddStackAt(Operation->GetBoundItems(), CellCoordinates, bRotateItem) > 0)
 		{
-			auto Stack = Operation->GetBoundInventoryComponent()->GetItemStack(Operation->GetCoordinates());
+			// The source cell is reset once emptied, so read its rotation first.
+			const bool bSourceRotated = SourceInventory->GetCell(Operation->GetCoordinates())->IsItemRotated();
+			auto Stack = SourceInventory->GetItemStack(Operation->GetCoordinates());
 			InventoryComponent->AddItems(Stack, CellCoordinates, bRotateItem);
 			
 			if (!Stack.IsEmpty()) // return leftover items from the stack
 			{
-				Operation->GetBoundInventoryComponent()->AddItems(Stack, Operation->GetCoordinates(), bRotateItem);
+				SourceInventory->AddItems(Stack, Operation->GetCoordinates(), bSourceRotated);
+			}
+			
+			for (const auto& Leftover : Stack)
+			{
+				STATIC_LIMEN_LOG(LogLimenInteraction, Warning, FString(TEXT("SLimenGridInventory")),
+					TEXT("Could not return item to its source cell, placing it elsewhere. Item: %s"), *GetNameSafe(Leftover.GetObject()));
+				if (!SourceInventory->AddItem(Leftover))
+				{
+					STATIC_LIMEN_LOG(LogLimenInteraction, Error, FString(TEXT("SLimenGridInventory")),
+						TEXT("No space left for item in the source inventory. Item: %s"), *GetNameSafe(Leftover.GetObject()));
+				}
 			}
 		}
 	}
@@ -245,14 +262,16 @@ void SLimenGridInventory::CreateInventoryGrid()
 	CellGridPanel = CreateCellGrid();
 	ItemGridPanel = CreateItemGrid();
 	
+	const float AspectRatio = InventorySize.Y == 0 ? 1.f : static_cast<float>(InventorySize.X) / InventorySize.Y;
+	
 	ChildSlot
 	[
 		SNew(SOverlay)
 		+SOverlay::Slot()
 		[
 			SNew(SBox)
-			.MinAspectRatio(InventorySize.Y == 0 ? 1 : (InventorySize.X / InventorySize.Y))
-			.MaxAspectRatio(InventorySize.Y == 0 ? 1 : (InventorySize.X / InventorySize.Y))
+			.MinAspectRatio(AspectRatio)
+			.MaxAspectRatio(AspectRatio)
 			.HAlign(HAlign_Fill)
 			.VAlign(VAlign_Fill)
 			[
@@ -262,8 +281,8 @@ void SLimenGridInventory::CreateInventoryGrid()
 		+SOverlay::Slot()
 		[
 			SNew(SBox)
-			.MinAspectRatio(InventorySize.Y == 0 ? 1 : (InventorySize.X / InventorySize.Y))
-			.MaxAspectRatio(InventorySize.Y == 0 ? 1 : (InventorySize.X / InventorySize.Y))
+			.MinAspectRatio(AspectRatio)
+			.MaxAspectRatio(AspectRatio)
 			.HAlign(HAlign_Fill)
 			.VAlign(VAlign_Fill)
 			[

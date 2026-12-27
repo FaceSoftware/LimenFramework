@@ -24,7 +24,10 @@ ULimenAsyncActionKeyRebind::ULimenAsyncActionKeyRebind(): TimeoutTime(0), ModalP
 
 void ULimenAsyncActionKeyRebind::BeginDestroy()
 {
-	ResetStates(true);
+	if (InputListener.IsValid())
+	{
+		ResetStates(true);
+	}
 	OnKeyPressed.Clear();
 	
 	Super::BeginDestroy();
@@ -56,7 +59,7 @@ void ULimenAsyncActionKeyRebind::Activate()
 		ResetStates(false);
 		KeyMapping.Key = PressedKey;
 		OnKeyPressed.Broadcast(KeyMapping);
-		ConditionalBeginDestroy();
+		SetReadyToDestroy();
 	});
 	
 	TotalTickTime = 0;
@@ -155,7 +158,7 @@ void ULimenAsyncActionKeyRebind::TimedOut()
 {
 	ResetStates(false);
 	OnTimeout.Broadcast();
-	ConditionalBeginDestroy();
+	SetReadyToDestroy();
 }
 
 void ULimenAsyncActionKeyRebind::UpdateModal()
@@ -172,7 +175,6 @@ void ULimenAsyncActionKeyRebind::UpdateModal()
 			Out.IndicateNearlyInteger 	= false;
 			Out.RoundingMode 			= ERoundingMode::HalfFromZero;
 			Out.MinimumIntegralDigits 	= 1;
-			Out.MaximumIntegralDigits 	= 2;
 			Out.MinimumFractionalDigits = 1;
 			Out.MaximumFractionalDigits = 1;
 			return Out;

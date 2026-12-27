@@ -24,7 +24,7 @@ public:
 	/** Modal parameters displayed when saving game data fails. */
 	UPROPERTY(EditAnywhere, Config)
 	FModalParams SaveGameFailedModalParams = FModalParams(TEXT("Save Error"),TEXT("Something went wrong saving game data."));
-	/** Whether to automatically load game data when play begins. */
+	/** Testing aid: whether to automatically load game data when a Play-In-Editor session starts. */
 	UPROPERTY(EditAnywhere, Config)
 	bool bAutoLoadGameOnBeginPlay = false;
 

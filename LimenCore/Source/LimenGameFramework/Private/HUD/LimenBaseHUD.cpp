@@ -38,7 +38,9 @@ void ALimenBaseHUD::HideActiveWidget()
 {
 	if (!ActiveWidget.IsValid()) { return; }
 	
-	HideWidget_Internal(ActiveWidget.Get());
+	// Bypasses HideWidget_Internal to keep the active reference for ShowActiveWidget
+	ULimenWidget* Widget = ActiveWidget.Get();
+	if (CanSwitchWidgetVisibility(Widget) && Widget->IsShowing()) { Widget->HideWidget(); }
 }
 
 void ALimenBaseHUD::UpdateWidgets(APlayerController* PlayerController, APawn* Pawn)
@@ -58,8 +60,8 @@ void ALimenBaseHUD::ShowGameplayWidget(ULimenWidget* GameplayWidget)
 		return;
 	}
 	if (CurrentGameplayWidget == GameplayWidget) { return; }
-	if (UNLIKELY(!CurrentGameplayWidget.IsValid())) { return; }
 	
+	HideCurrentGameplayWidget();
 	CurrentGameplayWidget = GameplayWidget;
 	CurrentGameplayWidget->SetOwningPlayer(GetOwningPlayerController());
 	CurrentGameplayWidget->ShowWidget();
@@ -107,6 +109,18 @@ void ALimenBaseHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 
 void ALimenBaseHUD::DestroyWidgets()
 {
+	// Iterate over a copy since removing a widget may modify the list
+	const TSet<TWeakObjectPtr<ULimenWidget>> Widgets = WidgetList;
+	for (const TWeakObjectPtr<ULimenWidget>& Widget : Widgets)
+	{
+		if (Widget.IsValid())
+		{
+			Widget->RemoveFromParent();
+		}
+	}
+	
+	WidgetList.Empty();
+	ActiveWidget.Reset();
 	CurrentGameplayWidget.Reset();
 }
 
@@ -132,7 +146,7 @@ void ALimenBaseHUD::ShowWidget_Internal(ULimenWidget* Widget)
 void ALimenBaseHUD::HideWidget_Internal(ULimenWidget* Widget)
 {
 	if (!CanSwitchWidgetVisibility(Widget)) { return; }
-	if (Widget->IsShowing() && Widget->HideWidget()) { ActiveWidget.Reset(); }
+	if (Widget->IsShowing() && Widget->HideWidget() && ActiveWidget == Widget) { ActiveWidget.Reset(); }
 }
 
 void ALimenBaseHUD::AddWidgetToList(ULimenWidget* InWidget)

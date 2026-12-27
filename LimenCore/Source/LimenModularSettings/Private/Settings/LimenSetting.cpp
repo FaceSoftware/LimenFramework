@@ -4,6 +4,7 @@
 #include "Settings/LimenSetting.h"
 
 #include "LogMacros/LimenLogMacros.h"
+#include "Subsystems/LimenModularSettingsSubsystem.h"
 
 
 /** Initializes base metadata and saved-data lifecycle state. */
@@ -94,6 +95,14 @@ void ULimenSetting::ApplySetting(const bool bUserRequest)
 	OnSettingApplied.Broadcast(this);
 
 	LIMEN_LOG(LogLimen, Log, this, TEXT("Applying setting %s"), *GetDevelopmentName().ToString());
+}
+
+/** Runs the apply implementation without touching applied state or broadcasting. */
+void ULimenSetting::ReapplySetting()
+{
+	ApplySettingImplementation(false);
+
+	LIMEN_LOG(LogLimen, Log, this, TEXT("Reapplying setting %s"), *GetDevelopmentName().ToString());
 }
 
 /** Returns whether the current value has been applied. */

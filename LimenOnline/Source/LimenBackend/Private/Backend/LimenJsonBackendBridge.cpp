@@ -93,12 +93,21 @@ bool ULimenJsonBackendBridge::IsUsingSecureConnection() const
 	return CurrentConfig.bUseSecureConnection;
 }
 
-void ULimenJsonBackendBridge::GetGlobalHeader(FString& OutHeaderName, FString& OutHeaderValue) const
+bool ULimenJsonBackendBridge::GetGlobalHeader(const FString& HeaderName, FString& OutHeaderValue) const
 {
+	if (const FString* HeaderValue = CurrentConfig.GlobalHeaders.Find(HeaderName))
+	{
+		OutHeaderValue = *HeaderValue;
+		return true;
+	}
+	
+	OutHeaderValue.Reset();
+	return false;
 }
 
-void ULimenJsonBackendBridge::GetRequestTimeout() const
+float ULimenJsonBackendBridge::GetRequestTimeout() const
 {
+	return CurrentConfig.DefaultRequestTimeout;
 }
 
 bool ULimenJsonBackendBridge::SendRequest(EHttpVerb Verb, const FString& Endpoint, const TSharedPtr<FJsonObject> Payload,
@@ -170,12 +179,16 @@ FString ULimenJsonBackendBridge::Encrypt(const FString& InString, const FString&
 	if (InKey.IsEmpty()) { return InString; }
 
 	// 1. Prepare a standard 32-byte key buffer for AES-256
-	ANSICHAR KeyBytes[32];
-	FMemory::Memset(KeyBytes, 0, 32); // Zero out buffer first
+	ANSICHAR KeyBytes[33]; // One extra byte for the string terminator
+	FMemory::Memzero(KeyBytes, sizeof(KeyBytes)); // Zero out buffer first
     
 	// Copy up to 32 characters of the provided key safely
 	int32 CharsToCopy = FMath::Min(InKey.Len(), 32);
 	FCStringAnsi::Strncpy(KeyBytes, TCHAR_TO_ANSI(*InKey), CharsToCopy + 1);
+	
+	// Hand AES exactly 32 bytes; the string overload asserts on shorter keys
+	FAES::FAESKey AesKey;
+	FMemory::Memcpy(AesKey.Key, KeyBytes, sizeof(AesKey.Key));
 
 	// 2. Convert the input source string into a raw UTF-8 byte array
 	FTCHARToUTF8 UTF8Data(*InString);
@@ -192,7 +205,7 @@ FString ULimenJsonBackendBridge::Encrypt(const FString& InString, const FString&
 	}
 
 	// 4. Execute native hardware-accelerated encryption directly on the block memory allocations
-	FAES::EncryptData(RawData.GetData(), RawData.Num(), KeyBytes);
+	FAES::EncryptData(RawData.GetData(), RawData.Num(), AesKey);
 
 	// 5. Convert the encrypted binary blob to a Base64 string so it doesn't break web routes
 	const FString EncryptedBase64 = FBase64::Encode(RawData);

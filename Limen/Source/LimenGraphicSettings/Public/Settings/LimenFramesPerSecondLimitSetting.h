@@ -26,8 +26,4 @@ protected:
 
 	/** Applies the selected maximum frame rate. */
 	virtual void ApplySettingImplementation(const bool bUserRequest) override;
-
-private:
-	/** Range used to clamp values accepted by this setting. */
-	FFloatRange	MinClampRange;
 };

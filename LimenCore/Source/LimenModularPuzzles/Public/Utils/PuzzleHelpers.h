@@ -56,8 +56,10 @@ struct FTimerGateState
 {
 	/** World time when all inputs most recently became true, or -1 when inactive. */
 	float TrueStartTime = -1.f;  // When inputs first became true
-	/** World time at which this gate last produced a true output. */
+	/** World time at which this gate's output last turned true. */
 	float LastOutputTime = -FLT_MAX;
 	/** Whether a latched gate has fired. */
 	bool  bLatched = false;
+	/** Whether a hold-mode gate is currently producing a true output. */
+	bool  bOutputActive = false;
 };

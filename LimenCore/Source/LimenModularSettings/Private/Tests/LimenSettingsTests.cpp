@@ -6,12 +6,19 @@
 #include "Engine/Engine.h"
 #include "Engine/LocalPlayer.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/EngineVersionComparison.h"
 
 #include <limits>
 
+#if UE_VERSION_OLDER_THAN(5, 5, 0)
+#define LIMEN_TEST_APPLICATION_CONTEXT_MASK EAutomationTestFlags::ApplicationContextMask
+#else
+#define LIMEN_TEST_APPLICATION_CONTEXT_MASK EAutomationTestFlags_ApplicationContextMask
+#endif
+
 /** @brief Verifies selection validation, pending state, apply, and reset behavior. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSelectionStateTest, "Limen.ModularSettings.Selection.ApplyState",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_TEST_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 /** @brief Runs selection setting validation, apply, and reset assertions. */
 bool FLimenSelectionStateTest::RunTest(const FString& Parameters)
@@ -36,7 +43,7 @@ bool FLimenSelectionStateTest::RunTest(const FString& Parameters)
 
 /** @brief Verifies numeric range validation, precision, and applied versus pending state. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenValueStateTest, "Limen.ModularSettings.Value.BoundsAndApplyState",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_TEST_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 /** @brief Runs numeric setting bounds, precision, and applied-state assertions. */
 bool FLimenValueStateTest::RunTest(const FString& Parameters)
@@ -63,7 +70,7 @@ bool FLimenValueStateTest::RunTest(const FString& Parameters)
 
 /** @brief Verifies setting registration, lookup, editability, and individual/bulk resets. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSettingsRegistryTest, "Limen.ModularSettings.RegisterAndReset",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_TEST_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 /** @brief Runs subsystem registration, lookup, editability, and reset assertions. */
 bool FLimenSettingsRegistryTest::RunTest(const FString& Parameters)
@@ -98,7 +105,7 @@ bool FLimenSettingsRegistryTest::RunTest(const FString& Parameters)
 
 /** @brief Verifies malformed and non-finite numeric ranges are rejected without changing setting state. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenValueInvalidRangeTest, "Limen.ModularSettings.Value.InvalidRanges",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_TEST_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 /** @brief Runs malformed and non-finite numeric range validation assertions. */
 bool FLimenValueInvalidRangeTest::RunTest(const FString& Parameters)
@@ -122,5 +129,7 @@ bool FLimenValueInvalidRangeTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Validation preserves applied value"), Setting->GetAppliedValue(), 0.25f);
 	return true;
 }
+
+#undef LIMEN_TEST_APPLICATION_CONTEXT_MASK
 
 #endif

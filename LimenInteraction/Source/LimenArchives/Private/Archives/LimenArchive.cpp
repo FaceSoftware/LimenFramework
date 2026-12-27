@@ -31,13 +31,13 @@ const FText& ULimenArchive::GetFullText() const
 {
 	if (!FullArchiveText.IsSet())
 	{
-		FString Result = TEXT("");
-		for (const FText& Paragraph : Paragraphs)
+		TArray<FText> Parts = Paragraphs;
+		if (!Parts.IsEmpty())
 		{
-			Result += Paragraph.ToString() + "\n\n";
+			Parts.Add(FText::GetEmpty());
 		}
 
-		FullArchiveText = FText::FromString(Result);
+		FullArchiveText = FText::Join(INVTEXT("\n\n"), Parts);
 	}
 
 	return FullArchiveText.GetValue();

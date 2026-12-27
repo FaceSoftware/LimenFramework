@@ -10,7 +10,11 @@ public class ProceduralMaps : ModuleRules
             new string[]
             {
                 "Core",
+                "CoreUObject",
+                "Engine",
+                "GameplayTags",
                 
+                "LimenCore",
                 "LimenLevelTransitions", 
                 "LimenSaveSystem",
             }
@@ -19,14 +23,10 @@ public class ProceduralMaps : ModuleRules
         PrivateDependencyModuleNames.AddRange(
             new string[]
             {
-                "CoreUObject",
-                "Engine",
                 "Slate",
                 "SlateCore",
                 "NavigationSystem",
-                "GameplayTags",
                 
-                "LimenCore",
                 "LimenGlobalRandomStream",
                 "LimenProceduralGeneration",
                 "ProceduralMesh",

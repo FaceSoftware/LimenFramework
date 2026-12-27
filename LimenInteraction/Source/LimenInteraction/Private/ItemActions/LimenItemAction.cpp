@@ -43,5 +43,7 @@ const FText& ULimenItemAction::GetDescription() const
 
 ALimenItemBase* ULimenItemAction::GetBoundItem() const
 {
-	return BoundItem.Get();
+	if (ALimenItemBase* Item = BoundItem.Get()) { return Item; }
+	// BoundItem is only set on the authority; actions are created with their item as outer.
+	return GetTypedOuter<ALimenItemBase>();
 }

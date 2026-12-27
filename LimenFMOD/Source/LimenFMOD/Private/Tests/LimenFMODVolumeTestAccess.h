@@ -55,6 +55,10 @@ struct FLimenFMODVolumeTestAccess
 	static void Allow(ALimenFMODAudioVolume* Volume, UClass* Class) { Volume->ActorsAllowedToTrigger.Add(Class); }
 	/** Returns the tracked intersection count. */
 	static int32 Count(const ALimenFMODAudioVolume* Volume) { return Volume->IntersectingVolumes.Num(); }
+	/** Returns the number of tracked triggering actors. */
+	static int32 TriggeringCount(const ALimenFMODAudioVolume* Volume) { return Volume->TriggeringActors.Num(); }
+	/** Exposes the production priority-suppression check. */
+	static bool IsSuppressed(const ALimenFMODAudioVolume* Volume) { return Volume->IsSuppressed(); }
 	/** Adds an invalid weak volume entry to test stale-entry cleanup. */
 	static void AddInvalid(ALimenFMODAudioVolume* Volume) { Volume->IntersectingVolumes.AddDefaulted(); }
 	/** Sends a begin-overlap callback through the production handler. */

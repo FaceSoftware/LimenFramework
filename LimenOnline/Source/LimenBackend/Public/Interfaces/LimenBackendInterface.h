@@ -73,13 +73,14 @@ public:
 	virtual int32 GetTargetPort() const = 0;
 	/** @brief Checks whether HTTPS is enabled. @return True if secure connections are enabled. */
 	virtual bool IsUsingSecureConnection() const = 0;
-	/** @brief Retrieves a global header.
-	 * @param OutHeaderName Receives the header name.
-	 * @param OutHeaderValue Receives the header value.
+	/** @brief Looks up a default request header by name.
+	 * @param HeaderName Header key to look up.
+	 * @param OutHeaderValue Receives the header value; emptied when the header is not configured.
+	 * @return True when the header is configured.
 	 */
-	virtual void GetGlobalHeader(FString& OutHeaderName, FString& OutHeaderValue) const = 0;
-	/** @brief Retrieves the configured default request timeout. */
-	virtual void GetRequestTimeout() const = 0;
+	virtual bool GetGlobalHeader(const FString& HeaderName, FString& OutHeaderValue) const = 0;
+	/** @brief Gets the configured default request timeout. @return Timeout in seconds. */
+	virtual float GetRequestTimeout() const = 0;
 	
 #pragma endregion
 	

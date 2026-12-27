@@ -4,7 +4,9 @@
 
 #include "CoreMinimal.h"
 #include "Framework/Application/IInputProcessor.h"
+#include "Tickable.h"
 #include "UObject/Object.h"
+#include "UObject/StrongObjectPtr.h"
 #include "LimenLoadingScreenLiaison.generated.h"
 
 
@@ -54,9 +56,42 @@ public:
 };
 
 /**
+ * @brief Input processor that requests skipping the loading screen on configured keys.
+ * When KeysToDismiss is empty, any key or mouse button triggers the skip.
+ */
+class FLimenSkipInputProcessor final : public IInputProcessor
+{
+public:
+	/**
+	 * @param InKeysToDismiss Keys that request a skip; empty means any input skips.
+	 * @param InOnSkipRequested Callback invoked when a dismiss input is detected.
+	 */
+	explicit FLimenSkipInputProcessor(TSet<FKey> InKeysToDismiss, TFunction<void()> InOnSkipRequested);
+
+	/** @brief No-op; skipping is handled through key and mouse events only. */
+	virtual void Tick(const float DeltaTime, FSlateApplication& SlateApp, TSharedRef<ICursor> Cursor) override;
+	/** @brief Requests a skip when a non-repeat key press matches the dismiss set. */
+	virtual bool HandleKeyDownEvent(FSlateApplication& SlateApp, const FKeyEvent& InKeyEvent) override;
+	/** @brief Requests a skip when a non-repeat mouse button press matches the dismiss set. */
+	virtual bool HandleMouseButtonDownEvent(FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override;
+	/** @brief Returns the debug name of this input processor. */
+	virtual const TCHAR* GetDebugName() const override { return TEXT("FLimenSkipInputProcessor"); }
+
+private:
+	/** @brief Keys that request a skip; empty means any input skips. */
+	TSet<FKey> KeysToDismiss;
+	/** @brief Callback invoked when a dismiss input is detected. */
+	TFunction<void()> OnSkipRequested;
+	
+	/** @brief Invokes the skip callback if the key is in the dismiss set (or the set is empty). */
+	bool ProcessKey(const FKey& InKey);
+};
+
+/**
  * @brief Loading screen backend that ticks a UMG widget itself (Lyra-style approach).
- * Shows the widget while level streaming, PSO precompilation or async initializers are pending,
- * and hides it once all work is done and the minimum display time has elapsed.
+ * Shows the widget while level streaming, PSO precompilation or async initializers are pending.
+ * Once all work is done, Timed screens hide after their display times, Dismissable screens also
+ * hide on a dismiss key, and Persistent screens hide only on a dismiss key.
  */
 UCLASS()
 class ULimenLyraLikeLoadingScreenLiaison : public ULimenLoadingScreenLiaison, public FTickableGameObject
@@ -119,7 +154,7 @@ private:
 	/** @brief Broadcast once the current transition's loading work completes. */
 	FLoadingCompleted OnLoadingCompleted;
 	
-	/** @brief Input preprocessor that swallows all input while the loading screen is up. */
+	/** @brief Input preprocessor that swallows input (except releases) while the loading screen is up. */
 	TSharedPtr<IInputProcessor> InputPreProcessor;
 	
 	/** @brief Cached state for the current transition, reset between transitions. */
@@ -139,6 +174,12 @@ private:
 		uint8 bIsPreLoadingLevel : 1;
 		/** @brief True once the screen has been told to hide, preventing duplicate hide handling. */
 		uint8 bIsLoadingScreenNotifiedToHide : 1;
+		/** @brief True when the last evaluation found no pending loading work. */
+		uint8 bWorkComplete : 1;
+		/** @brief True once a dismiss input was received after the work completed. */
+		uint8 bSkipRequested : 1;
+		/** @brief True once the loading completed delegate was broadcast for this transition. */
+		uint8 bCompletionNotified : 1;
 	}
 	Cache{};
 	
@@ -152,16 +193,20 @@ private:
 	
 	/** @brief Creates and shows the loading screen widget for the current parameters. */
 	void DisplayLoadingScreen();
-	/** @brief Hides the widget and broadcasts the loading completed delegate. */
+	/** @brief Hides the widget and broadcasts the loading completed delegate if not already done. */
 	void HideLoadingScreen();
+	/** @brief Broadcasts the loading completed delegate at most once per transition. */
+	void NotifyLoadingCompleted();
 
 	/** @brief Determines whether the loading screen should currently be shown. */
 	bool ShouldShowLoadingScreen() const;
 	
-	/** @brief Registers an input preprocessor that swallows all player input. */
+	/** @brief Registers an input preprocessor that swallows player input and detects dismiss keys. */
 	void BlockInput();
-	/** @brief Unregisters the input-swallowing preprocessor, if any. */
+	/** @brief Unregisters the input-swallowing preprocessor, if any, and flushes pressed keys. */
 	void UnblockInput();
+	/** @brief Records a dismiss request; ignored while loading work is pending. */
+	void HandleSkipRequested();
 
 	/** @brief Toggles world rendering and high-priority streaming to match the loading screen state. */
 	void ChangePerformanceSettings(bool bEnablingLoadingScreen) const;
@@ -176,38 +221,6 @@ UCLASS()
 class ULimenMoviePlayerLoadingScreenLiaison : public ULimenLoadingScreenLiaison
 {
 	GENERATED_BODY()
-	
-	/**
-	 * @brief Input processor that requests skipping the loading screen on configured keys.
-	 * When KeysToDismiss is empty, any key or mouse button triggers the skip.
-	 */
-	class FSkipInputProcessor final : public IInputProcessor
-	{
-	public:
-		/**
-		 * @param InKeysToDismiss Keys that request a skip; empty means any input skips.
-		 * @param InOnSkipRequested Callback invoked when a dismiss input is detected.
-		 */
-		explicit FSkipInputProcessor(TSet<FKey> InKeysToDismiss, TFunction<void()> InOnSkipRequested);
-
-		/** @brief No-op; skipping is handled through key and mouse events only. */
-		virtual void Tick(const float DeltaTime, FSlateApplication& SlateApp, TSharedRef<ICursor> Cursor) override;
-		/** @brief Requests a skip when a non-repeat key press matches the dismiss set. */
-		virtual bool HandleKeyDownEvent(FSlateApplication& SlateApp, const FKeyEvent& InKeyEvent) override;
-		/** @brief Requests a skip when a non-repeat mouse button press matches the dismiss set. */
-		virtual bool HandleMouseButtonDownEvent(FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override;
-		/** @brief Returns the debug name of this input processor. */
-		virtual const TCHAR* GetDebugName() const override { return TEXT("ULimenMoviePlayerLoadingScreenLiaison::FSkipInputProcessor"); }
-
-	private:
-		/** @brief Keys that request a skip; empty means any input skips. */
-		TSet<FKey> KeysToDismiss;
-		/** @brief Callback invoked when a dismiss input is detected. */
-		TFunction<void()> OnSkipRequested;
-		
-		/** @brief Invokes the skip callback if the key is in the dismiss set (or the set is empty). */
-		bool ProcessKey(const FKey& InKey);
-	};
 
 public:
 	/** @brief Constructor. */
@@ -282,7 +295,7 @@ private:
 		uint8 bLoadingScreenHiding : 1 = false;
 		
 		/** @brief Input processor requesting skips, active when the screen can be dismissed. */
-		TSharedPtr<FSkipInputProcessor> SkipInputProcessor;
+		TSharedPtr<FLimenSkipInputProcessor> SkipInputProcessor;
 	}
 	Cache;
 	

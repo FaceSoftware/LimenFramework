@@ -7,6 +7,8 @@
 #include "Components/LimenObjectiveComponent.h"
 #include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
+#include "LogMacros/LimenLogMacros.h"
+#include "LogMacros/LimenObjectivesLogMacros.h"
 
 
 ALimenObjectivesManager::ALimenObjectivesManager()
@@ -22,10 +24,23 @@ void ALimenObjectivesManager::Start()
 	for (const auto& ObjectiveClass : ObjectivesClassList)
 	{
 		ALimenObjective* NewObjective = GetWorld()->SpawnActorDeferred<ALimenObjective>(ObjectiveClass, FTransform::Identity, this);
+		if (NewObjective == nullptr)
+		{
+			LIMEN_LOG(LogLimenObjectives, Warning, this, TEXT("Failed to spawn objective of class %s"), *GetNameSafe(ObjectiveClass))
+			continue;
+		}
+
 		NewObjective->OnObjectiveAdded.AddUniqueDynamic(this, &ThisClass::ObjectiveAdded);
 		NewObjective->FinishSpawning(FTransform::Identity, false);
 		
-		ObjectiveInstances.Push(NewObjective);
+		if (IsValid(NewObjective) && NewObjective->HasInitialized())
+		{
+			ObjectiveInstances.Push(NewObjective);
+		}
+		else
+		{
+			LIMEN_LOG(LogLimenObjectives, Warning, this, TEXT("Objective of class %s failed to initialize"), *GetNameSafe(ObjectiveClass))
+		}
 	}
 
 	OnInitialized.Broadcast(this);
@@ -94,7 +109,12 @@ void ALimenObjectivesManager::ObjectiveAdded(ALimenObjective* Objective, const F
 		return;
 	}
 
-	check(Objective->GetBoundPawn() != nullptr);
+	// A pawnless bind is valid: the objective stays in progress and untracked until TrackObjective is called for it
+	if (Objective->GetBoundPawn() == nullptr)
+	{
+		LIMEN_LOG(LogLimenObjectives, Warning, this, TEXT("Objective %s was bound without a pawn and is not tracked"), *Objective->GetName())
+		return;
+	}
 	
 	if (ULimenObjectiveComponent* ObjectiveInventory = Objective->GetBoundPawn()->GetComponentByClass<ULimenObjectiveComponent>();
 		ObjectiveInventory != nullptr)

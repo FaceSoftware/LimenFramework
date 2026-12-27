@@ -104,6 +104,8 @@ void ULimenLineTraceFireMethod::ProcessFire(AController* Controller, APawn* Pawn
 	FDamageParameters DamageParams;
 	
 	const float ImpactDamageFalloffMultiplier = Weapon->GetImpactDamageFalloffMultiplier();
+	const float DistanceDamageFalloffMultiplier = Weapon->GetDistanceDamageFalloffMultiplier();
+	const float WeaponRange = Weapon->GetWeaponRange();
 
 	for (int i = 0; i < OutHits.Num(); ++i)
 	{
@@ -126,6 +128,12 @@ void ULimenLineTraceFireMethod::ProcessFire(AController* Controller, APawn* Pawn
 			DamageParams.DamageValue = CurrentDamageWithFalloff * N;
 		}
 
+		if (WeaponRange > 0.f)
+		{
+			DamageParams.DamageValue *= FMath::Lerp(1.f, DistanceDamageFalloffMultiplier,
+				FMath::Clamp(OutHits[i].Distance / WeaponRange, 0.f, 1.f));
+		}
+
 		DamageParams.HitBoneName = OutHits[i].BoneName;
 		DamageParams.HitComponent = OutHits[i].Component;
 		DamageParams.DamageDirection = (Start - OutHits[i].ImpactPoint).Rotation();
@@ -144,13 +152,13 @@ void ULimenLineTraceFireMethod::ProcessFire(AController* Controller, APawn* Pawn
 		DamageCount++;
 	}
 
-	FVector FirstImpactPoint = End;
+	const FHitResult* BlockingHit = OutHits.FindByPredicate([](const FHitResult& Hit) { return Hit.bBlockingHit; });
+	const FVector TracerEnd = BlockingHit ? FVector(BlockingHit->ImpactPoint) : End;
 	FVector LastImpactPoint = End;
 
 	if (!OutHits.IsEmpty())
 	{
 		const FHitResult& LastHit = OutHits[OutHits.Num() - 1];
-		FirstImpactPoint = OutHits[0].ImpactPoint;
 		LastImpactPoint = LastHit.ImpactPoint;
 
 		if (LastHit.GetComponent() && LastHit.GetComponent()->IsA<UStaticMeshComponent>() && BulletHoleDecalMaterial)
@@ -162,7 +170,7 @@ void ULimenLineTraceFireMethod::ProcessFire(AController* Controller, APawn* Pawn
 
 	if (BulletTracer)
 	{
-		Multicast_SpawnBulletTracer(Weapon, FirstImpactPoint);
+		Multicast_SpawnBulletTracer(Weapon, TracerEnd);
 	}
 
 
@@ -178,7 +186,7 @@ void ULimenLineTraceFireMethod::Tick(const float DeltaTime)
 	if (!FMath::IsFinite(DeltaTime) || DeltaTime < 0.f) { return; }
 	for (int32 i = Tracers.Num() - 1; i >= 0; --i)
 	{
-		auto& [Tracer, Lifetime, Direction] = Tracers[i];
+		auto& [Tracer, Lifetime, Direction, RemainingDistance] = Tracers[i];
 		if (!IsValid(Tracer)) { Tracers.RemoveAt(i, EAllowShrinking::No); continue; }
 
 		if (Lifetime == 0.f)
@@ -187,11 +195,13 @@ void ULimenLineTraceFireMethod::Tick(const float DeltaTime)
 			continue;
 		}
 
-		const FVector NewLocation = Tracer->GetComponentLocation() + Direction * BulletTracerSpeed * DeltaTime;
+		const float Step = FMath::Min(BulletTracerSpeed * DeltaTime, RemainingDistance);
+		const FVector NewLocation = Tracer->GetComponentLocation() + Direction * Step;
 		Tracer->SetWorldLocation(NewLocation);
+		RemainingDistance -= Step;
     	
 		Lifetime += DeltaTime;
-		if (Lifetime >= TracerLifetimeSeconds)
+		if (RemainingDistance <= 0.f || Lifetime >= TracerLifetimeSeconds)
 		{
 			Tracer->DestroyComponent();
 			Tracer = nullptr;
@@ -232,19 +242,23 @@ UWorld* ULimenLineTraceFireMethod::GetTickableGameObjectWorld() const
 
 void ULimenLineTraceFireMethod::Multicast_SpawnBulletTracer_Implementation(const ALimenWeapon* Weapon, const FVector& End)
 {
-	if (!BulletTracer) return;
+	if (!BulletTracer || !IsValid(Weapon)) return;
 
 	FVector Start;
-	FRotator Direction;
-	Weapon->GetFiringLocationAndDirection(Start, Direction);
+	FRotator ViewRotation;
+	if (!Weapon->GetFiringLocationAndDirection(Start, ViewRotation)) return;
+
+	const FVector ToEnd = End - Start;
+	const FVector Direction = ToEnd.GetSafeNormal();
 
 	FTracerData Data;
 	Data.Tracer = UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(),BulletTracer.Get(),
-																			Start, Direction,
+																			Start, Direction.Rotation(),
 																			FVector::OneVector, false);
 	if (!Data.Tracer) return;
 
-	Data.Direction = Direction.Vector();
+	Data.Direction = Direction;
+	Data.RemainingDistance = static_cast<float>(ToEnd.Size());
 	Tracers.Push(Data);
 }
 

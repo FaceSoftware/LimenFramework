@@ -38,6 +38,25 @@ protected:
 	virtual void GenerateMap(const UProceduralMapParameters* MapParameters, ULimenProceduralMap* OutGeneratedMap) override;
 };
 
+/** @brief Test manager running a callback from BeginPlay, while the builder is still spawning it. */
+UCLASS(Transient, NotBlueprintable)
+class ALimenReentrantMapManager : public ALimenProceduralMapManager
+{
+	GENERATED_BODY()
+
+public:
+	/** @brief Invoked from BeginPlay when set. */
+	static inline TFunction<void()> OnBeginPlay;
+
+protected:
+	/** @brief Runs the configured callback. */
+	virtual void BeginPlay() override
+	{
+		Super::BeginPlay();
+		if (OnBeginPlay) { OnBeginPlay(); }
+	}
+};
+
 /** @brief Test parameters controlling room generation for transient content tests. */
 UCLASS(Transient, NotBlueprintable)
 class ULimenTransientContentParameters : public UProceduralMapParameters
@@ -58,8 +77,13 @@ public:
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMesh> Mesh;
 
+	/** @brief Manager class spawned for built maps. */
+	TSubclassOf<ALimenProceduralMapManager> ManagerClass = ALimenProceduralMapManager::StaticClass();
+
 	/** @brief Returns the transient test algorithm class. */
 	virtual TSubclassOf<ULimenMapAlgorithm> GetGenerationAlgorithm() const override { return ULimenTransientContentAlgorithm::StaticClass(); }
+	/** @brief Returns the configured manager class. */
+	virtual TSubclassOf<ALimenProceduralMapManager> GetManagerClass() const override { return ManagerClass; }
 };
 
 inline void ULimenTransientContentAlgorithm::GenerateMap(const UProceduralMapParameters* MapParameters, ULimenProceduralMap* OutGeneratedMap)

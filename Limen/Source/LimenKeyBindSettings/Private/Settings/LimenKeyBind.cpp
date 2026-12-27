@@ -57,37 +57,16 @@ void ULimenKeyBind::Serialize(FArchive& Ar)
 	AppliedKeyMappingCopy.Serialize(Ar);
 }
 
-// Finds and stores the configured default mapping for this input action.
+// Reports a setting that was not initialized with a default mapping.
 void ULimenKeyBind::SetDefaults()
 {
 	Super::SetDefaults();
 
-	if (DefaultKeyMappingCopy.Action != nullptr) { return; }
-	
-	bool bFound = false;
-	for (auto& InputMappingContextSoftPtr : GetDefault<ULimenKeyBindDeveloperSettings>()->GetAllInputMappingContexts())
+	if (DefaultKeyMappingCopy.Action == nullptr)
 	{
-		if (InputMappingContextSoftPtr.IsNull())
-		{
-			continue;
-		}
-
-		for (const TStrongObjectPtr MappingContextPtr(InputMappingContextSoftPtr.LoadSynchronous()); auto& Mapping : MappingContextPtr->GetMappings())
-		{
-			if (Mapping.Action != DefaultKeyMappingCopy.Action)
-			{
-				continue;
-			}
-
-			bFound = true;
-			DefaultKeyMappingCopy = Mapping;
-			break;
-		}
-
-		if (bFound) { break; }
+		ULimenCoreStatics::LimenLog(this, FString::Printf(TEXT("No default input action for '%s' keybind"), *GetDisplayName().ToString()), ELogType::Error);
+		return;
 	}
-	
-	checkf(bFound, TEXT("Unbound input action!"));
 }
 
 // Combines base editability with the mappable-key-specific edit flag.
@@ -141,10 +120,10 @@ bool ULimenKeyBind::SetNewValue(const FEnhancedActionKeyMapping& NewValue)
 	return true;
 }
 
-// Rejects mappings that use the invalid key sentinel.
+// Rejects the invalid key sentinel and mappings that do not keep this setting's action.
 bool ULimenKeyBind::IsValueValid(const FEnhancedActionKeyMapping& Test)
 {
-	return Test.Key != EKeys::Invalid;
+	return Test.Key != EKeys::Invalid && Test.Action != nullptr && Test.Action == DefaultKeyMappingCopy.Action;
 }
 
 // Returns an empty list because key mappings are edited as complete mapping values.

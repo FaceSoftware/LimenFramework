@@ -3,9 +3,11 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "LimenInteractionDetectionTestTypes.h"
+#include "Tests/LimenInventoryNetworkTestTypes.h"
 #include "Components/BoxComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/AutomationTest.h"
@@ -321,6 +323,61 @@ bool FLimenDetectionNegativeTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("Authored physics interaction flag honored"), Area->AllowPhysicsInteraction());
 	Area->EnablePhysicsInteraction(false);
 	TestFalse(TEXT("Physics interaction can be disabled"), Area->AllowPhysicsInteraction());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenDerivedComponentQueryTest, "Limen.Interaction.Detection.DerivedComponentQuery",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+/** Verifies typed component queries return only components of the requested type. */
+bool FLimenDerivedComponentQueryTest::RunTest(const FString& Parameters)
+{
+	FDetectionWorld Context;
+	auto* Item = Context.Spawn<ALimenNetworkTestItem>();
+	auto* Area = Context.Area(Item);
+	auto* Plain = NewObject<ULimenInteractableComponent>(Item);
+	Plain->RegisterComponent();
+	const TArray<ULimenDetectionTestArea*> Derived = Item->GetInteractableComponents<ULimenDetectionTestArea>();
+	TestTrue(TEXT("Only the derived component is returned, without null entries"), Derived.Num() == 1 && Derived[0] == Area);
+	TestEqual(TEXT("Base query returns every component"),
+		Item->GetInteractableComponents<ULimenInteractableComponent>().Num(), 2);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProxyCloneInteractionTest, "Limen.Interaction.Detection.ProxyCloneSpawnsOnce",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+/** Verifies interacting with the clone of a proxy does not spawn another clone. */
+bool FLimenProxyCloneInteractionTest::RunTest(const FString& Parameters)
+{
+	FDetectionWorld Context;
+	auto* Pawn = Context.Spawn<ALimenDetectionTestPawn>();
+	auto* Source = Context.Detector<ULimenDetectionTestFixed>(Pawn);
+	auto* Proxy = Context.Spawn<ALimenDetectionTestProxyTarget>();
+	auto* ProxyArea = CastChecked<ULimenDetectionTestArea>(Proxy->GetRootComponent());
+	ProxyArea->SetUsedAsProxy(true);
+	Source->Target = ProxyArea;
+	Source->Interact();
+	Source->StopInteraction();
+
+	TArray<ALimenDetectionTestProxyTarget*> Clones;
+	for (TActorIterator<ALimenDetectionTestProxyTarget> It(Context.World); It; ++It)
+	{
+		if (*It != Proxy) { Clones.Add(*It); }
+	}
+	if (!TestEqual(TEXT("Proxy interaction spawns one clone"), Clones.Num(), 1)) { return false; }
+
+	auto* CloneArea = CastChecked<ULimenDetectionTestArea>(Clones[0]->GetRootComponent());
+	TestFalse(TEXT("Clone is not a proxy"), CloneArea->UsedAsProxyInteractable());
+	Source->Target = CloneArea;
+	Source->Interact();
+	TestTrue(TEXT("Clone receives the interaction"), CloneArea->IsBeingInteracted());
+	Source->StopInteraction();
+
+	int32 TargetCount = 0;
+	for (TActorIterator<ALimenDetectionTestProxyTarget> It(Context.World); It; ++It) { ++TargetCount; }
+	TestEqual(TEXT("Interacting with the clone spawns nothing more"), TargetCount, 2);
+	TestFalse(TEXT("Clone stays visible"), Clones[0]->IsHidden());
 	return true;
 }
 

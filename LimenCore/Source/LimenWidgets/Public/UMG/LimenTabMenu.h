@@ -144,8 +144,8 @@ private:
 	/** Handles tab unselection notifications. */
 	UFUNCTION() void ButtonUnselected(ULimenButton* Button);
 
-	/** Creates and registers a tab's content widget. */
-	UWidget* AddTab_Internal(const FTabData& TabData);
+	/** Creates a tab's widgets and registers them at the supplied live index. */
+	UWidget* AddTab_Internal(const FTabData& TabData, int32 Index);
 	/** Activates the tab at the supplied index. */
 	bool SetActiveTab_Internal(const int32 Index);
 	/** Activates the first available tab. */

@@ -38,6 +38,13 @@ void ULimenSubtitle::SetSubtitleData(const UDataTable* InSubtitleData)
 		return;
 	}
 	
+	if (GetWorld() != nullptr)
+	{
+		StopDisplayingSubtitles();
+	}
+	SubtitleRows.Reset();
+	SubtitleIndex = 0;
+	
 	SubtitleData = TStrongObjectPtr(InSubtitleData);
 	SubtitleData->GetAllRows(TEXT("SubtitleData"), SubtitleRows);
 }
@@ -51,7 +58,7 @@ void ULimenSubtitle::StartDisplayingSubtitles()
 	
 	SubtitleIndex = 0;
 	
-	if (const FLimenDialogueCue* CurrentCue = SubtitleRows[SubtitleIndex]; !FMath::IsNearlyZero(CurrentCue->StartTime))
+	if (const FLimenDialogueCue* CurrentCue = SubtitleRows[SubtitleIndex]; CurrentCue != nullptr && CurrentCue->StartTime > 0.f && !FMath::IsNearlyZero(CurrentCue->StartTime))
 	{		
 		FTimerManager& TimerManager = GetWorld()->GetTimerManager();
 		TimerManager.SetTimer(CurrentCueTimerHandle, this, &ThisClass::ShowCurrentSubtitle, CurrentCue->StartTime, false);
@@ -79,16 +86,16 @@ void ULimenSubtitle::ShowCurrentSubtitle()
 	if (CurrentCue == nullptr)
 	{
 		const FName RowName = SubtitleData->GetRowNames()[SubtitleIndex];
-		LIMEN_LOG(LogLimen, Error, this, TEXT("Unable to get subtitle data table row with name \"%p\""), &RowName);
-	}
-	else
-	{
-		ShowWidget();
-		SubtitleCueSet(*CurrentCue);
+		LIMEN_LOG(LogLimen, Error, this, TEXT("Unable to get subtitle data table row with name \"%s\""), *RowName.ToString());
+		OnSubtitleFinish.Broadcast(this);
+		return;
 	}
 	
+	ShowWidget();
+	SubtitleCueSet(*CurrentCue);
+	
 	const float CueDuration = CurrentCue->EndTime - CurrentCue->StartTime;
-	if (FMath::IsNearlyZero(CueDuration))
+	if (CueDuration <= 0.f || FMath::IsNearlyZero(CueDuration))
 	{
 		// Kind of unnecessary because a cue should be displayed more than 0 seconds...
 		// But in case that happens, this check will prevent things from breaking here.
@@ -113,9 +120,14 @@ void ULimenSubtitle::HideCurrentSubtitle()
 	}
 	
 	const FLimenDialogueCue* NextCue = SubtitleRows[SubtitleIndex];
+	if (NextCue == nullptr)
+	{
+		ShowCurrentSubtitle();
+		return;
+	}
 
 	const float SecondsUntilNextCue = NextCue->StartTime - CurrentCue->EndTime;
-	if (FMath::IsNearlyZero(SecondsUntilNextCue))
+	if (SecondsUntilNextCue <= 0.f || FMath::IsNearlyZero(SecondsUntilNextCue))
 	{
 		ShowCurrentSubtitle();
 		return;

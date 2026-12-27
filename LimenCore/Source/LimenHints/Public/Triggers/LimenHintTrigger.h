@@ -35,7 +35,7 @@ protected:
 
 	/** @brief Returns the hint instance, optionally casting it to a derived hint type. */
 	template<typename T = ULimenHint>
-	ULimenHint* GetHintInstance() const
+	T* GetHintInstance() const
 	{
 		if constexpr (std::is_same_v<T, ULimenHint>)
 		{

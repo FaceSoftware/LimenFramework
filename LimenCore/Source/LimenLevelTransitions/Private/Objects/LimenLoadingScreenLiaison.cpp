@@ -16,8 +16,11 @@
 #include "MoviePlayer.h"
 #include "Components/ActorComponent.h"
 #include "Engine/GameInstance.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/WorldSettings.h"
 #include "Interface/LimenAsyncInitializer.h"
 
 
@@ -42,21 +45,45 @@ namespace
 		return false;
 	}
 
+	// Swallows input while the loading screen is up. Releases pass through so inputs held beforehand can be let go.
 	class FLimenLoadingScreenInputPreProcessor final : public IInputProcessor
 	{
 	public:
+		// InSkipProcessor is optional; it sees presses before they are swallowed.
+		explicit FLimenLoadingScreenInputPreProcessor(TSharedPtr<FLimenSkipInputProcessor> InSkipProcessor)
+			: SkipProcessor(MoveTemp(InSkipProcessor))
+		{
+		}
+
 		virtual void Tick(const float DeltaTime, FSlateApplication& SlateApp, TSharedRef<ICursor> Cursor) override {}
-		virtual bool HandleKeyDownEvent(FSlateApplication& SlateApp, const FKeyEvent& InKeyEvent) override { return false; }
+		virtual bool HandleKeyDownEvent(FSlateApplication& SlateApp, const FKeyEvent& InKeyEvent) override
+		{
+			if (SkipProcessor.IsValid()) { SkipProcessor->HandleKeyDownEvent(SlateApp, InKeyEvent); }
+			return true;
+		}
 		virtual bool HandleKeyUpEvent(FSlateApplication& SlateApp, const FKeyEvent& InKeyEvent) override { return false; }
-		virtual bool HandleAnalogInputEvent(FSlateApplication& SlateApp, const FAnalogInputEvent& InAnalogInputEvent) override { return false; }
-		virtual bool HandleMouseMoveEvent(FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override { return false; }
-		virtual bool HandleMouseButtonDownEvent( FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override { return false; }
+		virtual bool HandleAnalogInputEvent(FSlateApplication& SlateApp, const FAnalogInputEvent& InAnalogInputEvent) override { return true; }
+		virtual bool HandleMouseMoveEvent(FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override { return true; }
+		virtual bool HandleMouseButtonDownEvent( FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override
+		{
+			if (SkipProcessor.IsValid()) { SkipProcessor->HandleMouseButtonDownEvent(SlateApp, MouseEvent); }
+			return true;
+		}
 		virtual bool HandleMouseButtonUpEvent( FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override { return false; }
-		virtual bool HandleMouseButtonDoubleClickEvent(FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override { return false; }
-		virtual bool HandleMouseWheelOrGestureEvent(FSlateApplication& SlateApp, const FPointerEvent& InWheelEvent, const FPointerEvent* InGestureEvent) override { return false; }
-		virtual bool HandleMotionDetectedEvent(FSlateApplication& SlateApp, const FMotionEvent& MotionEvent) override { return false; }
+		virtual bool HandleMouseButtonDoubleClickEvent(FSlateApplication& SlateApp, const FPointerEvent& MouseEvent) override { return true; }
+		virtual bool HandleMouseWheelOrGestureEvent(FSlateApplication& SlateApp, const FPointerEvent& InWheelEvent, const FPointerEvent* InGestureEvent) override { return true; }
+		virtual bool HandleMotionDetectedEvent(FSlateApplication& SlateApp, const FMotionEvent& MotionEvent) override { return true; }
 		virtual const TCHAR* GetDebugName() const override { return TEXT("FLimenLoadingScreenInputPreProcessor"); }
+
+	private:
+		TSharedPtr<FLimenSkipInputProcessor> SkipProcessor;
 	};
+
+	// Exact package match, so an entry for a map does not also match maps that share its name as a prefix.
+	bool IsSameMap(const FString& MapName, const TSoftObjectPtr<UWorld>& Key)
+	{
+		return UWorld::RemovePIEPrefix(MapName).Equals(Key.GetLongPackageName(), ESearchCase::IgnoreCase);
+	}
 }
 
 UWorld* ULimenLoadingScreenLiaison::GetWorld() const
@@ -88,6 +115,7 @@ void ULimenLyraLikeLoadingScreenLiaison::Initialize(
 void ULimenLyraLikeLoadingScreenLiaison::Deinitialize()
 {
 	SetTickableTickType(ETickableTickType::Never);
+	ChangePerformanceSettings(false);
 	if (LoadingScreenWidget.IsValid()) { LoadingScreenWidget->HideWidget(true, true); }
 	LoadingScreenWidget.Reset();
 	CurrentLoadingScreenSettings.Reset();
@@ -212,7 +240,15 @@ void ULimenLyraLikeLoadingScreenLiaison::TickLoadingScreen(float DeltaTime)
 		DisplayLoadingScreen();
 		Cache.bIsLoadingScreenNotifiedToHide = false;
 	}
-	else if (!bShouldShow && IsLoadingScreenActive() && !Cache.bIsLoadingScreenNotifiedToHide)
+	
+	if (Cache.bWorkComplete)
+	{
+		NotifyLoadingCompleted();
+		// A listener may have torn down or restarted the transition.
+		if (!Cache.bCompletionNotified || !CurrentLoadingScreenSettings.IsValid()) { return; }
+	}
+	
+	if (!bShouldShow && IsLoadingScreenActive() && !Cache.bIsLoadingScreenNotifiedToHide)
 	{
 		Cache.bIsLoadingScreenNotifiedToHide = true;
 		Cache.TotalPSOs = 0;
@@ -229,14 +265,15 @@ void ULimenLyraLikeLoadingScreenLiaison::TickLoadingScreen(float DeltaTime)
 void ULimenLyraLikeLoadingScreenLiaison::HandlePreLoadMap(const FWorldContext& WorldContext, const FString& MapName)
 {
 	if (!LoadingScreenData || !DefaultLoadingScreen) { return; }
+	ChangePerformanceSettings(false);
+	UnblockInput();
 	if (LoadingScreenWidget.IsValid()) { LoadingScreenWidget->HideWidget(true, true); }
 	LoadingScreenWidget.Reset();
 	CurrentLoadingScreenSettings.Reset();
 	Cache = {};
 	for (const TTuple<TSoftObjectPtr<UWorld>, TSoftObjectPtr<ULimenLoadingScreenParameters>>& MapLoadingScreen : *LoadingScreenData)
 	{
-		if (MapName.Contains(MapLoadingScreen.Key.GetLongPackageName()) &&
-			MapName.Contains(MapLoadingScreen.Key.GetAssetName()))
+		if (IsSameMap(MapName, MapLoadingScreen.Key))
 		{
 			CurrentLoadingScreenSettings = TStrongObjectPtr(MapLoadingScreen.Value.LoadSynchronous());
 			break;
@@ -262,6 +299,8 @@ void ULimenLyraLikeLoadingScreenLiaison::HandlePreLoadMap(const FWorldContext& W
 void ULimenLyraLikeLoadingScreenLiaison::HandlePostLoadMap(UWorld* World)
 {
 	Cache.bIsPreLoadingLevel = false;
+	// The new world's WorldSettings does not carry the streaming priority flag.
+	if (IsLoadingScreenActive()) { ChangePerformanceSettings(true); }
 	if (GEngine) { GEngine->ForceGarbageCollection(true); }
 }
 
@@ -279,6 +318,8 @@ void ULimenLyraLikeLoadingScreenLiaison::DisplayLoadingScreen()
 	LoadingScreenWidget = Cast<ULimenLoadingScreenWidget>(Instance);
 	if (!LoadingScreenWidget.IsValid()) { return; }
 	LoadingScreenWidget->ShowWidget();
+	BlockInput();
+	ChangePerformanceSettings(true);
 	
 	FSlateApplication::Get().Tick();
 	
@@ -297,40 +338,49 @@ void ULimenLyraLikeLoadingScreenLiaison::DisplayLoadingScreen()
 void ULimenLyraLikeLoadingScreenLiaison::HideLoadingScreen()
 {	
 	Cache.bIsLoadingScreenNotifiedToHide = true;
+	ChangePerformanceSettings(false);
+	UnblockInput();
 	if (LoadingScreenWidget.IsValid())
 	{
 		LoadingScreenWidget->HideWidget(false);
 		LoadingScreenWidget.Reset();
 	}
+	NotifyLoadingCompleted();
+}
+
+void ULimenLyraLikeLoadingScreenLiaison::NotifyLoadingCompleted()
+{
+	if (Cache.bCompletionNotified) { return; }
+	Cache.bCompletionNotified = true;
 	OnLoadingCompleted.Broadcast();
 }
 
 bool ULimenLyraLikeLoadingScreenLiaison::ShouldShowLoadingScreen() const
 {
 	if (!CurrentLoadingScreenSettings.IsValid() || !GetWorld()) { return false; }
+	
+	bool bWorkPending = Cache.bIsPreLoadingLevel;
+#if !WITH_EDITOR
+	bWorkPending = bWorkPending || FShaderPipelineCache::NumPrecompilesRemaining() > 0;
+#endif
+	bWorkPending = bWorkPending || HasPendingInitializers(GetWorld());
+	for (const ULevelStreaming* StreamingLevel : GetWorld()->GetStreamingLevels())
+	{
+		bWorkPending = bWorkPending || (StreamingLevel && StreamingLevel->IsStreamingStatePending());
+	}
+	
+	Cache.bWorkComplete = !bWorkPending;
+	if (bWorkPending)
+	{
+		Cache.bSkipRequested = false;
+		return true;
+	}
+	
+	if (CurrentLoadingScreenSettings->CanEverBeDismissed() && Cache.bSkipRequested) { return false; }
+	if (CurrentLoadingScreenSettings->GetLoadingScreenBehaviour() == ELimenLoadingScreenBehaviour::Persistent) { return true; }
 	if (Cache.SecondsShown < CurrentLoadingScreenSettings->GetMinimumDisplayTimeSeconds())
 	{
 		return true;
-	}
-	if (Cache.bIsPreLoadingLevel)
-	{
-		return true;
-	}
-
-#if !WITH_EDITOR
-	if (FShaderPipelineCache::NumPrecompilesRemaining() > 0)
-	{
-		return true;
-	}
-#endif
-
-	if (HasPendingInitializers(GetWorld())) { return true; }
-	for (const ULevelStreaming* StreamingLevel : GetWorld()->GetStreamingLevels())
-	{
-		if (StreamingLevel && StreamingLevel->IsStreamingStatePending())
-		{
-			return true;
-		}
 	}
 
 	Cache.PostCompletedSecondsShown += GetWorld()->GetDeltaSeconds();
@@ -345,28 +395,58 @@ bool ULimenLyraLikeLoadingScreenLiaison::ShouldShowLoadingScreen() const
 
 void ULimenLyraLikeLoadingScreenLiaison::BlockInput()
 {
-	if (!InputPreProcessor.IsValid())
+	// A valid processor is already registered.
+	if (InputPreProcessor.IsValid() || !FSlateApplication::IsInitialized()) { return; }
+	
+	TSharedPtr<FLimenSkipInputProcessor> SkipProcessor;
+	if (CurrentLoadingScreenSettings.IsValid() && CurrentLoadingScreenSettings->CanEverBeDismissed())
 	{
-		InputPreProcessor = MakeShared<FLimenLoadingScreenInputPreProcessor>();
+		TWeakObjectPtr WeakThis(this);
+		SkipProcessor = MakeShared<FLimenSkipInputProcessor>(CurrentLoadingScreenSettings->GetKeysToDismiss(), [WeakThis]
+		{
+			if (WeakThis.IsValid())
+			{
+				WeakThis->HandleSkipRequested();
+			}
+		});
 	}
 	
-	check(InputPreProcessor.IsValid())
+	InputPreProcessor = MakeShared<FLimenLoadingScreenInputPreProcessor>(MoveTemp(SkipProcessor));
 	FSlateApplication::Get().RegisterInputPreProcessor(InputPreProcessor, 0);
 }
 
 void ULimenLyraLikeLoadingScreenLiaison::UnblockInput()
 {
-	if (InputPreProcessor.IsValid() && FSlateApplication::IsInitialized())
+	if (!InputPreProcessor.IsValid()) { return; }
+	if (FSlateApplication::IsInitialized())
 	{
 		FSlateApplication::Get().UnregisterInputPreProcessor(InputPreProcessor);
 	}
 	InputPreProcessor.Reset();
+	
+	// A stick released while its events were swallowed would otherwise stay latched.
+	if (const UWorld* World = GetWorld())
+	{
+		for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+		{
+			APlayerController* PlayerController = It->Get();
+			if (PlayerController && PlayerController->IsLocalController()) { PlayerController->FlushPressedKeys(); }
+		}
+	}
+}
+
+void ULimenLyraLikeLoadingScreenLiaison::HandleSkipRequested()
+{
+	// Requests made while work is pending are ignored.
+	if (Cache.bWorkComplete) { Cache.bSkipRequested = true; }
 }
 
 void ULimenLyraLikeLoadingScreenLiaison::ChangePerformanceSettings(bool bEnablingLoadingScreen) const
 {
-	const UGameInstance* GameInstance = GetWorld()->GetGameInstance();
-	UGameViewportClient* GameViewportClient = GameInstance->GetGameViewportClient();
+	const UWorld* World = GetWorld();
+	const UGameInstance* GameInstance = World ? World->GetGameInstance() : nullptr;
+	UGameViewportClient* GameViewportClient = GameInstance ? GameInstance->GetGameViewportClient() : nullptr;
+	if (!GameViewportClient) { return; }
 	GameViewportClient->bDisableWorldRendering = bEnablingLoadingScreen;
 
 	// Make sure to prioritize streaming in levels if the loading screen is up
@@ -379,18 +459,18 @@ void ULimenLyraLikeLoadingScreenLiaison::ChangePerformanceSettings(bool bEnablin
 	}
 }
 
-ULimenMoviePlayerLoadingScreenLiaison::FSkipInputProcessor::FSkipInputProcessor(TSet<FKey> InKeysToDismiss, TFunction<void()> InOnSkipRequested)
+FLimenSkipInputProcessor::FLimenSkipInputProcessor(TSet<FKey> InKeysToDismiss, TFunction<void()> InOnSkipRequested)
 	: KeysToDismiss(MoveTemp(InKeysToDismiss)), OnSkipRequested(MoveTemp(InOnSkipRequested))
 {
 }
 
 
-void ULimenMoviePlayerLoadingScreenLiaison::FSkipInputProcessor::Tick(const float DeltaTime, FSlateApplication& SlateApp,
+void FLimenSkipInputProcessor::Tick(const float DeltaTime, FSlateApplication& SlateApp,
 	TSharedRef<ICursor> Cursor)
 {
 }
 
-bool ULimenMoviePlayerLoadingScreenLiaison::FSkipInputProcessor::HandleKeyDownEvent(FSlateApplication& SlateApp,
+bool FLimenSkipInputProcessor::HandleKeyDownEvent(FSlateApplication& SlateApp,
 	const FKeyEvent& InKeyEvent)
 {	
 	if (!InKeyEvent.IsRepeat())
@@ -402,7 +482,7 @@ bool ULimenMoviePlayerLoadingScreenLiaison::FSkipInputProcessor::HandleKeyDownEv
 	return IInputProcessor::HandleKeyDownEvent(SlateApp, InKeyEvent);
 }
 
-bool ULimenMoviePlayerLoadingScreenLiaison::FSkipInputProcessor::HandleMouseButtonDownEvent(FSlateApplication& SlateApp,
+bool FLimenSkipInputProcessor::HandleMouseButtonDownEvent(FSlateApplication& SlateApp,
 	const FPointerEvent& MouseEvent)
 {
 	if (!MouseEvent.IsRepeat())
@@ -414,7 +494,7 @@ bool ULimenMoviePlayerLoadingScreenLiaison::FSkipInputProcessor::HandleMouseButt
 	return IInputProcessor::HandleMouseButtonDownEvent(SlateApp, MouseEvent);
 }
 
-bool ULimenMoviePlayerLoadingScreenLiaison::FSkipInputProcessor::ProcessKey(const FKey& InKey)
+bool FLimenSkipInputProcessor::ProcessKey(const FKey& InKey)
 {
 	if ((KeysToDismiss.IsEmpty() || KeysToDismiss.Contains(InKey)) && OnSkipRequested)
 	{
@@ -530,7 +610,7 @@ void ULimenMoviePlayerLoadingScreenLiaison::HandleMoviePlaybackStarted()
 		const TSet<FKey>& KeysToSkip = CurrentLoadingScreenSettings->GetKeysToDismiss();
 		
 		TWeakObjectPtr WeakThis(this);
-		Cache.SkipInputProcessor = MakeShared<FSkipInputProcessor>(KeysToSkip, [WeakThis]
+		Cache.SkipInputProcessor = MakeShared<FLimenSkipInputProcessor>(KeysToSkip, [WeakThis]
 		{
 			if (WeakThis.IsValid())
 			{
@@ -577,8 +657,7 @@ void ULimenMoviePlayerLoadingScreenLiaison::HandlePreLoadMap(const FWorldContext
 
 	for (const auto& MapLoadingScreen : *LoadingScreenData)
 	{
-		if (MapName.Contains(MapLoadingScreen.Key.GetLongPackageName()) &&
-			MapName.Contains(MapLoadingScreen.Key.GetAssetName()))
+		if (IsSameMap(MapName, MapLoadingScreen.Key))
 		{
 			CurrentLoadingScreenSettings = TStrongObjectPtr(MapLoadingScreen.Value.LoadSynchronous());
 			break;

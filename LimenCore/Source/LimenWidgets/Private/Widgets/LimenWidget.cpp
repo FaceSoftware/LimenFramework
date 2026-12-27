@@ -32,6 +32,7 @@ void ULimenWidget::NativeConstruct()
 /** Clears delegates and animations before destruction. */
 void ULimenWidget::NativeDestruct()
 {
+	bRemoveAfterHide = false;
 	CurrentShownDelegate.Unbind();
 	CurrentHiddenDelegate.Unbind();
 	CurrentBlueprintDelegate.Unbind();
@@ -67,6 +68,8 @@ bool ULimenWidget::ShowWidget(const bool bSkipAnimation)
 		return false;
 	}
 	
+	// A newer show request supersedes a pending removal
+	bRemoveAfterHide = false;
 	SetVisibility(DefaultVisibleState);
 	WidgetVisible();
 	OnLimenVisibilityChanged.Broadcast(true);
@@ -108,6 +111,7 @@ float ULimenWidget::GetShowAnimationDuration() const
 /** Stops a hide animation and forces the widget to show. */
 bool ULimenWidget::ForceShowWidget(bool bSkipAnimation)
 {
+	bRemoveAfterHide = false;
 	StopHideAnimationWithFlush();
 	return ShowWidget(bSkipAnimation);
 }
@@ -195,6 +199,13 @@ void ULimenWidget::HideAndRemoveFromParent()
 	if (!GetParent() && !IsInViewport())
 	{
 		RemoveFromParent();
+		return;
+	}
+
+	// HideWidget ignores requests while animating, so the animation completion finishes the removal
+	if (IsAnimating())
+	{
+		bRemoveAfterHide = true;
 		return;
 	}
 
@@ -409,6 +420,12 @@ void ULimenWidget::ShowAnimationFinished()
 	bIsAnimating = false;
 	WidgetAnimationEnd_Internal(true);
 	OnLimenAnimationFinished.Broadcast(true);
+	
+	if (bRemoveAfterHide)
+	{
+		// HideAnimationFinished performs the removal
+		HideWidget();
+	}
 }
 
 /** Handles completion of the hide animation state callback. */
@@ -424,4 +441,10 @@ void ULimenWidget::HideAnimationFinished()
 	HideWidgetMethod();
 	WidgetAnimationEnd_Internal(false);
 	OnLimenAnimationFinished.Broadcast(false);
+	
+	if (bRemoveAfterHide)
+	{
+		bRemoveAfterHide = false;
+		RemoveFromParent();
+	}
 }

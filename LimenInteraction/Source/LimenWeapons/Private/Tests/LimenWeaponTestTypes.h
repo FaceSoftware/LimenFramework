@@ -113,6 +113,8 @@ public:
 	/** Sets the compatible ammunition class. */
 	void ConfigureAmmo(TSubclassOf<ALimenAmmo> Class) { CompatibleAmmo = Class; }
 	bool bFiringViewValid = true; ///< Controls the validity result of the test firing view.
+	int32 StartFireCount = 0; ///< Number of start-firing notifications observed.
+	int32 StopFireCount = 0; ///< Number of stop-firing notifications observed.
 	/** Supplies a deterministic firing location and direction for tests. */
 	virtual bool GetFiringLocationAndDirection(FVector& Location, FRotator& Direction) const override
 	{
@@ -121,6 +123,10 @@ public:
 protected:
 	/** Suppresses firing side effects in the basic test fixture. */
 	virtual void WeaponFired() override {}
+	/** Records a start-firing notification. */
+	virtual void StartWeaponFire() override { ++StartFireCount; }
+	/** Records a stop-firing notification. */
+	virtual void StopWeaponFire() override { ++StopFireCount; }
 };
 
 /** Minimal projectile actor fixture. */

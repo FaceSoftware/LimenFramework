@@ -29,6 +29,9 @@ class LIMENINTERACTION_API ULimenInteractableComponent : public UBoxComponent
 {
 	GENERATED_BODY()
 
+	/** Clears the proxy flag on the clones it spawns. */
+	friend class ULimenInteractionComponent;
+
 public:
 	DECLARE_MULTICAST_DELEGATE_TwoParams(FInteractableComponentDelegate, AController* /* InteractionController */, APawn* /* InteractionPawn */);
 	/** Broadcast when an interaction starts. */

@@ -51,7 +51,7 @@ public:
 	/** @brief Releases subsystem resources and prevents further async callbacks. */
 	virtual void Deinitialize() override;
 
-	/** @brief Gets the save subsystem associated with a world, if available. */
+	/** @brief Gets the save subsystem associated with a world. @return Null if the world is null or has no game instance. */
 	static ULimenSaveSubsystem* Get(const UWorld* World);
 
 	/** @brief Saves data synchronously under the specified slot name. */

@@ -7,6 +7,7 @@
 #include "MapBuildAlgorithms/LimenMapAlgorithm.h"
 
 #include "Async/Async.h"
+#include "Containers/Ticker.h"
 #include "DataAssets/ProceduralMapParameters.h"
 #include "HAL/RunnableThread.h"
 #include "Maps/LimenProceduralMap.h"
@@ -25,13 +26,14 @@ void ULimenMapAlgorithm::BeginDestroy()
 	Super::BeginDestroy();
 }
 
-/** @brief Starts worker-thread generation and retains the callback for game-thread delivery. @param MapId Identifier for this request. @param MapParameters Generation settings. @param FinishCallback Callback receiving the result. */
+/** @brief Starts worker-thread generation and retains the callback for game-thread delivery; setup failures are delivered on the next tick. @param MapId Identifier for this request. @param MapParameters Generation settings. @param FinishCallback Callback receiving the result. */
 void ULimenMapAlgorithm::CreateMap(const FGuid& MapId, const UProceduralMapParameters* MapParameters, FAlgorithmFinish& FinishCallback)
 {
 	FAlgorithmFinish Callback = FinishCallback;
 	if (!PrepareGeneration(MapId, MapParameters))
 	{
-		Callback.ExecuteIfBound(false, MapId, nullptr);
+		OnAlgorithmFinished = MoveTemp(Callback);
+		DeferFailure(MapId);
 		return;
 	}
 
@@ -39,10 +41,9 @@ void ULimenMapAlgorithm::CreateMap(const FGuid& MapId, const UProceduralMapParam
 	MapGenerationThread.Reset(FRunnableThread::Create(this, TEXT("MapGenerationThread")));
 	if (!MapGenerationThread)
 	{
-		Callback = MoveTemp(OnAlgorithmFinished);
 		GeneratedMap.Reset();
 		GeneratedMapParameters.Reset();
-		Callback.ExecuteIfBound(false, MapId, nullptr);
+		DeferFailure(MapId);
 	}
 }
 
@@ -92,6 +93,24 @@ bool ULimenMapAlgorithm::PrepareGeneration(const FGuid& MapId, const UProcedural
 	GeneratedMap.Reset(NewObject<ULimenProceduralMap>(this, MapClass));
 	bStopRequested.Store(false);
 	return GeneratedMap.IsValid();
+}
+
+/** @brief Reports a setup failure on the next core ticker tick unless the request is cancelled or superseded first. @param MapId Request identifier. */
+void ULimenMapAlgorithm::DeferFailure(const FGuid& MapId)
+{
+	const TWeakObjectPtr<ULimenMapAlgorithm> WeakThis(this);
+	const uint64 Serial = GenerationSerial;
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([WeakThis, Serial, MapId](float)
+	{
+		ULimenMapAlgorithm* Algorithm = WeakThis.Get();
+		if (!Algorithm || Algorithm->HasAnyFlags(RF_BeginDestroyed | RF_FinishDestroyed) ||
+			Algorithm->GenerationSerial != Serial) { return false; }
+
+		// Detach the callback before invoking user code, which may start another request.
+		FAlgorithmFinish Callback = MoveTemp(Algorithm->OnAlgorithmFinished);
+		Callback.ExecuteIfBound(false, MapId, nullptr);
+		return false;
+	}));
 }
 
 /** @brief Initializes the runnable before its worker thread starts. @return True to continue execution. */

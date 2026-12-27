@@ -79,7 +79,13 @@ void ULimenGraphicalSettingsSubsystem::LoadDefaultSettingsList()
 
 		LIMEN_LOG(LogLimen, Log, this, TEXT("Loading setting: %s"), *SettingClass.ToSoftObjectPath().ToString());
 		
-		ULimenSetting* NewSetting = NewObject<ULimenSetting>(this, SettingClass.LoadSynchronous());
+		UClass* LoadedClass = SettingClass.LoadSynchronous();
+		if (!ensureAlwaysMsgf(LoadedClass != nullptr, TEXT("Failed to load setting class: %s"), *SettingClass.ToSoftObjectPath().ToString()))
+		{
+			continue;
+		}
+
+		ULimenSetting* NewSetting = NewObject<ULimenSetting>(this, LoadedClass);
 		check(NewSetting != nullptr);
 		AddItem(NewSetting);
 	}

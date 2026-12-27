@@ -21,8 +21,11 @@ void UBTService_ReadAbilityState::InitializeFromAsset(UBehaviorTree& Asset)
 {
 	Super::InitializeFromAsset(Asset);
 	
-	AbilityInstanceKey.ResolveSelectedKey(*Asset.GetBlackboardAsset());
-	KeyToStoreValue.ResolveSelectedKey(*Asset.GetBlackboardAsset());
+	if (const UBlackboardData* BlackboardData = Asset.GetBlackboardAsset())
+	{
+		AbilityInstanceKey.ResolveSelectedKey(*BlackboardData);
+		KeyToStoreValue.ResolveSelectedKey(*BlackboardData);
+	}
 }
 
 void UBTService_ReadAbilityState::OnBecomeRelevant(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
@@ -38,7 +41,10 @@ void UBTService_ReadAbilityState::TickNode(UBehaviorTreeComponent& OwnerComp, ui
 	if (AbilityInstanceKey.IsNone()) return;
 	if (KeyToStoreValue.IsNone()) return;
 
-	const ULimenActiveAbility* Ability = Cast<ULimenActiveAbility>(OwnerComp.GetBlackboardComponent()->GetValueAsObject(AbilityInstanceKey.SelectedKeyName));
+	UBlackboardComponent* BlackboardComponent = OwnerComp.GetBlackboardComponent();
+	if (!BlackboardComponent) return;
+
+	const ULimenActiveAbility* Ability = Cast<ULimenActiveAbility>(BlackboardComponent->GetValueAsObject(AbilityInstanceKey.SelectedKeyName));
 	if (!Ability) return;
-	OwnerComp.GetBlackboardComponent()->SetValueAsBool(KeyToStoreValue.SelectedKeyName, Ability->IsActive());
+	BlackboardComponent->SetValueAsBool(KeyToStoreValue.SelectedKeyName, Ability->IsActive());
 }

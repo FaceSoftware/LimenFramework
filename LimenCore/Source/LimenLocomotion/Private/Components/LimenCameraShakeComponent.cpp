@@ -21,7 +21,7 @@ ULimenCameraShakeComponent::ULimenCameraShakeComponent(const FObjectInitializer&
 	Super(ObjectInitializer), VelocityPtr(nullptr), CachedSpeed(0)
 {
 	PrimaryComponentTick.bCanEverTick = true;
-	PrimaryComponentTick.TickInterval = 1 / 64;
+	PrimaryComponentTick.TickInterval = 1.f / 64.f;
 	PrimaryComponentTick.bTickEvenWhenPaused = false;
 	bAllowConcurrentTick = true;
 	bAutoActivate = true;
@@ -37,7 +37,7 @@ void ULimenCameraShakeComponent::BeginPlay()
 	Super::BeginPlay();
 	
 	MovementComponent = GetOwner()->GetComponentByClass<UPawnMovementComponent>();
-	VelocityPtr = &MovementComponent->Velocity;
+	VelocityPtr = MovementComponent.IsValid() ? &MovementComponent->Velocity : nullptr;
 
 	IsActive() ? Activate(true) : Deactivate();
 }
@@ -52,18 +52,21 @@ void ULimenCameraShakeComponent::TickComponent(const float DeltaTime, const ELev
 	{
 		if (!FMath::IsNearlyEqual(CachedSpeed, *CurrentSpeed) && CameraShakePtr)
 		{		
-			float NewScale = *CurrentSpeed * FastestSpeedScale.B / FastestSpeedScale.A;
-			if (NewScale > FastestSpeedScale.B)
+			if (FastestSpeedScale.A > KINDA_SMALL_NUMBER)
 			{
-				NewScale = FastestSpeedScale.B;
-			}
-			else if (NewScale < SlowestSpeedScale.B)
-			{
-				NewScale = SlowestSpeedScale.B;
-			}
+				float NewScale = *CurrentSpeed * FastestSpeedScale.B / FastestSpeedScale.A;
+				if (NewScale > FastestSpeedScale.B)
+				{
+					NewScale = FastestSpeedScale.B;
+				}
+				else if (NewScale < SlowestSpeedScale.B)
+				{
+					NewScale = SlowestSpeedScale.B;
+				}
 
-			FMinimalViewInfo Temp;
-			CameraShakePtr->ShakeScale = NewScale;
+				FMinimalViewInfo Temp;
+				CameraShakePtr->ShakeScale = NewScale;
+			}
 			CachedSpeed = *CurrentSpeed;
 		}
 	}
@@ -73,7 +76,7 @@ void ULimenCameraShakeComponent::TickComponent(const float DeltaTime, const ELev
 void ULimenCameraShakeComponent::Activate(bool bReset)
 {
 	const APawn* OwnerPawn = Cast<APawn>(GetOwner());
-	const APlayerController* PlayerController = Cast<APlayerController>(OwnerPawn->GetController());
+	const APlayerController* PlayerController = OwnerPawn ? Cast<APlayerController>(OwnerPawn->GetController()) : nullptr;
 	if (PlayerController != nullptr && PlayerController->PlayerCameraManager != nullptr)
 	{
 		if (CameraShakePtr != nullptr)
@@ -104,7 +107,7 @@ void ULimenCameraShakeComponent::Deactivate()
 	if (CameraShakePtr != nullptr && CameraShakePtr->IsActive())
 	{
 		const APawn* OwnerPawn = Cast<APawn>(GetOwner());
-		const APlayerController* PlayerController = Cast<APlayerController>(OwnerPawn->GetController());
+		const APlayerController* PlayerController = OwnerPawn ? Cast<APlayerController>(OwnerPawn->GetController()) : nullptr;
 		if (PlayerController != nullptr && PlayerController->PlayerCameraManager != nullptr)
 		{
 			PlayerController->PlayerCameraManager->StopCameraShake(CameraShakePtr.Get(), true);
@@ -120,7 +123,7 @@ void ULimenCameraShakeComponent::Deactivate()
 /** @brief Returns the cached movement velocity magnitude, or unset if velocity is unavailable. */
 TOptional<const float> ULimenCameraShakeComponent::GetSpeed() const
 {
-	if (VelocityPtr == nullptr)
+	if (VelocityPtr == nullptr || !MovementComponent.IsValid())
 	{
 		return TOptional<const float>();
 	}

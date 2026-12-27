@@ -37,6 +37,9 @@ public:
 	 * @param MapId Id identifying the requested map.
 	 * @param MapParameters Parameters used to generate the map.
 	 * @param FinishCallback Invoked on the game thread when generation completes or fails.
+	 * @note The callback never runs before this call returns. Failures detected while starting the
+	 * request (invalid input or thread creation failure) are reported on the next tick.
+	 * CancelGeneration, or a newer request on this object, suppresses a pending callback.
 	 */
 	void CreateMap(const FGuid& MapId, const UProceduralMapParameters* MapParameters, FAlgorithmFinish& FinishCallback);
 	/**
@@ -61,7 +64,7 @@ public:
 	T* CreateMap(const FGuid& MapId, const UProceduralMapParameters* MapParameters)
 	{
 		ULimenProceduralMap* OutMap = CreateMap(MapId, MapParameters);
-		return CastChecked<T>(OutMap);
+		return Cast<T>(OutMap);
 	}
 	
 	/** @brief Pure virtual: returns the ULimenProceduralMap subclass this algorithm generates. */
@@ -106,6 +109,8 @@ private:
 	TUniquePtr<FRunnableThread> MapGenerationThread;
 	/** @brief Validates a request and prepares generated objects; returns false when the request is invalid. */
 	bool PrepareGeneration(const FGuid& MapId, const UProceduralMapParameters* MapParameters);
+	/** @brief Delivers a failure for the current request through OnAlgorithmFinished on the next tick. */
+	void DeferFailure(const FGuid& MapId);
 	
 	/** @brief FRunnable hook; nothing to initialize. */
 	bool Init() final override;

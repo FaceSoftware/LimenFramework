@@ -41,7 +41,7 @@ public:
 	void QueueNotification(const TSharedRef<const FLimenNotification>& InNotification);
 
 protected:
-	/** @brief Resolves and caches the player controller from the owning HUD; logs an error if none is found. */
+	/** @brief Resolves and caches the player controller from the owning HUD; logs a warning if none is found. */
 	void TryAssignPlayerController();
 
 private:

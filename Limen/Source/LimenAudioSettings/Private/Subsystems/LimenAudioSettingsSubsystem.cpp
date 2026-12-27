@@ -4,6 +4,7 @@
 #include "Subsystems/LimenAudioSettingsSubsystem.h"
 
 #include "Developer/LimenAudioDeveloperSettings.h"
+#include "LogMacros/LimenLogMacros.h"
 
 
 ULimenAudioSettingsSubsystem::ULimenAudioSettingsSubsystem()
@@ -44,7 +45,14 @@ void ULimenAudioSettingsSubsystem::LoadDefaultSettingsList()
 			continue;
 		}
 		
-		ULimenSetting* NewSetting = NewObject<ULimenSetting>(this, SettingClass.LoadSynchronous());
+		UClass* LoadedClass = SettingClass.LoadSynchronous();
+		if (!LoadedClass)
+		{
+			LIMEN_LOG(LogTemp, Error, this, TEXT("Failed to load setting class '%s'!"), *SettingClass.ToString());
+			continue;
+		}
+		
+		ULimenSetting* NewSetting = NewObject<ULimenSetting>(this, LoadedClass);
 		check(NewSetting != nullptr);
 		NewSetting->InitializeSetting(this);
 		AddItem(NewSetting);

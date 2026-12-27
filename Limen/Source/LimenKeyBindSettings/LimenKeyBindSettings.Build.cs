@@ -14,9 +14,12 @@ public class LimenKeyBindSettings : ModuleRules
                 "DeveloperSettings",
                 "EnhancedInput",
                 "InputCore",
+                "UMG",
                 
+                "LimenCore",
                 "LimenModularSettings", 
                 "LimenModals",
+                "LimenWidgets",
             }
         );
 
@@ -26,12 +29,8 @@ public class LimenKeyBindSettings : ModuleRules
                 "CoreUObject",
                 "Slate",
                 "SlateCore",
-                "UMG",
                 
-                "LimenCore",
                 "LimenStorage",
-                "LimenWidgets",
-                "LimenModals",
                 "LimenGameFramework",
             }
         );

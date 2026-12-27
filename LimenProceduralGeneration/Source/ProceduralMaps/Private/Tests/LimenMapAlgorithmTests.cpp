@@ -7,6 +7,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Misc/AutomationTest.h"
+#include "Containers/Ticker.h"
+#include "Tests/LimenAutomationTestCompat.h"
 #include "Tests/LimenProceduralMapTestTypes.h"
 #include "Async/TaskGraphInterfaces.h"
 #include "HAL/RunnableThread.h"
@@ -252,7 +254,8 @@ bool FLimenAlgorithmDeterminismTest::RunTest(const FString& Parameters)
 	return true;
 }
 
-// Invalid requests (null parameters, bad ids, null/abstract map classes) fail without reaching GenerateMap.
+// Invalid requests (null parameters, bad ids, null/abstract map classes) fail without reaching GenerateMap;
+// the threaded variant reports the failure on a later tick.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAlgorithmInvalidRequestTest, "Limen.ProceduralGeneration.Algorithm.InvalidRequestsFailWithoutGeneration",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
 
@@ -260,6 +263,8 @@ bool FLimenAlgorithmInvalidRequestTest::RunTest(const FString& Parameters)
 {
 	FLimenAlgorithmFixture Fixture;
 	TestNull(TEXT("Null parameters rejected synchronously"), Fixture.Algorithm->CreateMap(FGuid(1, 2, 3, 4), nullptr));
+	TestNull(TEXT("Typed variant returns null on failure"),
+		Fixture.Algorithm->CreateMap<ULimenAutomationProceduralMap>(FGuid(1, 2, 3, 4), nullptr));
 	TestNull(TEXT("Invalid id rejected synchronously"), Fixture.Algorithm->CreateMap(FGuid(), Fixture.Parameters.Get()));
 	Fixture.Algorithm->bNullMapClass = true;
 	TestNull(TEXT("Null map class rejected"), Fixture.Algorithm->CreateMap(FGuid(1, 2, 3, 4), Fixture.Parameters.Get()));
@@ -283,8 +288,14 @@ bool FLimenAlgorithmInvalidRequestTest::RunTest(const FString& Parameters)
 		TestNull(TEXT("Failure has no map"), Map);
 	});
 	Fixture.Algorithm->CreateMap(Id, nullptr, Callback);
+	TestEqual(TEXT("Failure is not delivered inline"), Failed, 0);
+	FTSTicker::GetCoreTicker().Tick(0.f);
 	Fixture.Finish();
 	TestEqual(TEXT("Invalid request completes exactly once"), Failed, 1);
+	Fixture.Algorithm->CreateMap(Id, nullptr, Callback);
+	Fixture.Algorithm->CancelGeneration();
+	FTSTicker::GetCoreTicker().Tick(0.f);
+	TestEqual(TEXT("Cancellation suppresses a pending failure"), Failed, 1);
 	TestEqual(TEXT("Invalid inputs never reach GenerateMap"), Fixture.State->GenerationCount.Load(), 0);
 	return true;
 }

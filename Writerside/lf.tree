@@ -1,0 +1,1121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE instance-profile
+        SYSTEM "https://resources.jetbrains.com/writerside/1.0/product-profile.dtd">
+
+<instance-profile id="lf" name="Limen Framework" start-page="starter-topic.md">
+    <toc-element topic="starter-topic.md" />
+    <toc-element topic="limen-overview.md">
+        <toc-element topic="limen-module-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-system-runtime-foundations.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-quickstart-runtime-foundations.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-api-flimen-module.md" />
+                <toc-element topic="limen-api-ulimen-game-instance.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-ai-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-ai-system-door-interaction.md" />
+                <toc-element topic="limen-ai-system-exposure-sense.md" />
+                <toc-element topic="limen-ai-system-movement-and-targeting.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-ai-quickstart-door-interaction.md" />
+                <toc-element topic="limen-ai-quickstart-exposure-sense.md" />
+                <toc-element topic="limen-ai-quickstart-movement-and-targeting.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-ai-api-f-exposure-sense-event.md" />
+                <toc-element topic="limen-ai-api-flimen-ai-module.md" />
+                <toc-element topic="limen-ai-api-ubtservice-get-actor-location.md" />
+                <toc-element topic="limen-ai-api-uchase-player.md" />
+                <toc-element topic="limen-ai-api-ufind-closest-door.md" />
+                <toc-element topic="limen-ai-api-ulimen-aisense-config-exposure.md" />
+                <toc-element topic="limen-ai-api-ulimen-aisense-event-exposure.md" />
+                <toc-element topic="limen-ai-api-ulimen-aisense-exposure.md" />
+                <toc-element topic="limen-ai-api-ulimen-btservice-set-focus.md" />
+                <toc-element topic="limen-ai-api-umove-away-from-actor.md" />
+                <toc-element topic="limen-ai-api-uopen-door.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-audio-settings-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-audio-settings-system-dynamic-range-compression.md" />
+                <toc-element topic="limen-audio-settings-system-settings-subsystem.md" />
+                <toc-element topic="limen-audio-settings-system-volume-levels.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-audio-settings-quickstart-dynamic-range-compression.md" />
+                <toc-element topic="limen-audio-settings-quickstart-settings-subsystem.md" />
+                <toc-element topic="limen-audio-settings-quickstart-volume-levels.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-audio-settings-api-flimen-audio-settings-module.md" />
+                <toc-element topic="limen-audio-settings-api-ulimen-audio-developer-settings.md" />
+                <toc-element topic="limen-audio-settings-api-ulimen-audio-settings-subsystem.md" />
+                <toc-element topic="limen-audio-settings-api-ulimen-dynamic-audio-range-compression-setting.md" />
+                <toc-element topic="limen-audio-settings-api-ulimen-volume-level-setting.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-game-saves-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-game-saves-system-saveable-hints.md" />
+                <toc-element topic="limen-game-saves-system-save-handlers.md" />
+                <toc-element topic="limen-game-saves-system-save-subsystem.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-game-saves-quickstart-saveable-hints.md" />
+                <toc-element topic="limen-game-saves-quickstart-save-handlers.md" />
+                <toc-element topic="limen-game-saves-quickstart-save-subsystem.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-game-saves-api-alimen-saveable-hints-manager.md" />
+                <toc-element topic="limen-game-saves-api-flimen-game-saves-module.md" />
+                <toc-element topic="limen-game-saves-api-ulimen-game-save-data.md" />
+                <toc-element topic="limen-game-saves-api-ulimen-game-saves-developer-settings.md" />
+                <toc-element topic="limen-game-saves-api-ulimen-game-save-subsystem.md" />
+                <toc-element topic="limen-game-saves-api-ulimen-saves-handler.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-game-settings-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-game-settings-system-camera-shake.md" />
+                <toc-element topic="limen-game-settings-system-culture.md" />
+                <toc-element topic="limen-game-settings-system-hints.md" />
+                <toc-element topic="limen-game-settings-system-settings-subsystem.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-game-settings-quickstart-camera-shake.md" />
+                <toc-element topic="limen-game-settings-quickstart-culture.md" />
+                <toc-element topic="limen-game-settings-quickstart-hints.md" />
+                <toc-element topic="limen-game-settings-quickstart-settings-subsystem.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-game-settings-api-flimen-game-settings-module.md" />
+                <toc-element topic="limen-game-settings-api-ulimen-camera-shake-setting.md" />
+                <toc-element topic="limen-game-settings-api-ulimen-culture-setting.md" />
+                <toc-element topic="limen-game-settings-api-ulimen-game-settings-developer-settings.md" />
+                <toc-element topic="limen-game-settings-api-ulimen-game-settings-subsystem.md" />
+                <toc-element topic="limen-game-settings-api-ulimen-hints-setting.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-graphic-settings-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-graphic-settings-system-display-settings.md" />
+                <toc-element topic="limen-graphic-settings-system-lighting-and-ray-tracing.md" />
+                <toc-element topic="limen-graphic-settings-system-post-process-effects.md" />
+                <toc-element topic="limen-graphic-settings-system-rendering-quality.md" />
+                <toc-element topic="limen-graphic-settings-system-settings-subsystem.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-graphic-settings-quickstart-display-settings.md" />
+                <toc-element topic="limen-graphic-settings-quickstart-lighting-and-ray-tracing.md" />
+                <toc-element topic="limen-graphic-settings-quickstart-post-process-effects.md" />
+                <toc-element topic="limen-graphic-settings-quickstart-rendering-quality.md" />
+                <toc-element topic="limen-graphic-settings-quickstart-settings-subsystem.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-graphic-settings-api-f-anti-aliasing-setting.md" />
+                <toc-element topic="limen-graphic-settings-api-flimen-graphic-settings-module.md" />
+                <toc-element topic="limen-graphic-settings-api-f-overall-quality-setting-definition.md" />
+                <toc-element topic="limen-graphic-settings-api-f-user-brightness-data.md" />
+                <toc-element topic="limen-graphic-settings-api-ulimen-anti-aliasing-setting.md" />
+                <toc-element topic="limen-graphic-settings-api-ulimen-blendable-setting.md" />
+                <toc-element topic="limen-graphic-settings-api-ulimen-brightness-setting.md" />
+                <toc-element topic="limen-graphic-settings-api-ulimen-chromatic-aberration-setting.md" />
+                <toc-element topic="limen-graphic-settings-api-ulimen-display-monitor-setting.md" />
+                <toc-element topic="limen-graphic-settings-api-ulimen-dynamic-depth-of-field-setting.md" />
+                <toc-element topic="limen-graphic-settings-api-ulimen-frames-per-second-limit-setting.md" />
+                <toc-element topic="limen-graphic-settings-api-ulimen-global-illumination-setting.md" />
+                <toc-element topic="limen-graphic-settings-api-ulimen-graphical-settings-camera-modifier.md" />
+                <toc-element topic="limen-graphic-settings-api-ulimen-graphical-settings-developer-settings.md" />
+                <toc-element topic="limen-graphic-settings-api-ulimen-graphical-settings-subsystem.md" />
+                <toc-element topic="limen-graphic-settings-api-ulimen-hardware-ray-tracing-setting.md" />
+                <toc-element topic="limen-graphic-settings-api-ulimen-motion-blur-setting.md" />
+                <toc-element topic="limen-graphic-settings-api-ulimen-overall-quality-setting.md" />
+                <toc-element topic="limen-graphic-settings-api-ulimen-ray-traced-shadows-setting.md" />
+                <toc-element topic="limen-graphic-settings-api-ulimen-ray-tracing-setting.md" />
+                <toc-element topic="limen-graphic-settings-api-ulimen-resolution-setting.md" />
+                <toc-element topic="limen-graphic-settings-api-ulimen-screen-percentage-setting.md" />
+                <toc-element topic="limen-graphic-settings-api-ulimen-v-sync-setting.md" />
+                <toc-element topic="limen-graphic-settings-api-ulimen-window-mode-setting.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-key-bind-settings-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-key-bind-settings-system-input-sensitivity.md" />
+                <toc-element topic="limen-key-bind-settings-system-key-bindings.md" />
+                <toc-element topic="limen-key-bind-settings-system-key-rebinding.md" />
+                <toc-element topic="limen-key-bind-settings-system-mapping-contexts.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-key-bind-settings-quickstart-input-sensitivity.md" />
+                <toc-element topic="limen-key-bind-settings-quickstart-key-bindings.md" />
+                <toc-element topic="limen-key-bind-settings-quickstart-key-rebinding.md" />
+                <toc-element topic="limen-key-bind-settings-quickstart-mapping-contexts.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-key-bind-settings-api-alimen-input-listener.md" />
+                <toc-element topic="limen-key-bind-settings-api-e-input-action-handling-type.md" />
+                <toc-element topic="limen-key-bind-settings-api-flimen-key-bind-settings-module.md" />
+                <toc-element topic="limen-key-bind-settings-api-f-saveable-enhanced-action-key-mapping.md" />
+                <toc-element topic="limen-key-bind-settings-api-ulimen-async-action-key-rebind.md" />
+                <toc-element topic="limen-key-bind-settings-api-ulimen-input-bindings-local-player-subsystem.md" />
+                <toc-element topic="limen-key-bind-settings-api-ulimen-key-bind.md" />
+                <toc-element topic="limen-key-bind-settings-api-ulimen-key-bind-developer-settings.md" />
+                <toc-element topic="limen-key-bind-settings-api-ulimen-key-bind-subsystem.md" />
+                <toc-element topic="limen-key-bind-settings-api-ulimen-player-mappable-key-settings.md" />
+                <toc-element topic="limen-key-bind-settings-api-ulimen-sensitivity-setting.md" />
+            </toc-element>
+        </toc-element>
+    </toc-element>
+    <toc-element topic="limen-core-overview.md">
+        <toc-element topic="limen-core-module-overview.md">
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-core-quickstart-actor-interfaces.md" />
+                <toc-element topic="limen-core-quickstart-camera.md" />
+                <toc-element topic="limen-core-quickstart-command.md" />
+                <toc-element topic="limen-core-quickstart-core-utilities.md" />
+                <toc-element topic="limen-core-quickstart-gameplay-framework.md" />
+                <toc-element topic="limen-core-quickstart-graphics-and-pso.md" />
+                <toc-element topic="limen-core-quickstart-grid-placement.md" />
+                <toc-element topic="limen-core-quickstart-input.md" />
+                <toc-element topic="limen-core-quickstart-math-and-string.md" />
+                <toc-element topic="limen-core-quickstart-replication.md" />
+                <toc-element topic="limen-core-quickstart-spatial-sensing.md" />
+                <toc-element topic="limen-core-quickstart-threading.md" />
+                <toc-element topic="limen-core-quickstart-timer.md" />
+                <toc-element topic="limen-core-quickstart-type-data.md" />
+            </toc-element>
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-core-system-actor-interfaces.md" />
+                <toc-element topic="limen-core-system-camera.md" />
+                <toc-element topic="limen-core-system-command.md" />
+                <toc-element topic="limen-core-system-core-utilities.md" />
+                <toc-element topic="limen-core-system-gameplay-framework.md" />
+                <toc-element topic="limen-core-system-graphics-and-pso.md" />
+                <toc-element topic="limen-core-system-grid-placement.md" />
+                <toc-element topic="limen-core-system-input.md" />
+                <toc-element topic="limen-core-system-math-and-string.md" />
+                <toc-element topic="limen-core-system-replication.md" />
+                <toc-element topic="limen-core-system-spatial-sensing.md" />
+                <toc-element topic="limen-core-system-threading.md" />
+                <toc-element topic="limen-core-system-timer.md" />
+                <toc-element topic="limen-core-system-type-data.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-core-api-bt-service-timer.md" />
+                <toc-element topic="limen-core-api-e-bp-quality-level.md" />
+                <toc-element topic="limen-core-api-e-direction-3d.md" />
+                <toc-element topic="limen-core-api-e-dynamic-parameter-type.md" />
+                <toc-element topic="limen-core-api-e-limen-comparison-operator.md" />
+                <toc-element topic="limen-core-api-e-limen-material-parameter-type.md" />
+                <toc-element topic="limen-core-api-e-log-type.md" />
+                <toc-element topic="limen-core-api-e-minimal-world-types.md" />
+                <toc-element topic="limen-core-api-e-quality-level.md" />
+                <toc-element topic="limen-core-api-e-tilt-function.md" />
+                <toc-element topic="limen-core-api-fbp-quality-levels.md" />
+                <toc-element topic="limen-core-api-f-cone-data.md" />
+                <toc-element topic="limen-core-api-flimen-core-module.md" />
+                <toc-element topic="limen-core-api-flimen-dynamic-parameter.md" />
+                <toc-element topic="limen-core-api-flimen-material-parameter.md" />
+                <toc-element topic="limen-core-api-flimen-material-parameter-list.md" />
+                <toc-element topic="limen-core-api-flimen-material-parameter-t-always-false.md" />
+                <toc-element topic="limen-core-api-flimen-polymorphic-data.md" />
+                <toc-element topic="limen-core-api-flimen-pso-compiler.md" />
+                <toc-element topic="limen-core-api-flimen-pso-compiler-e-context.md" />
+                <toc-element topic="limen-core-api-flimen-soft-object-ptr.md" />
+                <toc-element topic="limen-core-api-f-limen-string-number.md" />
+                <toc-element topic="limen-core-api-flimen-type-registry.md" />
+                <toc-element topic="limen-core-api-f-quality-level-data.md" />
+                <toc-element topic="limen-core-api-f-resolution-data.md" />
+                <toc-element topic="limen-core-api-frotator-net-quantize.md" />
+                <toc-element topic="limen-core-api-fthreaded-function.md" />
+                <toc-element topic="limen-core-api-fthreading-statics.md" />
+                <toc-element topic="limen-core-api-f-window-mode-data.md" />
+                <toc-element topic="limen-core-api-ilimen-animated-actor.md" />
+                <toc-element topic="limen-core-api-ilimen-toggle.md" />
+                <toc-element topic="limen-core-api-limen-anchor-point-component.md" />
+                <toc-element topic="limen-core-api-limen-camera-component.md" />
+                <toc-element topic="limen-core-api-limen-command-component.md" />
+                <toc-element topic="limen-core-api-limen-cone-trace-component.md" />
+                <toc-element topic="limen-core-api-limen-core-statics.md" />
+                <toc-element topic="limen-core-api-limen-fast-screen-visibility-checker.md" />
+                <toc-element topic="limen-core-api-limen-gameplay-actor.md" />
+                <toc-element topic="limen-core-api-limen-gameplay-actor-state.md" />
+                <toc-element topic="limen-core-api-limen-gameplay-manager.md" />
+                <toc-element topic="limen-core-api-limen-game-viewport-client.md" />
+                <toc-element topic="limen-core-api-limen-graphic-settings-library.md" />
+                <toc-element topic="limen-core-api-limen-grid-spawner.md" />
+                <toc-element topic="limen-core-api-limen-input-trigger-toggle.md" />
+                <toc-element topic="limen-core-api-limen-listen-for-key-input.md" />
+                <toc-element topic="limen-core-api-limen-material-parameter-helper.md" />
+                <toc-element topic="limen-core-api-limen-math.md" />
+                <toc-element topic="limen-core-api-limen-replicated-uobject.md" />
+                <toc-element topic="limen-core-api-limen-snap-anchor-component.md" />
+                <toc-element topic="limen-core-api-limen-string.md" />
+                <toc-element topic="limen-core-api-limen-timer-component.md" />
+                <toc-element topic="limen-core-api-limen-widget-interaction-component.md" />
+                <toc-element topic="limen-core-api-pair.md" />
+                <toc-element topic="limen-core-api-t-always-false.md" />
+                <toc-element topic="limen-core-api-t-atomic-array.md" />
+                <toc-element topic="limen-core-api-tgrid-array.md" />
+                <toc-element topic="limen-core-api-t-limen-tickable.md" />
+                <toc-element topic="limen-core-api-ulimen-animated-actor.md" />
+                <toc-element topic="limen-core-api-ulimen-toggle.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-ability-system-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-ability-system-system-abilities.md" />
+                <toc-element topic="limen-ability-system-system-ability-component.md" />
+                <toc-element topic="limen-ability-system-system-attributes.md" />
+                <toc-element topic="limen-ability-system-system-behavior-tree-integration.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-ability-system-quickstart-abilities.md" />
+                <toc-element topic="limen-ability-system-quickstart-ability-component.md" />
+                <toc-element topic="limen-ability-system-quickstart-attributes.md" />
+                <toc-element topic="limen-ability-system-quickstart-behavior-tree-integration.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-ability-system-api-e-read-attribute-method.md" />
+                <toc-element topic="limen-ability-system-api-f-ability-array.md" />
+                <toc-element topic="limen-ability-system-api-f-ability-array-item.md" />
+                <toc-element topic="limen-ability-system-api-f-attribute-array.md" />
+                <toc-element topic="limen-ability-system-api-f-attribute-array-item.md" />
+                <toc-element topic="limen-ability-system-api-flimen-ability-system-module.md" />
+                <toc-element topic="limen-ability-system-api-ilimen-attack-ability-interface.md" />
+                <toc-element topic="limen-ability-system-api-ubtservice-compare-attribute-value.md" />
+                <toc-element topic="limen-ability-system-api-ubtservice-read-ability-state.md" />
+                <toc-element topic="limen-ability-system-api-ubtservice-read-attribute-value.md" />
+                <toc-element topic="limen-ability-system-api-ubt-task-limen-activate-ability.md" />
+                <toc-element topic="limen-ability-system-api-ubt-task-limen-deactivate-ability.md" />
+                <toc-element topic="limen-ability-system-api-ulimen-ability-base.md" />
+                <toc-element topic="limen-ability-system-api-ulimen-ability-component.md" />
+                <toc-element topic="limen-ability-system-api-ulimen-active-ability.md" />
+                <toc-element topic="limen-ability-system-api-ulimen-attack-ability-interface.md" />
+                <toc-element topic="limen-ability-system-api-ulimen-attribute-base.md" />
+                <toc-element topic="limen-ability-system-api-ulimen-health-attribute.md" />
+                <toc-element topic="limen-ability-system-api-ulimen-passive-ability.md" />
+                <toc-element topic="limen-ability-system-api-ulimen-stamina-attribute.md" />
+                <toc-element topic="limen-ability-system-api-ulimen-variable-movement-ability.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-cinematics-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-cinematics-system-cinematic-view-target.md" />
+                <toc-element topic="limen-cinematics-system-dynamic-level-sequence.md" />
+                <toc-element topic="limen-cinematics-system-level-sequence-trigger.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-cinematics-quickstart-cinematic-view-target.md" />
+                <toc-element topic="limen-cinematics-quickstart-dynamic-level-sequence.md" />
+                <toc-element topic="limen-cinematics-quickstart-level-sequence-trigger.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-cinematics-api-a-limen-cinematic-actor.md" />
+                <toc-element topic="limen-cinematics-api-a-limen-level-sequence-trigger.md" />
+                <toc-element topic="limen-cinematics-api-f-limen-cinematics-module.md" />
+                <toc-element topic="limen-cinematics-api-f-limen-level-sequence-triggered.md" />
+                <toc-element topic="limen-cinematics-api-u-limen-dynamic-level-sequence-component.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-credits-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-credits-system-credits-data.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-credits-quickstart-credits-data.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-credits-api-fcredit-section.md" />
+                <toc-element topic="limen-credits-api-flimen-credits-module.md" />
+                <toc-element topic="limen-credits-api-ulimen-credits-developer-settings.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-game-framework-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-game-framework-system-ai-controller.md" />
+                <toc-element topic="limen-game-framework-system-character-base.md" />
+                <toc-element topic="limen-game-framework-system-gameplay-managers.md" />
+                <toc-element topic="limen-game-framework-system-hud-widgets.md" />
+                <toc-element topic="limen-game-framework-system-player-control.md" />
+                <toc-element topic="limen-game-framework-system-player-registry.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-game-framework-quickstart-ai-controller.md" />
+                <toc-element topic="limen-game-framework-quickstart-character-base.md" />
+                <toc-element topic="limen-game-framework-quickstart-gameplay-managers.md" />
+                <toc-element topic="limen-game-framework-quickstart-hud-widgets.md" />
+                <toc-element topic="limen-game-framework-quickstart-player-control.md" />
+                <toc-element topic="limen-game-framework-quickstart-player-registry.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-game-framework-api-limen-ai-controller-base.md" />
+                <toc-element topic="limen-game-framework-api-limen-base-hud.md" />
+                <toc-element topic="limen-game-framework-api-limen-character-base.md" />
+                <toc-element topic="limen-game-framework-api-limen-game-framework-module.md" />
+                <toc-element topic="limen-game-framework-api-limen-game-mode-base.md" />
+                <toc-element topic="limen-game-framework-api-limen-game-state-base.md" />
+                <toc-element topic="limen-game-framework-api-limen-lobby-game-mode.md" />
+                <toc-element topic="limen-game-framework-api-limen-lobby-game-state.md" />
+                <toc-element topic="limen-game-framework-api-limen-player-controller-base.md" />
+                <toc-element topic="limen-game-framework-api-limen-player-state-base.md" />
+                <toc-element topic="limen-game-framework-api-replicated-player-array.md" />
+                <toc-element topic="limen-game-framework-api-replicated-player-array-item.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-game-map-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-game-map-system-minimap.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-game-map-quickstart-minimap.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-game-map-api-flimen-game-map-module.md" />
+                <toc-element topic="limen-game-map-api-ulimen-minimap-component.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-global-random-stream-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-global-random-stream-system-behavior-tree-nodes.md" />
+                <toc-element topic="limen-global-random-stream-system-random-stream.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-global-random-stream-quickstart-behavior-tree-nodes.md" />
+                <toc-element topic="limen-global-random-stream-quickstart-random-stream.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-global-random-stream-api-flimen-global-random-stream-module.md" />
+                <toc-element topic="limen-global-random-stream-api-ubt-decorator-random-chance.md" />
+                <toc-element topic="limen-global-random-stream-api-ubt-service-find-random-location.md" />
+                <toc-element topic="limen-global-random-stream-api-ulimen-global-random-stream-subsystem.md" />
+                <toc-element topic="limen-global-random-stream-api-ulimen-global-random-stream-utils.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-hints-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-hints-system-hint-lifecycle.md" />
+                <toc-element topic="limen-hints-system-hint-manager.md" />
+                <toc-element topic="limen-hints-system-hint-triggers.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-hints-quickstart-hint-lifecycle.md" />
+                <toc-element topic="limen-hints-quickstart-hint-manager.md" />
+                <toc-element topic="limen-hints-quickstart-hint-triggers.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-hints-api-a-limen-hints-manager.md" />
+                <toc-element topic="limen-hints-api-a-limen-hint-trigger.md" />
+                <toc-element topic="limen-hints-api-f-hint-delegate.md" />
+                <toc-element topic="limen-hints-api-f-limen-hints-module.md" />
+                <toc-element topic="limen-hints-api-u-limen-hint.md" />
+                <toc-element topic="limen-hints-api-u-limen-hint-widget.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-levels-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-levels-system-level-configuration.md" />
+                <toc-element topic="limen-levels-system-level-travel.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-levels-quickstart-level-configuration.md" />
+                <toc-element topic="limen-levels-quickstart-level-travel.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-levels-api-e-level-open-context.md" />
+                <toc-element topic="limen-levels-api-f-level-loaded-delegate.md" />
+                <toc-element topic="limen-levels-api-flimen-levels-module.md" />
+                <toc-element topic="limen-levels-api-ulimen-level-manager-subsystem.md" />
+                <toc-element topic="limen-levels-api-ulimen-levels-developer-settings.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-level-transitions-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-level-transitions-system-async-initialization.md" />
+                <toc-element topic="limen-level-transitions-system-loading-screen.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-level-transitions-quickstart-async-initialization.md" />
+                <toc-element topic="limen-level-transitions-quickstart-loading-screen.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-level-transitions-api-elimen-loading-screen-behaviour.md" />
+                <toc-element topic="limen-level-transitions-api-flimen-level-transitions-module.md" />
+                <toc-element topic="limen-level-transitions-api-flimen-skip-input-processor.md" />
+                <toc-element topic="limen-level-transitions-api-ilimen-async-initializer.md" />
+                <toc-element topic="limen-level-transitions-api-ulimen-async-initializer.md" />
+                <toc-element topic="limen-level-transitions-api-ulimen-level-transition-subsystem.md" />
+                <toc-element topic="limen-level-transitions-api-ulimen-loading-screen-liaison.md" />
+                <toc-element topic="limen-level-transitions-api-ulimen-loading-screen-parameters.md" />
+                <toc-element topic="limen-level-transitions-api-ulimen-loading-screen-settings.md" />
+                <toc-element topic="limen-level-transitions-api-ulimen-loading-screen-widget.md" />
+                <toc-element topic="limen-level-transitions-api-ulimen-lyra-like-loading-screen-liaison.md" />
+                <toc-element topic="limen-level-transitions-api-ulimen-movie-player-loading-screen-liaison.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-locomotion-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-locomotion-system-camera-shake.md" />
+                <toc-element topic="limen-locomotion-system-movement.md" />
+                <toc-element topic="limen-locomotion-system-step-audio.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-locomotion-quickstart-camera-shake.md" />
+                <toc-element topic="limen-locomotion-quickstart-movement.md" />
+                <toc-element topic="limen-locomotion-quickstart-step-audio.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-locomotion-api-ewalk-modifier.md" />
+                <toc-element topic="limen-locomotion-api-flimen-locomotion-module.md" />
+                <toc-element topic="limen-locomotion-api-fnetwork-prediction-data-client-limen.md" />
+                <toc-element topic="limen-locomotion-api-fsaved-move-limen.md" />
+                <toc-element topic="limen-locomotion-api-fwalk-modifier-updated.md" />
+                <toc-element topic="limen-locomotion-api-ulimen-bt-task-set-fast-movement.md" />
+                <toc-element topic="limen-locomotion-api-ulimen-camera-shake-component.md" />
+                <toc-element topic="limen-locomotion-api-ulimen-character-movement-audio-data.md" />
+                <toc-element topic="limen-locomotion-api-ulimen-movement-component.md" />
+                <toc-element topic="limen-locomotion-api-ulimen-step-audio-component.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-managed-spawns-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-managed-spawns-system-atomic-spawning.md" />
+                <toc-element topic="limen-managed-spawns-system-dynamic-spawning.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-managed-spawns-quickstart-atomic-spawning.md" />
+                <toc-element topic="limen-managed-spawns-quickstart-dynamic-spawning.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-managed-spawns-api-alimen-atomic-spawner-actor.md" />
+                <toc-element topic="limen-managed-spawns-api-alimen-atomic-spawn-manager.md" />
+                <toc-element topic="limen-managed-spawns-api-fatomic-spawn-parameters.md" />
+                <toc-element topic="limen-managed-spawns-api-flimen-managed-spawns-module.md" />
+                <toc-element topic="limen-managed-spawns-api-ulimen-atomic-spawner.md" />
+                <toc-element topic="limen-managed-spawns-api-ulimen-dynamic-spawner-component.md" />
+                <toc-element topic="limen-managed-spawns-api-ulimen-ranged-dynamic-spawner.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-mirrors-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-mirrors-system-scene-capture-mirror.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-mirrors-quickstart-scene-capture-mirror.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-mirrors-api-alimen-scene-capture-mirror.md" />
+                <toc-element topic="limen-mirrors-api-flimen-mirrors-module.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-modals-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-modals-system-modal-dialogs.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-modals-quickstart-modal-dialogs.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-modals-api-flimen-modals-module.md" />
+                <toc-element topic="limen-modals-api-fmodal-params.md" />
+                <toc-element topic="limen-modals-api-uconfirmation-modal-async-action.md" />
+                <toc-element topic="limen-modals-api-uconsent-modal-async-action.md" />
+                <toc-element topic="limen-modals-api-ulimen-generic-modal-widget.md" />
+                <toc-element topic="limen-modals-api-ulimen-modals-developer-settings.md" />
+                <toc-element topic="limen-modals-api-ulimen-modals-subsystem.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-modular-puzzles-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-modular-puzzles-system-puzzle-evaluation.md" />
+                <toc-element topic="limen-modular-puzzles-system-puzzle-mode.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-modular-puzzles-quickstart-puzzle-evaluation.md" />
+                <toc-element topic="limen-modular-puzzles-quickstart-puzzle-mode.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-modular-puzzles-api-flimen-modular-puzzles-module.md" />
+                <toc-element topic="limen-modular-puzzles-api-fpuzzle-condition-node.md" />
+                <toc-element topic="limen-modular-puzzles-api-ftimer-gate-state.md" />
+                <toc-element topic="limen-modular-puzzles-api-ulimen-puzzle-controller.md" />
+                <toc-element topic="limen-modular-puzzles-api-ulimen-puzzle-element-component.md" />
+                <toc-element topic="limen-modular-puzzles-api-ulimen-puzzle-mode-listener.md" />
+                <toc-element topic="limen-modular-puzzles-api-upuzzle-definition.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-modular-settings-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-modular-settings-system-settings-subsystem.md" />
+                <toc-element topic="limen-modular-settings-system-settings-widgets.md" />
+                <toc-element topic="limen-modular-settings-system-setting-types.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-modular-settings-quickstart-settings-subsystem.md" />
+                <toc-element topic="limen-modular-settings-quickstart-settings-widgets.md" />
+                <toc-element topic="limen-modular-settings-quickstart-setting-types.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-modular-settings-api-fconsole-setting.md" />
+                <toc-element topic="limen-modular-settings-api-flimen-listened-setting.md" />
+                <toc-element topic="limen-modular-settings-api-flimen-modular-settings-module.md" />
+                <toc-element topic="limen-modular-settings-api-flimen-setting-interface.md" />
+                <toc-element topic="limen-modular-settings-api-f-selection-setting-entry.md" />
+                <toc-element topic="limen-modular-settings-api-tconsole-setting.md" />
+                <toc-element topic="limen-modular-settings-api-tconsole-setting-ptr.md" />
+                <toc-element topic="limen-modular-settings-api-tlimen-setting-interface.md" />
+                <toc-element topic="limen-modular-settings-api-ulimen-combo-box-setting-entry.md" />
+                <toc-element topic="limen-modular-settings-api-ulimen-modular-setting-listener.md" />
+                <toc-element topic="limen-modular-settings-api-ulimen-modular-settings-subsystem.md" />
+                <toc-element topic="limen-modular-settings-api-ulimen-modular-settings-subsystem-developer-settings.md" />
+                <toc-element topic="limen-modular-settings-api-ulimen-selection-setting.md" />
+                <toc-element topic="limen-modular-settings-api-ulimen-selection-setting-widget.md" />
+                <toc-element topic="limen-modular-settings-api-ulimen-setting.md" />
+                <toc-element topic="limen-modular-settings-api-ulimen-settings-list-widget.md" />
+                <toc-element topic="limen-modular-settings-api-ulimen-settings-save-data.md" />
+                <toc-element topic="limen-modular-settings-api-ulimen-setting-widget.md" />
+                <toc-element topic="limen-modular-settings-api-ulimen-toggle-setting.md" />
+                <toc-element topic="limen-modular-settings-api-ulimen-value-setting.md" />
+                <toc-element topic="limen-modular-settings-api-ulimen-value-setting-widget.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-notifications-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-notifications-system-hud-notifications.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-notifications-quickstart-hud-notifications.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-notifications-api-flimen-notification.md" />
+                <toc-element topic="limen-notifications-api-flimen-notifications-module.md" />
+                <toc-element topic="limen-notifications-api-f-notification-params.md" />
+                <toc-element topic="limen-notifications-api-ulimen-notification.md" />
+                <toc-element topic="limen-notifications-api-ulimen-notification-component.md" />
+                <toc-element topic="limen-notifications-api-ulimen-notification-widget.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-objectives-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-objectives-system-objective-lifecycle.md" />
+                <toc-element topic="limen-objectives-system-objective-tracking.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-objectives-quickstart-objective-lifecycle.md" />
+                <toc-element topic="limen-objectives-quickstart-objective-tracking.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-objectives-api-alimen-objective.md" />
+                <toc-element topic="limen-objectives-api-alimen-objectives-manager.md" />
+                <toc-element topic="limen-objectives-api-e-objective-state.md" />
+                <toc-element topic="limen-objectives-api-flimen-objectives-module.md" />
+                <toc-element topic="limen-objectives-api-f-objective-data.md" />
+                <toc-element topic="limen-objectives-api-ulimen-objective-component.md" />
+                <toc-element topic="limen-objectives-api-ulimen-objective-data-asset.md" />
+                <toc-element topic="limen-objectives-api-ulimen-objective-inventory.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-save-system-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-save-system-system-object-serialization.md" />
+                <toc-element topic="limen-save-system-system-save-indicator.md" />
+                <toc-element topic="limen-save-system-system-slot-persistence.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-save-system-quickstart-object-serialization.md" />
+                <toc-element topic="limen-save-system-quickstart-save-indicator.md" />
+                <toc-element topic="limen-save-system-quickstart-slot-persistence.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-save-system-api-e-save-state.md" />
+                <toc-element topic="limen-save-system-api-f-actor-save-data.md" />
+                <toc-element topic="limen-save-system-api-flimen-save-system-module.md" />
+                <toc-element topic="limen-save-system-api-f-limen-serialization.md" />
+                <toc-element topic="limen-save-system-api-f-object-save-data.md" />
+                <toc-element topic="limen-save-system-api-ilimen-save-object-interface.md" />
+                <toc-element topic="limen-save-system-api-ulimen-save-data.md" />
+                <toc-element topic="limen-save-system-api-ulimen-save-object-interface.md" />
+                <toc-element topic="limen-save-system-api-ulimen-save-subsystem.md" />
+                <toc-element topic="limen-save-system-api-ulimen-save-system-developer-settings.md" />
+                <toc-element topic="limen-save-system-api-ulimen-save-widget.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-social-link-integration-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-social-link-integration-system-social-links.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-social-link-integration-quickstart-social-links.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-social-link-integration-api-flimen-social-link-integration-module.md" />
+                <toc-element topic="limen-social-link-integration-api-f-social-link.md" />
+                <toc-element topic="limen-social-link-integration-api-ulimen-social-link-settings.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-storage-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-storage-system-item-storage.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-storage-quickstart-item-storage.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-storage-api-e-storage-type.md" />
+                <toc-element topic="limen-storage-api-flimen-storage-module.md" />
+                <toc-element topic="limen-storage-api-flimen-storage-subsystem.md" />
+                <toc-element topic="limen-storage-api-ulimen-game-instance-storage-subsystem.md" />
+                <toc-element topic="limen-storage-api-ulimen-local-player-storage-subsystem.md" />
+                <toc-element topic="limen-storage-api-ulimen-storage-item.md" />
+                <toc-element topic="limen-storage-api-ulimen-storage-save-data.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-subtitles-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-subtitles-system-dialogue-playback.md" />
+                <toc-element topic="limen-subtitles-system-speaker-registry.md" />
+                <toc-element topic="limen-subtitles-system-subtitle-display.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-subtitles-quickstart-dialogue-playback.md" />
+                <toc-element topic="limen-subtitles-quickstart-speaker-registry.md" />
+                <toc-element topic="limen-subtitles-quickstart-subtitle-display.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-subtitles-api-fdialogue-end-event.md" />
+                <toc-element topic="limen-subtitles-api-fdialogue-event.md" />
+                <toc-element topic="limen-subtitles-api-fdialogue-event-data.md" />
+                <toc-element topic="limen-subtitles-api-flimen-dialogue-cue.md" />
+                <toc-element topic="limen-subtitles-api-flimen-subtitles-module.md" />
+                <toc-element topic="limen-subtitles-api-fsubtitle-delegate.md" />
+                <toc-element topic="limen-subtitles-api-udialogue-player-base.md" />
+                <toc-element topic="limen-subtitles-api-ulimen-dialogue-speaker-component.md" />
+                <toc-element topic="limen-subtitles-api-ulimen-dialogue-subsystem.md" />
+                <toc-element topic="limen-subtitles-api-ulimen-subtitle.md" />
+                <toc-element topic="limen-subtitles-api-ulimen-subtitle-display.md" />
+                <toc-element topic="limen-subtitles-api-ulimen-subtitles-developer-settings.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-thread-pool-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-thread-pool-system-job-scheduling.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-thread-pool-quickstart-job-scheduling.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-thread-pool-api-ebp-thread-priority.md" />
+                <toc-element topic="limen-thread-pool-api-fbudget-helper.md" />
+                <toc-element topic="limen-thread-pool-api-flimen-thread-pool-module.md" />
+                <toc-element topic="limen-thread-pool-api-islice-job.md" />
+                <toc-element topic="limen-thread-pool-api-ulimen-thread-pool-developer-settings.md" />
+                <toc-element topic="limen-thread-pool-api-ulimen-thread-pool-subsystem.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-triggers-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-triggers-system-collision-triggers.md" />
+                <toc-element topic="limen-triggers-system-notification-triggers.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-triggers-quickstart-collision-triggers.md" />
+                <toc-element topic="limen-triggers-quickstart-notification-triggers.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-triggers-api-a-limen-notification-trigger.md" />
+                <toc-element topic="limen-triggers-api-a-limen-trigger.md" />
+                <toc-element topic="limen-triggers-api-f-limen-triggers-module.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-upgrades-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-upgrades-system-credits.md" />
+                <toc-element topic="limen-upgrades-system-upgrades.md" />
+                <toc-element topic="limen-upgrades-system-upgrade-shop.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-upgrades-quickstart-credits.md" />
+                <toc-element topic="limen-upgrades-quickstart-upgrades.md" />
+                <toc-element topic="limen-upgrades-quickstart-upgrade-shop.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-upgrades-api-flimen-upgrade-array.md" />
+                <toc-element topic="limen-upgrades-api-flimen-upgrade-array-item.md" />
+                <toc-element topic="limen-upgrades-api-flimen-upgrades-module.md" />
+                <toc-element topic="limen-upgrades-api-ulimen-credits-component.md" />
+                <toc-element topic="limen-upgrades-api-ulimen-upgrade.md" />
+                <toc-element topic="limen-upgrades-api-ulimen-upgrade-shop-component.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-widgets-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-widgets-system-buttons-and-tabs.md" />
+                <toc-element topic="limen-widgets-system-choice-and-code-entry.md" />
+                <toc-element topic="limen-widgets-system-display-widgets.md" />
+                <toc-element topic="limen-widgets-system-player-bound-widgets.md" />
+                <toc-element topic="limen-widgets-system-slider.md" />
+                <toc-element topic="limen-widgets-system-widget-lifecycle.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-widgets-quickstart-buttons-and-tabs.md" />
+                <toc-element topic="limen-widgets-quickstart-choice-and-code-entry.md" />
+                <toc-element topic="limen-widgets-quickstart-display-widgets.md" />
+                <toc-element topic="limen-widgets-quickstart-player-bound-widgets.md" />
+                <toc-element topic="limen-widgets-quickstart-slider.md" />
+                <toc-element topic="limen-widgets-quickstart-widget-lifecycle.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-widgets-api-edraggable-widget-type.md" />
+                <toc-element topic="limen-widgets-api-elimen-slider-display.md" />
+                <toc-element topic="limen-widgets-api-elimen-slider-input.md" />
+                <toc-element topic="limen-widgets-api-elimen-slider-input-method.md" />
+                <toc-element topic="limen-widgets-api-elimen-slider-orientation.md" />
+                <toc-element topic="limen-widgets-api-fcrosshair-style-parameters.md" />
+                <toc-element topic="limen-widgets-api-fgameplay-choice-data.md" />
+                <toc-element topic="limen-widgets-api-fgameplay-choice-screen-data.md" />
+                <toc-element topic="limen-widgets-api-flimen-widgets-module.md" />
+                <toc-element topic="limen-widgets-api-ftab-data.md" />
+                <toc-element topic="limen-widgets-api-fvalue-color.md" />
+                <toc-element topic="limen-widgets-api-slimen-button.md" />
+                <toc-element topic="limen-widgets-api-slimen-crosshair.md" />
+                <toc-element topic="limen-widgets-api-slimen-slider.md" />
+                <toc-element topic="limen-widgets-api-slimen-slider-elimen-slider-display.md" />
+                <toc-element topic="limen-widgets-api-slimen-slider-elimen-slider-input.md" />
+                <toc-element topic="limen-widgets-api-slimen-slider-elimen-slider-input-method.md" />
+                <toc-element topic="limen-widgets-api-slimen-slider-eorientation.md" />
+                <toc-element topic="limen-widgets-api-slimen-slider-fvalue-color.md" />
+                <toc-element topic="limen-widgets-api-smouse-detector.md" />
+                <toc-element topic="limen-widgets-api-ulimen-base-hud-widget.md" />
+                <toc-element topic="limen-widgets-api-ulimen-button.md" />
+                <toc-element topic="limen-widgets-api-ulimen-centered-scroll-box.md" />
+                <toc-element topic="limen-widgets-api-ulimen-choice-widget.md" />
+                <toc-element topic="limen-widgets-api-ulimen-crosshair.md" />
+                <toc-element topic="limen-widgets-api-ulimen-draggable-widget.md" />
+                <toc-element topic="limen-widgets-api-ulimen-game-menu-widget.md" />
+                <toc-element topic="limen-widgets-api-ulimen-label.md" />
+                <toc-element topic="limen-widgets-api-ulimen-menu-widget.md" />
+                <toc-element topic="limen-widgets-api-ulimen-menu-wrapper-widget.md" />
+                <toc-element topic="limen-widgets-api-ulimen-number-pad.md" />
+                <toc-element topic="limen-widgets-api-ulimen-slider.md" />
+                <toc-element topic="limen-widgets-api-ulimen-tab-menu.md" />
+                <toc-element topic="limen-widgets-api-ulimen-text-label.md" />
+                <toc-element topic="limen-widgets-api-ulimen-widget.md" />
+            </toc-element>
+        </toc-element>
+    </toc-element>
+    <toc-element topic="limen-online-overview.md">
+        <toc-element topic="limen-backend-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-backend-system-backend-bridge.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-backend-quickstart-backend-bridge.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-backend-api-f-backend-config.md" />
+                <toc-element topic="limen-backend-api-f-backend-definition.md" />
+                <toc-element topic="limen-backend-api-flimen-backend-module.md" />
+                <toc-element topic="limen-backend-api-ilimen-backend-interface.md" />
+                <toc-element topic="limen-backend-api-ulimen-backend-bridge-subsystem.md" />
+                <toc-element topic="limen-backend-api-ulimen-backend-developer-settings.md" />
+                <toc-element topic="limen-backend-api-ulimen-backend-interface.md" />
+                <toc-element topic="limen-backend-api-ulimen-json-backend-bridge.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-online-module-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-online-system-binary-encryption.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-online-quickstart-binary-encryption.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-online-api-flimen-online-module.md" />
+                <toc-element topic="limen-online-api-flimen-online-utils.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-online-chat-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-online-chat-system-replicated-chat.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-online-chat-quickstart-replicated-chat.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-online-chat-api-a-limen-chat-handler.md" />
+                <toc-element topic="limen-online-chat-api-f-chat-message.md" />
+                <toc-element topic="limen-online-chat-api-f-limen-online-chat-module.md" />
+                <toc-element topic="limen-online-chat-api-f-message-array-container.md" />
+                <toc-element topic="limen-online-chat-api-u-limen-chat-box.md" />
+                <toc-element topic="limen-online-chat-api-u-limen-online-developer-settings.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-online-manager-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-online-manager-system-steam-lobby-management.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-online-manager-quickstart-steam-lobby-management.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-online-manager-api-e-limen-lobby-type.md" />
+                <toc-element topic="limen-online-manager-api-f-limen-online-manager-module.md" />
+                <toc-element topic="limen-online-manager-api-f-limen-online-user.md" />
+                <toc-element topic="limen-online-manager-api-i-limen-online-manager-interface.md" />
+                <toc-element topic="limen-online-manager-api-u-limen-online-manager-interface.md" />
+                <toc-element topic="limen-online-manager-api-u-limen-steam-online-manager.md" />
+            </toc-element>
+        </toc-element>
+    </toc-element>
+    <toc-element topic="limen-fmod-overview.md">
+        <toc-element topic="limen-fmod-module-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-fmod-system-audio-volumes.md" />
+                <toc-element topic="limen-fmod-system-footstep-audio.md" />
+                <toc-element topic="limen-fmod-system-pause-aware-audio.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-fmod-quickstart-audio-volumes.md" />
+                <toc-element topic="limen-fmod-quickstart-footstep-audio.md" />
+                <toc-element topic="limen-fmod-quickstart-pause-aware-audio.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-fmod-api-alimen-fmod-ambient-sound.md" />
+                <toc-element topic="limen-fmod-api-alimen-fmod-audio-volume.md" />
+                <toc-element topic="limen-fmod-api-flimen-fmod-module.md" />
+                <toc-element topic="limen-fmod-api-flimen-fmod-step-audio-data.md" />
+                <toc-element topic="limen-fmod-api-ulimen-fmod-audio-component.md" />
+                <toc-element topic="limen-fmod-api-ulimen-fmod-step-audio-component.md" />
+            </toc-element>
+        </toc-element>
+    </toc-element>
+    <toc-element topic="limen-interaction-overview.md">
+        <toc-element topic="limen-archives-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-archives-system-archive-collection.md" />
+                <toc-element topic="limen-archives-system-archive-pickup.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-archives-quickstart-archive-collection.md" />
+                <toc-element topic="limen-archives-quickstart-archive-pickup.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-archives-api-alimen-archive-item.md" />
+                <toc-element topic="limen-archives-api-flimen-archives-module.md" />
+                <toc-element topic="limen-archives-api-ulimen-archive.md" />
+                <toc-element topic="limen-archives-api-ulimen-archive-display-widget.md" />
+                <toc-element topic="limen-archives-api-ulimen-archive-subsystem.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-doors-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-doors-system-door-state.md" />
+                <toc-element topic="limen-doors-system-locks-and-keys.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-doors-quickstart-door-state.md" />
+                <toc-element topic="limen-doors-quickstart-locks-and-keys.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-doors-api-alimen-door-base.md" />
+                <toc-element topic="limen-doors-api-alimen-key.md" />
+                <toc-element topic="limen-doors-api-alimen-lock-door.md" />
+                <toc-element topic="limen-doors-api-e-limen-door-state.md" />
+                <toc-element topic="limen-doors-api-flimen-doors-module.md" />
+                <toc-element topic="limen-doors-api-ulimen-lock.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-notes-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-notes-system-note-item.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-notes-quickstart-note-item.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-notes-api-a-limen-note.md" />
+                <toc-element topic="limen-notes-api-f-limen-notes-module.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-tools-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-tools-system-battery.md" />
+                <toc-element topic="limen-tools-system-flashlight.md" />
+                <toc-element topic="limen-tools-system-tool-activation.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-tools-quickstart-battery.md" />
+                <toc-element topic="limen-tools-quickstart-flashlight.md" />
+                <toc-element topic="limen-tools-quickstart-tool-activation.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-tools-api-a-limen-battery.md" />
+                <toc-element topic="limen-tools-api-a-limen-flashlight.md" />
+                <toc-element topic="limen-tools-api-a-limen-tool.md" />
+                <toc-element topic="limen-tools-api-f-limen-tools-module.md" />
+                <toc-element topic="limen-tools-api-u-limen-battery-attribute.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-weapons-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-weapons-system-ammunition-and-reload.md" />
+                <toc-element topic="limen-weapons-system-damage.md" />
+                <toc-element topic="limen-weapons-system-fire-methods.md" />
+                <toc-element topic="limen-weapons-system-weapon-firing.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-weapons-quickstart-ammunition-and-reload.md" />
+                <toc-element topic="limen-weapons-quickstart-damage.md" />
+                <toc-element topic="limen-weapons-quickstart-fire-methods.md" />
+                <toc-element topic="limen-weapons-quickstart-weapon-firing.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-weapons-api-a-limen-ammo.md" />
+                <toc-element topic="limen-weapons-api-a-limen-line-trace-weapon.md" />
+                <toc-element topic="limen-weapons-api-a-limen-weapon.md" />
+                <toc-element topic="limen-weapons-api-e-infinite-ammo-type.md" />
+                <toc-element topic="limen-weapons-api-f-ammo-data.md" />
+                <toc-element topic="limen-weapons-api-f-damage-info.md" />
+                <toc-element topic="limen-weapons-api-f-damage-parameters.md" />
+                <toc-element topic="limen-weapons-api-f-limen-weapons-module.md" />
+                <toc-element topic="limen-weapons-api-u-limen-damage-component.md" />
+                <toc-element topic="limen-weapons-api-u-limen-damage-type.md" />
+                <toc-element topic="limen-weapons-api-u-limen-line-trace-fire-method.md" />
+                <toc-element topic="limen-weapons-api-u-limen-procedural-recoil.md" />
+                <toc-element topic="limen-weapons-api-u-limen-projectile-fire-method.md" />
+                <toc-element topic="limen-weapons-api-u-limen-weapon-fire-method.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="limen-interaction-module-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-interaction-system-grid-inventory.md" />
+                <toc-element topic="limen-interaction-system-interactables.md" />
+                <toc-element topic="limen-interaction-system-interaction-detection.md" />
+                <toc-element topic="limen-interaction-system-inventory.md" />
+                <toc-element topic="limen-interaction-system-item-holding.md" />
+                <toc-element topic="limen-interaction-system-items.md" />
+                <toc-element topic="limen-interaction-system-slot-inventory.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-interaction-quickstart-grid-inventory.md" />
+                <toc-element topic="limen-interaction-quickstart-interactables.md" />
+                <toc-element topic="limen-interaction-quickstart-interaction-detection.md" />
+                <toc-element topic="limen-interaction-quickstart-inventory.md" />
+                <toc-element topic="limen-interaction-quickstart-item-holding.md" />
+                <toc-element topic="limen-interaction-quickstart-items.md" />
+                <toc-element topic="limen-interaction-quickstart-slot-inventory.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-interaction-api-alimen-interactable.md" />
+                <toc-element topic="limen-interaction-api-alimen-item-base.md" />
+                <toc-element topic="limen-interaction-api-egrid-cell-highlight-case.md" />
+                <toc-element topic="limen-interaction-api-fdrag-drop-operation-data.md" />
+                <toc-element topic="limen-interaction-api-fgrid-entry-drag-drop-operation.md" />
+                <toc-element topic="limen-interaction-api-fgrid-inventory-cell.md" />
+                <toc-element topic="limen-interaction-api-fgrid-item-definition.md" />
+                <toc-element topic="limen-interaction-api-finteraction-params.md" />
+                <toc-element topic="limen-interaction-api-finventory-cell-update.md" />
+                <toc-element topic="limen-interaction-api-fitem-grid-cell-widget-data.md" />
+                <toc-element topic="limen-interaction-api-fitem-registry.md" />
+                <toc-element topic="limen-interaction-api-flimen-interaction-module.md" />
+                <toc-element topic="limen-interaction-api-flimen-inventory-slot.md" />
+                <toc-element topic="limen-interaction-api-flimen-item-base-pick-up-state.md" />
+                <toc-element topic="limen-interaction-api-flimen-item-hold-component-replicated-data.md" />
+                <toc-element topic="limen-interaction-api-flimen-replicated-grid-inventory-array.md" />
+                <toc-element topic="limen-interaction-api-flimen-replicated-grid-inventory-item.md" />
+                <toc-element topic="limen-interaction-api-flimen-replicated-inventory-array.md" />
+                <toc-element topic="limen-interaction-api-flimen-replicated-inventory-item.md" />
+                <toc-element topic="limen-interaction-api-flimen-replicated-inventory-slot.md" />
+                <toc-element topic="limen-interaction-api-flimen-replicated-inventory-slots-array.md" />
+                <toc-element topic="limen-interaction-api-frep-interaction-params.md" />
+                <toc-element topic="limen-interaction-api-frep-interaction-update-data.md" />
+                <toc-element topic="limen-interaction-api-freplicated-item-action.md" />
+                <toc-element topic="limen-interaction-api-freplicated-item-action-list.md" />
+                <toc-element topic="limen-interaction-api-ilimen-holdable-item.md" />
+                <toc-element topic="limen-interaction-api-ilimen-inventory.md" />
+                <toc-element topic="limen-interaction-api-ilimen-inventory-item.md" />
+                <toc-element topic="limen-interaction-api-ilimen-slot-inventory-item.md" />
+                <toc-element topic="limen-interaction-api-slimen-grid-cell.md" />
+                <toc-element topic="limen-interaction-api-slimen-grid-inventory.md" />
+                <toc-element topic="limen-interaction-api-slimen-grid-item.md" />
+                <toc-element topic="limen-interaction-api-ulimen-cinematic-interactable-component.md" />
+                <toc-element topic="limen-interaction-api-ulimen-drag-drop-decorator-widget.md" />
+                <toc-element topic="limen-interaction-api-ulimen-grid-cell-widget.md" />
+                <toc-element topic="limen-interaction-api-ulimen-grid-inventory-component.md" />
+                <toc-element topic="limen-interaction-api-ulimen-grid-inventory-widget.md" />
+                <toc-element topic="limen-interaction-api-ulimen-grid-item-database.md" />
+                <toc-element topic="limen-interaction-api-ulimen-grid-item-widget.md" />
+                <toc-element topic="limen-interaction-api-ulimen-hold-component.md" />
+                <toc-element topic="limen-interaction-api-ulimen-interactable-component.md" />
+                <toc-element topic="limen-interaction-api-ulimen-interactable-prompt-component.md" />
+                <toc-element topic="limen-interaction-api-ulimen-interaction-component.md" />
+                <toc-element topic="limen-interaction-api-ulimen-inventory-component.md" />
+                <toc-element topic="limen-interaction-api-ulimen-inventory-widget.md" />
+                <toc-element topic="limen-interaction-api-ulimen-item-action.md" />
+                <toc-element topic="limen-interaction-api-ulimen-item-selection-widget.md" />
+                <toc-element topic="limen-interaction-api-ulimen-item-widget.md" />
+                <toc-element topic="limen-interaction-api-ulimen-line-trace-interaction-component.md" />
+                <toc-element topic="limen-interaction-api-ulimen-physics-interaction-component.md" />
+                <toc-element topic="limen-interaction-api-ulimen-proximity-interaction-component.md" />
+                <toc-element topic="limen-interaction-api-ulimen-slot-inventory-component.md" />
+            </toc-element>
+        </toc-element>
+    </toc-element>
+    <toc-element topic="limen-procedural-generation-overview.md">
+        <toc-element topic="limen-procedural-generation-module-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="limen-procedural-generation-system-module-lifecycle.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="limen-procedural-generation-quickstart-module-lifecycle.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="limen-procedural-generation-api-flimen-procedural-generation-module.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="procedural-maps-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="procedural-maps-system-map-generation.md" />
+                <toc-element topic="procedural-maps-system-map-lifecycle.md" />
+                <toc-element topic="procedural-maps-system-map-manager.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="procedural-maps-quickstart-map-generation.md" />
+                <toc-element topic="procedural-maps-quickstart-map-lifecycle.md" />
+                <toc-element topic="procedural-maps-quickstart-map-manager.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="procedural-maps-api-alimen-procedural-map-builder.md" />
+                <toc-element topic="procedural-maps-api-alimen-procedural-map-manager.md" />
+                <toc-element topic="procedural-maps-api-fprocedural-map-group.md" />
+                <toc-element topic="procedural-maps-api-fprocedural-maps-module.md" />
+                <toc-element topic="procedural-maps-api-ulimen-map-algorithm.md" />
+                <toc-element topic="procedural-maps-api-ulimen-procedural-map.md" />
+                <toc-element topic="procedural-maps-api-u-procedural-map-parameters.md" />
+            </toc-element>
+        </toc-element>
+        <toc-element topic="procedural-mesh-overview.md">
+            <toc-element toc-title="Systems">
+                <toc-element topic="procedural-mesh-system-boundary-shell-generation.md" />
+                <toc-element topic="procedural-mesh-system-random-mesh-scattering.md" />
+            </toc-element>
+            <toc-element toc-title="Quick Start">
+                <toc-element topic="procedural-mesh-quickstart-boundary-shell-generation.md" />
+                <toc-element topic="procedural-mesh-quickstart-random-mesh-scattering.md" />
+            </toc-element>
+            <toc-element toc-title="API Reference">
+                <toc-element topic="procedural-mesh-api-f-generation-parameters.md" />
+                <toc-element topic="procedural-mesh-api-f-procedural-mesh-module.md" />
+                <toc-element topic="procedural-mesh-api-ulimen-mesh-instance-builder.md" />
+                <toc-element topic="procedural-mesh-api-ulimen-random-mesh-instance.md" />
+            </toc-element>
+        </toc-element>
+    </toc-element>
+</instance-profile>

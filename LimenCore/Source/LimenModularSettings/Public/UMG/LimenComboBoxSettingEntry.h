@@ -269,9 +269,6 @@ protected:
 	/** @brief Shared reference to the container showing the selected option content. */
 	TSharedPtr< SBox > ComboBoxContent;
 
-	/** @brief Weak reference to the default text widget when no custom generator is bound. */
-	TWeakPtr<STextBlock> DefaultComboBoxContent;
-
 	/** @brief Shared reference to the currently selected option. */
 	TSharedPtr<FSelectionSettingEntry> CurrentOptionPtr;
 };

@@ -9,7 +9,7 @@
 
 /** @brief Configurable social link with optional icon and display text. */
 USTRUCT(BlueprintType)
-struct FSocialLink
+struct LIMENSOCIALLINKINTEGRATION_API FSocialLink
 {
 	GENERATED_BODY()
 	
@@ -32,7 +32,7 @@ public:
 };
 
 /** @brief Project-configured collection of social links. */
-UCLASS(Config="Limen")
+UCLASS(Config="Limen", DefaultConfig)
 class LIMENSOCIALLINKINTEGRATION_API ULimenSocialLinkSettings : public UDeveloperSettings
 {
 	GENERATED_BODY()

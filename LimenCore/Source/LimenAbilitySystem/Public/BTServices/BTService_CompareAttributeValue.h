@@ -17,8 +17,11 @@ class LIMENABILITYSYSTEM_API UBTService_CompareAttributeValue : public UBTServic
 	GENERATED_BODY()
 
 public:
-	/** Creates the service and configures the comparison-result key as Boolean. */
+	/** Creates the service and configures the attribute key as an object and the result key as Boolean. */
 	UBTService_CompareAttributeValue();
+
+	/** Resolves the selected keys against the behavior tree's blackboard. */
+	virtual void InitializeFromAsset(UBehaviorTree& Asset) override;
 
 protected:
 	/** Blackboard object key containing the attribute instance to inspect. */

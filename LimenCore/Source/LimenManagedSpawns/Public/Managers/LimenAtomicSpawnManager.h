@@ -27,7 +27,7 @@ struct LIMENMANAGEDSPAWNS_API FAtomicSpawnParameters
 	FName SpawnTag;
 
 	/** @brief Total number of items to spawn across all matching spawners. */
-	UPROPERTY(EditAnywhere, Category="Limen", meta=(ClampMin="0", EditCondition=bUseTotalAmount))
+	UPROPERTY(EditAnywhere, Category="Limen", meta=(ClampMin="0"))
 	int32 TotalAmount;
 	
 	/** @brief Whether to cap how many items a single spawner may produce. */
@@ -37,12 +37,12 @@ struct LIMENMANAGEDSPAWNS_API FAtomicSpawnParameters
 	UPROPERTY(EditAnywhere, Category="Limen", meta=(ClampMin="0", EditCondition=bUseMaxAmountPerSpawner))
 	int32 MaxAmountPerSpawner;
 
-	/** @brief Minimum number of items one spawner must produce when the floor is enabled. */
-	UPROPERTY(EditAnywhere, Category="Limen", meta=(ClampMin="0", EditCondition=bUseMinAmountPerSpawner))
+	/** @brief Minimum number of items one spawner must produce; must be greater than zero. */
+	UPROPERTY(EditAnywhere, Category="Limen", meta=(ClampMin="0"))
 	int32 MinAmountPerSpawner;
 
 	/** @brief Whether spawned items are dropped onto the floor below their spawn point. */
-	UPROPERTY(EditAnywhere, Category="Limen", meta=(ClampMin="0", EditCondition=bUseMinAmountPerSpawner))
+	UPROPERTY(EditAnywhere, Category="Limen")
 	bool bSnapToFloor;
 
 	/** @brief Constructor with default amounts and snap disabled. */

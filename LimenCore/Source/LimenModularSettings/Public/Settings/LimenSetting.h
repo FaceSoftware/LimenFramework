@@ -85,6 +85,11 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings")
 	/** @brief Applies the current value, optionally marking it as a user request. */
 	virtual void ApplySetting(bool bUserRequest = false) override final;
+	/**
+	 * @brief Pushes the applied value to its target again, keeping pending edits.
+	 * Does not broadcast OnSettingApplied, so nothing gets saved.
+	 */
+	virtual void ReapplySetting();
 	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings")
 	/** @brief Returns whether the current value matches the last applied value. */
 	virtual bool IsApplied() const override final;

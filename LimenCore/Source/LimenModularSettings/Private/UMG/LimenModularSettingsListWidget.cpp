@@ -55,7 +55,12 @@ void ULimenSettingWidget::NativeConstruct()
 		if (ULocalPlayerSubsystem* Subsystem = LocalPlayer->GetSubsystemBase(BoundSettingSubsystem))
 		{
 			const auto* ModularSettingsSubsystem = CastChecked<ULimenModularSettingsSubsystem>(Subsystem);
-			SettingPtr = ModularSettingsSubsystem->GetSetting(BoundSettingClass);
+			if (ULimenSetting* Setting = ModularSettingsSubsystem->GetSetting(BoundSettingClass))
+			{
+				// BindSetting() already calls SettingBound() for a constructed widget.
+				BindSetting(Setting);
+				return;
+			}
 		}
 	}
 	
@@ -92,6 +97,7 @@ ULimenSettingsListWidget::ULimenSettingsListWidget()
 /** @brief Builds the categorized, scrollable settings list and resolves navigation. */
 TSharedRef<SWidget> ULimenSettingsListWidget::RebuildWidget()
 {
+	SettingEntries.Reset();
 	ResolveSubsystem();
 	
 	const TSharedRef<SScrollBox> SettingsContainer = SNew(SScrollBox)
@@ -99,6 +105,10 @@ TSharedRef<SWidget> ULimenSettingsListWidget::RebuildWidget()
 		.Orientation(Orient_Vertical);
 
 	if (!AreParamsValid()) return SettingsContainer;
+	
+	APlayerController* OwningController = Subsystem->GetCurrentPlayerController();
+	if (!OwningController) { OwningController = GetOwningPlayer(); }
+	if (!OwningController) return SettingsContainer;
 	
 	for (const auto& Category : Subsystem->GetCategoriesInAlphabeticalOrder())
 	{
@@ -119,7 +129,8 @@ TSharedRef<SWidget> ULimenSettingsListWidget::RebuildWidget()
 			TSubclassOf<ULimenSettingWidget> WidgetClass = GetSettingWidget(Setting);
 			if (!WidgetClass) continue;
 			
-			auto* TempWidget = CreateWidget<ULimenSettingWidget>(Subsystem->GetCurrentPlayerController(), WidgetClass);
+			auto* TempWidget = CreateWidget<ULimenSettingWidget>(OwningController, WidgetClass);
+			if (!TempWidget) continue;
 			TempWidget->BindSetting(Setting);
 
 			CategoryContainer->AddSlot()

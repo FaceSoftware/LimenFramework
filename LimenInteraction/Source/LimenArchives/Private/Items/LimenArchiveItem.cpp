@@ -49,8 +49,16 @@ bool ALimenArchiveItem::HasAlreadyBeenArchived() const
 		return false;
 	}
 
-	const TSubclassOf<ULimenStorageItem> ArchiveClass = BoundArchiveClass.LoadSynchronous();
-	return ArchivesManager->GetItem(ArchiveClass) != nullptr; 
+	const TSubclassOf<ULimenArchive> ArchiveClass = BoundArchiveClass.LoadSynchronous();
+	if (!ArchiveClass)
+	{
+		return false;
+	}
+
+	return ArchivesManager->GetItems<ULimenArchive>().ContainsByPredicate([ArchiveClass](const ULimenArchive* Item)
+	{
+		return Item && Item->GetClass() == ArchiveClass;
+	});
 }
 
 void ALimenArchiveItem::Interact(AController* InController, APawn* InPawn)
@@ -84,7 +92,7 @@ void ALimenArchiveItem::Interact(AController* InController, APawn* InPawn)
 		InteractableComponent->Deactivate();
 	}
 
-	if (FMath::IsNearlyZero(InteractAnimationTime))
+	if (InteractAnimationTime <= UE_KINDA_SMALL_NUMBER)
 	{
 		RemoveFromGameplay();
 	}

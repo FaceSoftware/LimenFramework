@@ -10,7 +10,7 @@
 
 ULimenBrightnessSetting::ULimenBrightnessSetting()
 {
-	DevelopmentName = TEXT("setting_antialiasing");
+	DevelopmentName = TEXT("setting_brightness");
 
 	const FString CategoryStr = TEXT("Display");
 	const FString DisplayNameStr = TEXT("Brightness");
@@ -33,7 +33,7 @@ void ULimenBrightnessSetting::SetDefaults()
 
 bool ULimenBrightnessSetting::SetNewValue(const FUserBrightnessData& NewValue)
 {
-	if (!CanEdit() || IsValueValid(NewValue))
+	if (!CanEdit() || !IsValueValid(NewValue))
 	{
 		ULimenCoreStatics::LimenLog(this, FString::Printf(TEXT("Error setting '%s' value"), *GetDisplayName().ToString()), ELogType::Error);
 		return false;
@@ -46,7 +46,9 @@ bool ULimenBrightnessSetting::SetNewValue(const FUserBrightnessData& NewValue)
 
 bool ULimenBrightnessSetting::IsValueValid(const FUserBrightnessData& Test)
 {
-	return FMath::IsFinite(Test.HighToneValue) && FMath::IsFinite(Test.LowToneValue);
+	return FMath::IsFinite(Test.HighToneValue) && FMath::IsFinite(Test.LowToneValue)
+		&& Test.HighToneValue >= DefaultValue.HighToneLimits.X && Test.HighToneValue <= DefaultValue.HighToneLimits.Y
+		&& Test.LowToneValue >= DefaultValue.LowToneLimits.X && Test.LowToneValue <= DefaultValue.LowToneLimits.Y;
 }
 
 const TArray<FUserBrightnessData>& ULimenBrightnessSetting::GetSettingValues() const &

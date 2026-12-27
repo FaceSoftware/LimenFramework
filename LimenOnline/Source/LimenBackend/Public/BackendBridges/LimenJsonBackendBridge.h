@@ -12,6 +12,7 @@
 
 /**
  * @brief Implements JSON HTTP requests for a configurable backend endpoint.
+ * @warning This class is a WIP and may be broken and/or partially implemented.
  */
 UCLASS()
 class LIMENBACKEND_API ULimenJsonBackendBridge : public UObject, public ILimenBackendInterface
@@ -71,13 +72,14 @@ public:
 	 * @return True when secure connections are enabled.
 	 */
 	virtual bool IsUsingSecureConnection() const override;
-	/** @brief Retrieves a global header into output parameters.
-	 * @param OutHeaderName Receives the header name.
-	 * @param OutHeaderValue Receives the header value.
+	/** @brief Looks up a default request header by name.
+	 * @param HeaderName Header key to look up.
+	 * @param OutHeaderValue Receives the header value; emptied when the header is not configured.
+	 * @return True when the header is configured.
 	 */
-	virtual void GetGlobalHeader(FString& OutHeaderName, FString& OutHeaderValue) const override;
-	/** @brief Retrieves the configured default request timeout. */
-	virtual void GetRequestTimeout() const override;
+	virtual bool GetGlobalHeader(const FString& HeaderName, FString& OutHeaderValue) const override;
+	/** @brief Gets the configured default request timeout. @return Timeout in seconds. */
+	virtual float GetRequestTimeout() const override;
 	
 #pragma endregion
 	

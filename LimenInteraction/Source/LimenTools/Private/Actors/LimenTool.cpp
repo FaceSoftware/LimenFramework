@@ -26,7 +26,12 @@ void ALimenTool::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (!bStartActive || !ActivateTool())
+	if (IsActive())
+	{
+		// Activated or restored before play: reapply the behavior without broadcasting again.
+		ToolActivated();
+	}
+	else if (!bStartActive || !ActivateTool())
 	{
 		ToolDeactivated();
 	}
@@ -36,6 +41,39 @@ void ALimenTool::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	DeactivateTool();
 	Super::EndPlay(EndPlayReason);
+}
+
+void ALimenTool::Serialize(FArchive& Ar)
+{
+	const bool bWasActive = bIsActive;
+	const bool bIsRestoring = Ar.IsSaveGame() && Ar.IsLoading();
+	if (bIsRestoring)
+	{
+		// Delta serialization omits default values, so a record without the field holds an inactive tool.
+		bIsActive = false;
+	}
+
+	Super::Serialize(Ar);
+
+	// Restores that precede play are applied by BeginPlay().
+	if (!bIsRestoring || !HasActorBegunPlay())
+	{
+		return;
+	}
+
+	if (IsActive())
+	{
+		ToolActivated();
+	}
+	else
+	{
+		ToolDeactivated();
+	}
+
+	if (IsActive() != bWasActive)
+	{
+		OnToolActiveStateChanged.Broadcast(IsActive());
+	}
 }
 
 bool ALimenTool::ActivateTool()

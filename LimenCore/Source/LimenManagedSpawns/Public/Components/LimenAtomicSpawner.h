@@ -58,7 +58,7 @@ private:
  * @brief Gameplay actor wrapping an atomic spawner volume as its root component.
  */
 UCLASS()
-class ALimenAtomicSpawnerActor : public ALimenGameplayActor
+class LIMENMANAGEDSPAWNS_API ALimenAtomicSpawnerActor : public ALimenGameplayActor
 {
 	GENERATED_BODY()
 

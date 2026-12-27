@@ -15,6 +15,8 @@ ULimenUpgrade::ULimenUpgrade()
 {
 	UpgradeCostMultiplier = 1.f;
 	UpgradeValueMultiplier = 1.f;
+	LastUpgradeCostMultiplierLevel = TPair<int32, float>(INDEX_NONE, 1.f);
+	LastUpgradeValueMultiplierLevel = TPair<int32, float>(INDEX_NONE, 1.f);
 	
 	UpgradeName = FText::FromString(TEXT("DefaultUpgradeName"));
 	UpgradeDescription = FText::FromString(TEXT("DefaultUpgradeDescription"));
@@ -134,16 +136,22 @@ bool ULimenUpgrade::CallRemoteFunction(UFunction* Function, void* Parameters, FO
 
 void ULimenUpgrade::ProcessUpgrade(AController* InController, APawn* InPawn, ULimenCreditsComponent* CreditsComponent)
 {
-	check(CanApplyUpgrade(InController, InPawn, CreditsComponent))
+	if (!CanApplyUpgrade(InController, InPawn, CreditsComponent))
+	{
+		return;
+	}
+
+	const int32 NextLevel = CurrentLevel + 1;
+	const float NewCostValue = GetCost(NextLevel);
+	if (!CreditsComponent->WithdrawCredits(NewCostValue))
+	{
+		return;
+	}
 
 	BoundController = InController;
 	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, BoundController, this)
 	BoundPawn = InPawn;
 	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, BoundPawn, this)
-
-	const int32 NextLevel = CurrentLevel + 1;
-	const float NewCostValue = GetCost(NextLevel);
-	verify(CreditsComponent->WithdrawCredits(NewCostValue))
 
 	const float NewUpgradeValue = GetUpgradeValue(NextLevel);
 	Multicast_ProcessUpgrade(InController, InPawn, NewUpgradeValue);

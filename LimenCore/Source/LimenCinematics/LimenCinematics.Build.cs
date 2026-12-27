@@ -12,6 +12,8 @@ public class LimenCinematics : ModuleRules
                 "Core",
                 "CoreUObject",
                 "MovieScene",
+                "Engine",
+                "LevelSequence",
                 
                 "LimenCore", 
                 "LimenSaveSystem",
@@ -21,12 +23,9 @@ public class LimenCinematics : ModuleRules
         PrivateDependencyModuleNames.AddRange(
             new string[]
             {
-                "Engine",
                 "Slate",
                 "SlateCore", 
-                "LimenWidgets", 
-                "LevelSequence",
-                "MovieScene"
+                "LimenWidgets"
             }
         );
     }

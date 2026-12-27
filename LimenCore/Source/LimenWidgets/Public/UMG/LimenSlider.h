@@ -35,6 +35,8 @@ enum class ELimenSliderInput : uint8
 	Typed = static_cast<uint8>(SLimenSlider::ELimenSliderInput::Typed),
 	/** Value was changed by pointer dragging. */
 	MouseDrag = static_cast<uint8>(SLimenSlider::ELimenSliderInput::MouseDrag),
+	/** Value was changed with keyboard or gamepad keys. */
+	Keyboard = static_cast<uint8>(SLimenSlider::ELimenSliderInput::Keyboard),
 };
 
 /** Pointer interaction model used by the slider. */

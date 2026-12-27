@@ -3,6 +3,8 @@
 
 #include "Widgets/LimenItemWidget.h"
 
+#include "Items/LimenItemBase.h"
+
 
 ULimenItemWidget::ULimenItemWidget(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer), bHasRunBoundLogic(false)
 {

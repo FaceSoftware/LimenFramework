@@ -66,7 +66,10 @@ public:
 	 * @brief Starts loading the map at Index within GroupName.
 	 * @param GroupName Name of the collection containing the map.
 	 * @param Index Index of the map inside the collection.
-	 * @return New map id, or an invalid guid if the map does not exist or play has ended.
+	 * @return New map id, or an invalid guid if the map does not exist, play has ended or loading
+	 * failed before this call returned.
+	 * @note The GetOnMapLoadFailed delegate can fire before this call returns, with the id of the
+	 * discarded instance. Failures reported by the generation algorithm arrive on a later tick.
 	 */
 	FGuid LoadMap(const FName GroupName, const int32 Index);
 	/** @brief Builds world content for a loaded map; ignored while another build/destroy operation is in flight. */
@@ -166,6 +169,11 @@ public:
 	FOnMapUpdate& GetOnMapBeginLoad();
 	/** @return Delegate broadcast when a map finishes loading. */
 	FOnMapUpdate& GetOnMapFinishLoad();
+	/**
+	 * @return Delegate broadcast when a map fails to load, after its instance has been removed.
+	 * Can fire before LoadMap returns.
+	 */
+	FOnMapUpdate& GetOnMapLoadFailed();
 	/** @return Delegate broadcast when a map begins unloading. */
 	FOnMapUpdate& GetOnMapBeginUnload();
 	/** @return Delegate broadcast when a map finishes unloading. */
@@ -251,6 +259,8 @@ private:
 		bool bIsLoaded = false;
 		/** @brief True while the map's world content is built. */
 		bool bIsBuilt = false;
+		/** @brief True once unloading has started; blocks re-entrant lifecycle operations. */
+		bool bIsUnloading = false;
 		/** @brief Id of the in-flight build operation; invalid when idle. Used to discard stale callbacks. */
 		FGuid BuildOperation;
 		/** @brief Id of the in-flight destroy operation; invalid when idle. Used to discard stale callbacks. */
@@ -259,7 +269,7 @@ private:
 	
 	/** @brief All tracked map instances, keyed by map id. */
 	TMap<FGuid, FMapInstance> MapInstances;
-	/** @brief True once EndPlay has started; blocks new operations and late callbacks. */
+	/** @brief True from EndPlay until the next BeginPlay; blocks new operations and late callbacks. */
 	bool bEndingPlay = false;
 
 	/** @brief Bound to AlgorithmFinish to receive generation results from worker threads. */
@@ -278,6 +288,8 @@ private:
 	FOnMapUpdate OnMapBeginLoad;
 	/** @brief Broadcast when a map finishes loading. */
 	FOnMapUpdate OnMapFinishLoad;
+	/** @brief Broadcast when a map fails to load. */
+	FOnMapUpdate OnMapLoadFailed;
 	/** @brief Broadcast when a map begins unloading. */
 	FOnMapUpdate OnMapBeginUnload;
 	/** @brief Broadcast when a map finishes unloading. */
@@ -299,7 +311,7 @@ private:
 	/** @brief Removes the map instance and broadcasts the unload completion. */
 	void UnloadMap_Internal(const FGuid& MapId);
 	
-	/** @brief Handles a generation result; ignores stale or failed requests for already-loaded maps. */
+	/** @brief Handles a generation result; ignores stale requests and removes and reports failed ones. */
 	void AlgorithmFinish(bool bSuccess, const FGuid& MapId, ULimenProceduralMap* Map);
 	
 	/** @brief Pure virtual: implement to build world content for a map, invoking FinishCallback when done. */

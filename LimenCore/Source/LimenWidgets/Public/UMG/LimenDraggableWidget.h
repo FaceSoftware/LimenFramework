@@ -32,7 +32,7 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Draggable Widget")
 	EDraggableWidgetType WidgetType;
 	/** Widget class instantiated when using custom-widget content. */
-	UPROPERTY(EditAnywhere, Category="Draggable Widget", meta=(EditCondition="WidgetType==EDraggableWidgetType::Brush"))
+	UPROPERTY(EditAnywhere, Category="Draggable Widget", meta=(EditCondition="WidgetType==EDraggableWidgetType::CustomWidget"))
 	TSubclassOf<UUserWidget> CustomWidget;
 	/** Brush rendered when brush content is selected. */
 	UPROPERTY(EditAnywhere, Category="Draggable Widget", meta=(EditCondition="WidgetType==EDraggableWidgetType::Brush"))

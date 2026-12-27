@@ -28,12 +28,35 @@ public:
 	using ALimenDoorBase::ToggleOpenState;
 	using ALimenLockDoor::InteractInsideHandle;
 	using ALimenLockDoor::InteractOutsideHandle;
+	using ALimenLockDoor::UnlockAllLocks;
+	using ALimenDoorBase::DoorComponentTag;
 
 	UPROPERTY()
 	TObjectPtr<ALimenKey> TestKey; ///< Key returned by the test lookup override.
 	mutable ULimenLock* LastLockContext = nullptr; ///< Most recent lock passed to key lookup.
 	int32 UnlockAttempts = 0; ///< Number of unlock result callbacks observed.
 	bool bLastUnlockSucceeded = false; ///< Success value from the most recent unlock callback.
+	bool bFinishInsideAnimationEvent = false; ///< Whether animation events complete synchronously.
+	int32 OpenAnimationCalls = 0; ///< Number of open animation events observed.
+	int32 CloseAnimationCalls = 0; ///< Number of close animation events observed.
+
+	/** Observes the Blueprint animation events, which have no native override point. */
+	virtual void ProcessEvent(UFunction* Function, void* Parms) override
+	{
+		Super::ProcessEvent(Function, Parms);
+
+		const bool bIsOpenAnimation = Function->GetFName() == FName(TEXT("DoorOpenAnimation"));
+		if (!bIsOpenAnimation && Function->GetFName() != FName(TEXT("DoorCloseAnimation")))
+		{
+			return;
+		}
+
+		++(bIsOpenAnimation ? OpenAnimationCalls : CloseAnimationCalls);
+		if (bFinishInsideAnimationEvent)
+		{
+			NotifyAnimationFinished(bIsOpenAnimation);
+		}
+	}
 
 protected:
 	/** Captures the requested lock and returns the configured test key. */

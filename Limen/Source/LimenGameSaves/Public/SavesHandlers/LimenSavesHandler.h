@@ -10,8 +10,9 @@ struct FActorSaveData;
 /**
  * @brief Handler that serializes gameplay actors for the save system.
  *
- * This class gathers all actors implementing ILimenSaveObjectInterface,
- * serializes their data (via FActorSaveData) and stores it locally.
+ * Concrete subclasses gather actor data (e.g. via FActorSaveData) by overriding
+ * SaveDataFrom, and restore it by overriding LoadDataTo. The base class only
+ * stores the world context.
  * The SaveGameSubsystem then serializes this handler into a USaveGame object.
  *
  * Key points:
@@ -20,10 +21,6 @@ struct FActorSaveData;
  * - Only data marked with UPROPERTY(SaveGame) is persisted.
  * - Optional: classes don’t need to implement ILimenSaveObjectInterface,
  *   you can also pull specific data manually and store it here.
- *
- * Note: ILimenSaveObjectInterface methods are sealed (final) —
- * all handlers always allow saving/loading, and DataSaved/DataLoaded
- * callbacks are not meant to be overridden.
  */
 UCLASS(Abstract)
 class LIMENGAMESAVES_API ULimenSavesHandler : public UObject, public ILimenSaveObjectInterface

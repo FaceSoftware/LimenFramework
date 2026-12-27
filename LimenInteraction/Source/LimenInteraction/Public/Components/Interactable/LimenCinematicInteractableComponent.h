@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/TimerHandle.h"
 #include "LimenInteractableComponent.h"
 #include "LimenCinematicInteractableComponent.generated.h"
 
@@ -38,6 +39,8 @@ public:
 
 	/** Creates the component's cinematic subcomponents when the owner is constructed. */
 	virtual void OnComponentCreated() override;
+	/** Completes a pending cinematic shutdown before the component leaves play. */
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 #if WITH_EDITOR
 	/** Reattaches subcomponents after an editable property changes. */
 	virtual void PostEditChangeProperty(FPropertyChangedEvent& PropertyChangedEvent) override;
@@ -115,4 +118,9 @@ private:
 	/** Actor currently displayed at the item socket. */
 	UPROPERTY()
 	TWeakObjectPtr<ALimenGameplayActor> ItemActor;
+
+	/** Timer delaying the cinematic cleanup until the view blend finishes. */
+	FTimerHandle CinematicStopTimerHandle;
+	/** Applies the cinematic shutdown state, notifies listeners and resets references. */
+	void FinishCinematic();
 };

@@ -14,7 +14,9 @@ class FOnlineSessionSearchResult;
 enum ELobbyType;
 
 
-/** @brief Steam-backed game-instance subsystem for online lobby operations. */
+/** @brief Steam-backed game-instance subsystem for online lobby operations.
+ * @warning Work in progress: this class may be broken and/or partially implemented.
+ */
 UCLASS()
 class LIMENONLINEMANAGER_API ULimenSteamOnlineManager : public UGameInstanceSubsystem, public ILimenOnlineManagerInterface
 {
@@ -112,7 +114,7 @@ private:
 	bool bCallbacksActive = false;
 	/** @brief Generation counter used to reject stale callback work. */
 	uint64 CallbackGeneration = 0;
-	/** @brief Timer used to defer travel until lobby state is ready. */
+	/** @brief Travel timer handle, cleared before travel and on lobby teardown. */
 	FTimerHandle TravelTimer;
 	/** @brief Schedules a lobby notification on the appropriate thread. */
 	void QueueNotification(FLimenLobbyDelegate ULimenSteamOnlineManager::* Delegate);

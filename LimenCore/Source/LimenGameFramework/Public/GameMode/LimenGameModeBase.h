@@ -65,7 +65,7 @@ public:
 		
 		for (auto& [Class, ManagerWeakPtr] : ManagersList)
 		{
-			if (UNLIKELY(ManagerWeakPtr->IsA(ManagerClass)))
+			if (UNLIKELY(ManagerWeakPtr.IsValid() && ManagerWeakPtr->IsA(ManagerClass)))
 			{
 				return Cast<T>(ManagerWeakPtr.Get());
 			}
@@ -83,7 +83,10 @@ public:
 		{
 			if constexpr (std::is_same_v<T, ALimenGameplayManager>)
 			{
-				FoundManagers.Push(ManagerWeakPtr.Get());
+				if (ManagerWeakPtr.IsValid())
+				{
+					FoundManagers.Push(ManagerWeakPtr.Get());
+				}
 			}
 			else if (T* ManagerPtr = Cast<T>(ManagerWeakPtr.Get()))
 			{
@@ -122,7 +125,10 @@ protected:
 	/** Adds the traveling player's state to the player registry after seamless travel. */
 	virtual void InitSeamlessTravelPlayer(AController* NewController) override;
 	
-	/** Hook called when initial level streaming has completed. */
+	/**
+	 * Hook called from InitGame after the initial level-streaming flush. Runs before actors BeginPlay,
+	 * and only when bFullyFlushLevelStreamingAtStart is enabled.
+	 */
 	virtual void InitialLevelStreamingComplete();
 	/** Updates the game state and delegates per-player updates. */
 	virtual void TickGameState(AGameStateBase* InGameState, float DeltaSeconds);

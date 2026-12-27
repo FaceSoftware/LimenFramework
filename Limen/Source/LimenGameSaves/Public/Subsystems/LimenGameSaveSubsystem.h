@@ -45,7 +45,7 @@ public:
 	
 	/** Creates the subsystem with empty load state. */
 	ULimenGameSaveSubsystem();
-	/** Initializes save dependencies and optional automatic-load hooks. */
+	/** Initializes save dependencies and load hooks, scheduling the PIE auto-load when enabled. */
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	/** Stops ongoing operation state and unregisters world delegates. */
 	virtual void Deinitialize() override;

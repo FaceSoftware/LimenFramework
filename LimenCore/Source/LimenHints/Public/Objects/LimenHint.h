@@ -36,6 +36,8 @@ public:
 	void Enable();
 	/** @brief Disables and hides the hint. */
 	void Disable();
+	/** @brief Removes the widget from its parent and releases it without broadcasting OnHintDismissed. */
+	void ReleaseWidget();
 
 	/** @brief Returns whether this hint has previously been visible. */
 	bool HasEverBeenVisible() const;
@@ -71,6 +73,8 @@ private:
 	bool bIsEnabled;
 	/** Whether a show attempt has already occurred. */
 	bool bHasTriedToShowHint;
+	/** Whether the hint widget has actually been shown. */
+	bool bHasBeenVisible;
 
 	/** Hides the hint and optionally releases its widget instance. */
 	void HideHintInternal(const bool bReleaseWidget);

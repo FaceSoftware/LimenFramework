@@ -38,19 +38,24 @@ public:
 	{
 		TArray<ULimenInteractableComponent*> InteractableComponents;
 		GetComponents<ULimenInteractableComponent>(InteractableComponents);
-		if (std::is_same_v<ULimenInteractableComponent, ComponentClass>)
+		if constexpr (std::is_same_v<ULimenInteractableComponent, ComponentClass>)
 		{
 			return InteractableComponents;
 		}
-
-		TArray<ComponentClass*> OutComponents;
-		OutComponents.Reserve(InteractableComponents.Num());
-		
-		for (auto* InteractableComponent : InteractableComponents)
+		else
 		{
-			OutComponents.Push(Cast<ComponentClass>(InteractableComponent));
+			TArray<ComponentClass*> OutComponents;
+			OutComponents.Reserve(InteractableComponents.Num());
+			
+			for (auto* InteractableComponent : InteractableComponents)
+			{
+				if (ComponentClass* Component = Cast<ComponentClass>(InteractableComponent))
+				{
+					OutComponents.Push(Component);
+				}
+			}
+			return OutComponents;
 		}
-		return OutComponents;
 	}
 	/** Returns all attached interactable components. */
 	TArray<ULimenInteractableComponent*> GetInteractableComponents() const;

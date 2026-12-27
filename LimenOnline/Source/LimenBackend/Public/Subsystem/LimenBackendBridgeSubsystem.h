@@ -9,7 +9,9 @@
 class ILimenBackendInterface;
 
 
-/** @brief Creates and provides configured backend interfaces for a game instance. */
+/** @brief Creates and provides configured backend interfaces for a game instance.
+ * @warning This class is a WIP and may be broken and/or partially implemented.
+ */
 UCLASS()
 class LIMENBACKEND_API ULimenBackendBridgeSubsystem : public UGameInstanceSubsystem
 {

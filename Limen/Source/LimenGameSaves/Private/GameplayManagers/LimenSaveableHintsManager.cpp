@@ -3,6 +3,7 @@
 
 #include "GameplayManagers/LimenSaveableHintsManager.h"
 
+#include "LogMacros/LimenLogMacros.h"
 #include "Objects/LimenHint.h"
 #include "Subsystems/LimenGameSaveSubsystem.h"
 
@@ -57,20 +58,16 @@ void ALimenSaveableHintsManager::LoadSavedHints()
 	HintClasses.Empty(SavedHintClasses.Num());
 	for (auto& ClassPath : SavedHintClasses)
 	{
-		TSoftClassPtr<ULimenHint> HintClass(ClassPath.ResolveClass());
-		check(!HintClass.IsNull());
-		HintClasses.Push(HintClass);
+		UClass* Loaded = ClassPath.TryLoadClass<ULimenHint>();
+		if (!Loaded)
+		{
+			LIMEN_LOG(LogLimen, Warning, this, TEXT("Failed to load saved hint class: %s"), *ClassPath.ToString());
+			continue;
+		}
+		HintClasses.Push(TSoftClassPtr<ULimenHint>(Loaded));
 	}
 	
 	InitializeHints();
-	
-	for (TStrongObjectPtr<ULimenHint>& Hint : Hints)
-	{
-		Hint->OnHintDismissed.AddLambda([this, Hint]
-		{
-			SavedHintClasses.Remove(FSoftClassPath(Hint->GetClass()));
-		});
-	}
 }
 
 void ALimenSaveableHintsManager::SaveHints()
@@ -90,9 +87,9 @@ void ALimenSaveableHintsManager::SetupRemoveStaleHints()
 {
 	for (TStrongObjectPtr<ULimenHint>& Hint : Hints)
 	{
-		Hint->OnHintDismissed.AddLambda([this, Hint]
+		Hint->OnHintDismissed.AddWeakLambda(this, [this, HintClassPath = FSoftClassPath(Hint->GetClass())]
 		{
-			SavedHintClasses.Remove(FSoftClassPath(Hint->GetClass()));
+			SavedHintClasses.Remove(HintClassPath);
 		});
 	}
 }

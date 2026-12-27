@@ -43,5 +43,7 @@ const FGridItemDefinition* ULimenGridItemDatabase::GetItemDefinition(const TScri
 
 const FGridItemDefinition& ULimenGridItemDatabase::GetItemDefinitionChecked(const TScriptInterface<ILimenInventoryItem>& InItem) const
 {
-	return *ItemDefinitions.FindByHash(GetTypeHash(InItem->GetActor()->GetClass()), FGridItemDefinition(InItem));
+	const FGridItemDefinition* Definition = ItemDefinitions.FindByHash(GetTypeHash(InItem->GetActor()->GetClass()), FGridItemDefinition(InItem));
+	check(Definition)
+	return *Definition;
 }

@@ -19,7 +19,10 @@ void UBTTask_LimenActivateAbility::InitializeFromAsset(UBehaviorTree& Asset)
 {
 	Super::InitializeFromAsset(Asset);
 
-	AbilityInstance.ResolveSelectedKey(*Asset.GetBlackboardAsset());
+	if (const UBlackboardData* BlackboardData = Asset.GetBlackboardAsset())
+	{
+		AbilityInstance.ResolveSelectedKey(*BlackboardData);
+	}
 }
 
 EBTNodeResult::Type UBTTask_LimenActivateAbility::ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
@@ -30,10 +33,16 @@ EBTNodeResult::Type UBTTask_LimenActivateAbility::ExecuteTask(UBehaviorTreeCompo
 		return EBTNodeResult::Type::Failed;
 	}
 
-	UObject* Temp = OwnerComp.GetBlackboardComponent()->GetValueAsObject(AbilityInstance.SelectedKeyName);
+	UBlackboardComponent* BlackboardComponent = OwnerComp.GetBlackboardComponent();
+	if (BlackboardComponent == nullptr)
+	{
+		return EBTNodeResult::Type::Failed;
+	}
+
+	UObject* Temp = BlackboardComponent->GetValueAsObject(AbilityInstance.SelectedKeyName);
 	ULimenActiveAbility* AbilityPtr = Cast<ULimenActiveAbility>(Temp);
 
-	if (AbilityPtr == nullptr || !AbilityPtr->CanActivateAbility())
+	if (AbilityPtr == nullptr)
 	{
 		return EBTNodeResult::Type::Failed;
 	}
@@ -43,6 +52,10 @@ EBTNodeResult::Type UBTTask_LimenActivateAbility::ExecuteTask(UBehaviorTreeCompo
 		return EBTNodeResult::Type::Succeeded;
 	}
 
+	if (!AbilityPtr->CanActivateAbility())
+	{
+		return EBTNodeResult::Type::Failed;
+	}
 	
 	AbilityPtr->ActivateAbility(Controller, Controller->GetPawn());
 	return EBTNodeResult::Type::Succeeded;

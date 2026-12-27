@@ -19,7 +19,10 @@ void UBTTask_LimenDeactivateAbility::InitializeFromAsset(UBehaviorTree& Asset)
 {
 	Super::InitializeFromAsset(Asset);
 
-	AbilityInstance.ResolveSelectedKey(*Asset.GetBlackboardAsset());
+	if (const UBlackboardData* BlackboardData = Asset.GetBlackboardAsset())
+	{
+		AbilityInstance.ResolveSelectedKey(*BlackboardData);
+	}
 }
 
 EBTNodeResult::Type UBTTask_LimenDeactivateAbility::ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
@@ -28,7 +31,10 @@ EBTNodeResult::Type UBTTask_LimenDeactivateAbility::ExecuteTask(UBehaviorTreeCom
 	if (Controller == nullptr || Controller->GetPawn() == nullptr) return EBTNodeResult::Type::Failed;
 	if (AbilityInstance.IsNone()) return EBTNodeResult::Type::Failed;
 
-	UObject* Temp = OwnerComp.GetBlackboardComponent()->GetValueAsObject(AbilityInstance.SelectedKeyName);
+	UBlackboardComponent* BlackboardComponent = OwnerComp.GetBlackboardComponent();
+	if (!BlackboardComponent) return EBTNodeResult::Type::Failed;
+
+	UObject* Temp = BlackboardComponent->GetValueAsObject(AbilityInstance.SelectedKeyName);
 	ULimenActiveAbility* AbilityPtr = Cast<ULimenActiveAbility>(Temp);
 
 	if (!AbilityPtr) return EBTNodeResult::Type::Failed;

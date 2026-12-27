@@ -4,6 +4,20 @@
 #include "Doors/LimenDoorBase.h"
 
 
+namespace
+{
+	/** Updates the navigation relevance of the tagged door primitive, if present. */
+	void UpdateDoorNavigation(const AActor& Door, const FName Tag, const bool bIsOpen)
+	{
+		TArray<UActorComponent*> PrimitiveComponents = Door.GetComponentsByTag(UPrimitiveComponent::StaticClass(), Tag);
+		check(PrimitiveComponents.Num() <= 1);
+		if (PrimitiveComponents.IsValidIndex(0))
+		{
+			PrimitiveComponents[0]->SetCanEverAffectNavigation(bIsOpen);
+		}
+	}
+}
+
 /** Constructs the door in an undefined state, closed by default at BeginPlay. */
 ALimenDoorBase::ALimenDoorBase(const FObjectInitializer& InObjectInitializer) : Super(InObjectInitializer)
 {
@@ -40,10 +54,14 @@ void ALimenDoorBase::OpenDoor(AController* InController, APawn* InPawn, const bo
 		return;
 	}
 
-	DoorOpenAnimation();
 	DoorState = ELimenDoorState::Opening;
-	
 	OnDoorStateChanged.Broadcast(DoorState);
+
+	// A listener may have completed or reversed the transition during the broadcast.
+	if (DoorState == ELimenDoorState::Opening)
+	{
+		DoorOpenAnimation();
+	}
 }
 
 /** Sets the door open immediately without starting its animation. */
@@ -56,6 +74,7 @@ void ALimenDoorBase::OpenDoorWithoutAnimation(AController* InController, APawn* 
 
 	SetDoorOpenWithoutAnimation();
 	DoorState = ELimenDoorState::Open;
+	UpdateDoorNavigation(*this, DoorComponentTag, true);
 	
 	OnDoorStateChanged.Broadcast(DoorState);
 }
@@ -68,10 +87,14 @@ void ALimenDoorBase::CloseDoor(AController* InController, APawn* InPawn)
 		return;
 	}
 	
-	DoorCloseAnimation();
 	DoorState = ELimenDoorState::Closing;
-	
 	OnDoorStateChanged.Broadcast(DoorState);
+
+	// A listener may have completed or reversed the transition during the broadcast.
+	if (DoorState == ELimenDoorState::Closing)
+	{
+		DoorCloseAnimation();
+	}
 }
 
 /** Sets the door closed immediately without starting its animation. */
@@ -84,6 +107,7 @@ void ALimenDoorBase::CloseDoorWithoutAnimation(AController* InController, APawn*
 	
 	SetDoorCloseWithoutAnimation();
 	DoorState = ELimenDoorState::Closed;
+	UpdateDoorNavigation(*this, DoorComponentTag, false);
 	
 	OnDoorStateChanged.Broadcast(DoorState);
 }
@@ -131,12 +155,7 @@ void ALimenDoorBase::NotifyAnimationFinished(const bool bIsOpenAnimation)
 {
 	DoorState = bIsOpenAnimation ? ELimenDoorState::Open : ELimenDoorState::Closed;
 	
-	TArray<UActorComponent*> PrimitiveComponents = GetComponentsByTag(UPrimitiveComponent::StaticClass(), DoorComponentTag);
-	check(PrimitiveComponents.Num() <= 1);
-	if (PrimitiveComponents.IsValidIndex(0))
-	{
-		PrimitiveComponents[0]->SetCanEverAffectNavigation(bIsOpenAnimation);
-	}
+	UpdateDoorNavigation(*this, DoorComponentTag, bIsOpenAnimation);
 	
 	if (bIsOpenAnimation)
 	{

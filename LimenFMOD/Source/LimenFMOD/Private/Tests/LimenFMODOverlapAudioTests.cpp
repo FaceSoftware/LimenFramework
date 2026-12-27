@@ -209,4 +209,77 @@ bool FLimenFMODVolumeAudioStressTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenFMODSuppressionAudioTest, "LimenIntegration.Audio.FMOD.Volumes.Suppression",
+	EAutomationTestFlags::ClientContext | EAutomationTestFlags::ProductFilter)
+
+bool FLimenFMODSuppressionAudioTest::RunTest(const FString& Parameters)
+{
+	TSharedRef<LimenFMODRuntimeTests::FFixture> Fixture = MakeShared<LimenFMODRuntimeTests::FFixture>();
+	if (!Fixture->Initialize(this, true)) { return false; }
+	AActor* Actor = Fixture->World->SpawnActor<AActor>();
+	if (!TestNotNull(TEXT("Trigger"), Actor)) { return false; }
+	auto SpawnVolume = [this, &Fixture](int32 Priority) -> ALimenFMODAudioVolume*
+	{
+		auto* Volume = Fixture->World->SpawnActor<ALimenFMODAudioVolume>();
+		if (!TestNotNull(TEXT("Volume"), Volume)) { return nullptr; }
+		Fixture->Owners.Add(Volume);
+		Volume->FindComponentByClass<UBoxComponent>()->SetGenerateOverlapEvents(false);
+		FLimenFMODVolumeTestAccess::SetEvent(Volume, Fixture->Event.Get());
+		FLimenFMODVolumeTestAccess::SetPriority(Volume, Priority);
+		Volume->DispatchBeginPlay();
+		return Volume;
+	};
+
+	// Higher-then-lower entry: the lower volume must never start while the higher one is occupied.
+	ALimenFMODAudioVolume* High = SpawnVolume(10);
+	ALimenFMODAudioVolume* Low = SpawnVolume(1);
+	if (!High || !Low) { return false; }
+	FLimenFMODVolumeTestAccess::Enter(High, Low);
+	FLimenFMODVolumeTestAccess::Enter(Low, High);
+	FLimenFMODVolumeTestAccess::Enter(High, Actor);
+	TestNotNull(TEXT("Higher volume starts"), FLimenFMODVolumeTestAccess::Instance(High));
+	FLimenFMODVolumeTestAccess::Enter(Low, Actor);
+	TestNull(TEXT("Suppressed lower volume does not start"), FLimenFMODVolumeTestAccess::Instance(Low));
+	FLimenFMODVolumeTestAccess::Leave(Low, Actor);
+	FLimenFMODVolumeTestAccess::Leave(High, Actor);
+	TestNull(TEXT("Lower volume stays silent after the actor leaves both areas"), FLimenFMODVolumeTestAccess::Instance(Low));
+	FLimenFMODVolumeTestAccess::Enter(High, Actor);
+	FLimenFMODVolumeTestAccess::Enter(Low, Actor);
+	FLimenFMODVolumeTestAccess::Leave(High, Actor);
+	TestNotNull(TEXT("Occupied lower volume starts once the higher one empties"), FLimenFMODVolumeTestAccess::Instance(Low));
+
+	// Late volume registration, in both callback orders, must stop an already started lower volume.
+	TArray<FMOD::Studio::EventInstance*> Suppressed;
+	for (const bool bHigherRegistersFirst : {true, false})
+	{
+		ALimenFMODAudioVolume* LateHigh = SpawnVolume(10);
+		ALimenFMODAudioVolume* LateLow = SpawnVolume(1);
+		if (!LateHigh || !LateLow) { return false; }
+		FLimenFMODVolumeTestAccess::Enter(LateLow, Actor);
+		Suppressed.Add(FLimenFMODVolumeTestAccess::Instance(LateLow));
+		if (!TestNotNull(TEXT("Lower volume starts before registration"), Suppressed.Last())) { return false; }
+		FLimenFMODVolumeTestAccess::Enter(LateHigh, Actor);
+		FLimenFMODVolumeTestAccess::Enter(bHigherRegistersFirst ? LateHigh : LateLow, bHigherRegistersFirst ? LateLow : LateHigh);
+		FLimenFMODVolumeTestAccess::Enter(bHigherRegistersFirst ? LateLow : LateHigh, bHigherRegistersFirst ? LateHigh : LateLow);
+	}
+
+	const double Deadline = FPlatformTime::Seconds() + 20.0;
+	ADD_LATENT_AUTOMATION_COMMAND(FFunctionLatentCommand([this, Fixture, Suppressed, Deadline]()
+	{
+		if (!LimenFMODRuntimeTests::Check(this, Fixture->System->flushCommands(), TEXT("Flush suppressed playback"))) { return true; }
+		for (FMOD::Studio::EventInstance* Instance : Suppressed)
+		{
+			FMOD_STUDIO_PLAYBACK_STATE State = FMOD_STUDIO_PLAYBACK_PLAYING;
+			if (Instance->isValid() && (Instance->getPlaybackState(&State) != FMOD_OK || State != FMOD_STUDIO_PLAYBACK_STOPPED))
+			{
+				if (FPlatformTime::Seconds() <= Deadline) { return false; }
+				AddError(TEXT("Lower-priority volume kept playing beside an occupied higher volume."));
+				return true;
+			}
+		}
+		return true;
+	}));
+	return true;
+}
+
 #endif

@@ -6,6 +6,7 @@
 #include "Engine/Engine.h"
 #include "GameFramework/GameUserSettings.h"
 #include "HAL/IConsoleManager.h"
+#include "LimenGraphicSettingsTestFlags.h"
 #include "Misc/ScopeExit.h"
 #include "Settings/LimenFramesPerSecondLimitSetting.h"
 #include "Settings/LimenScreenPercentageSetting.h"
@@ -13,7 +14,7 @@
 #include "UObject/UnrealType.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenRuntimeFrameLimitTest, "LimenIntegration.Settings.Graphics.FrameLimit",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_GRAPHICS_TEST_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 bool FLimenRuntimeFrameLimitTest::RunTest(const FString& Parameters)
 {
@@ -44,7 +45,7 @@ bool FLimenRuntimeFrameLimitTest::RunTest(const FString& Parameters)
 	TStrongObjectPtr<ULimenFramesPerSecondLimitSetting> Setting(NewObject<ULimenFramesPerSecondLimitSetting>());
 	Setting->SetDefaults();
 	Setting->SetDefaultValue();
-	for (float Value : {75.f, 120.f, 0.f})
+	for (float Value : {75.f, 120.f, 0.f, 30.f})
 	{
 		if (!TestTrue(TEXT("Frame limit selection accepted"), Setting->SetNewValue(Value))) { return false; }
 		Setting->ApplySetting();
@@ -56,7 +57,7 @@ bool FLimenRuntimeFrameLimitTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenRuntimeScreenPercentageTest, "LimenIntegration.Settings.Graphics.ScreenPercentage",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_GRAPHICS_TEST_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 bool FLimenRuntimeScreenPercentageTest::RunTest(const FString& Parameters)
 {

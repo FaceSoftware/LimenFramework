@@ -12,18 +12,18 @@ public class LimenTriggers : ModuleRules
             new string[]
             {
                 "Core",
+                "CoreUObject",
+                "Engine",
+                "LimenCore",
+                "LimenNotifications"
             }
         );
 
         PrivateDependencyModuleNames.AddRange(
             new string[]
             {
-                "CoreUObject",
-                "Engine",
                 "Slate",
-                "SlateCore",
-                "LimenCore",
-                "LimenNotifications"
+                "SlateCore"
             }
         );
     }

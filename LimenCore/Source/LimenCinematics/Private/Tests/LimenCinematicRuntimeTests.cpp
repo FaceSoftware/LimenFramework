@@ -15,6 +15,7 @@
 #include "Misc/AutomationTest.h"
 #include "MovieScene.h"
 #include "TimerManager.h"
+#include "UObject/UnrealType.h"
 
 namespace
 {
@@ -111,6 +112,15 @@ bool FLimenCinematicInputTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Teardown restores view"), Controller->GetViewTarget(), static_cast<AActor*>(Pawn));
 	TestFalse(TEXT("Teardown restores movement input"), Controller->IsMoveInputIgnored());
 	TestFalse(TEXT("Teardown restores look input"), Controller->IsLookInputIgnored());
+	auto* NegativeExit = Fixture.World->SpawnActor<ALimenCinematicRuntimeActor>();
+	NegativeExit->DispatchBeginPlay();
+	NegativeExit->SetDelays(0.f, -1.f);
+	NegativeExit->StartCinematic(Controller);
+	NegativeExit->StopCinematic();
+	TestFalse(TEXT("Negative exit blend stops immediately"), NegativeExit->IsCinematicPlaying());
+	TestEqual(TEXT("Negative exit blend restores view"), Controller->GetViewTarget(), static_cast<AActor*>(Pawn));
+	TestFalse(TEXT("Negative exit blend restores movement input"), Controller->IsMoveInputIgnored());
+	TestFalse(TEXT("Negative exit blend restores look input"), Controller->IsLookInputIgnored());
 	return true;
 }
 
@@ -158,6 +168,15 @@ bool FLimenSequenceTriggerTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Teardown destroys owned sequence actor"), Fixture.SequenceActors(), 0);
 	Overlap();
 	TestEqual(TEXT("No callback after teardown"), Trigger->Triggers, 2);
+	auto* Restored = Fixture.World->SpawnActor<ALimenSequenceRuntimeTrigger>();
+	Restored->Configure(Fixture.MakeSequence(), true);
+	auto* WasTriggered = FindFProperty<FBoolProperty>(ALimenLevelSequenceTrigger::StaticClass(), TEXT("bWasTriggered"));
+	if (!TestNotNull(TEXT("Saved trigger flag exists"), WasTriggered)) { return false; }
+	WasTriggered->SetPropertyValue_InContainer(Restored, true);
+	Restored->PostDataLoaded();
+	Restored->DispatchBeginPlay();
+	TestFalse(TEXT("Data loaded before begin play keeps used trigger disabled"), Restored->IsEnabled());
+	TestEqual(TEXT("Used trigger does not recreate its sequence"), Fixture.SequenceActors(), 0);
 	return true;
 }
 

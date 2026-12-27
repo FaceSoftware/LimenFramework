@@ -160,6 +160,7 @@ bool FLimenTransitionSelectionTest::RunTest(const FString& Parameters)
 	TStrongObjectPtr<ULimenLyraLikeLoadingScreenLiaison> Liaison(NewObject<ULimenLyraLikeLoadingScreenLiaison>());
 	TStrongObjectPtr<ULimenTransitionTestParameters> Specific(NewObject<ULimenTransitionTestParameters>());
 	TStrongObjectPtr<ULimenTransitionTestParameters> Fallback(NewObject<ULimenTransitionTestParameters>());
+	TStrongObjectPtr<ULimenTransitionTestParameters> Suffixed(NewObject<ULimenTransitionTestParameters>());
 	TMap<TSoftObjectPtr<UWorld>, TSoftObjectPtr<ULimenLoadingScreenParameters>> Screens;
 	Screens.Add(TSoftObjectPtr<UWorld>(FSoftObjectPath(TEXT("/Game/Tests/TransitionA.TransitionA"))), TSoftObjectPtr<ULimenLoadingScreenParameters>(Specific.Get()));
 	TSoftObjectPtr<ULimenLoadingScreenParameters> Default(Fallback.Get());
@@ -167,6 +168,15 @@ bool FLimenTransitionSelectionTest::RunTest(const FString& Parameters)
 	const FWorldContext& Context = *GEngine->GetWorldContextFromWorld(Fixture.World);
 	FLimenLevelTransitionTestAccess::PreLoad(Liaison.Get(), Context, TEXT("/Game/Tests/TransitionA"));
 	TestTrue(TEXT("Specific settings selected"), Liaison->GetCurrentLoadingScreenParameters() == Specific.Get());
+	FLimenLevelTransitionTestAccess::PreLoad(Liaison.Get(), Context, TEXT("/Game/Tests/TransitionA_02"));
+	TestTrue(TEXT("Unlisted map sharing a prefix uses fallback"), Liaison->GetCurrentLoadingScreenParameters() == Fallback.Get());
+	Screens.Add(TSoftObjectPtr<UWorld>(FSoftObjectPath(TEXT("/Game/Tests/TransitionA_02.TransitionA_02"))), TSoftObjectPtr<ULimenLoadingScreenParameters>(Suffixed.Get()));
+	FLimenLevelTransitionTestAccess::PreLoad(Liaison.Get(), Context, TEXT("/Game/Tests/TransitionA_02"));
+	TestTrue(TEXT("Longer map name selects its own settings"), Liaison->GetCurrentLoadingScreenParameters() == Suffixed.Get());
+	FLimenLevelTransitionTestAccess::PreLoad(Liaison.Get(), Context, TEXT("/Game/Tests/TransitionA"));
+	TestTrue(TEXT("Shorter map name keeps its own settings"), Liaison->GetCurrentLoadingScreenParameters() == Specific.Get());
+	FLimenLevelTransitionTestAccess::PreLoad(Liaison.Get(), Context, TEXT("/Game/Tests/UEDPIE_0_TransitionA"));
+	TestTrue(TEXT("PIE prefix is ignored"), Liaison->GetCurrentLoadingScreenParameters() == Specific.Get());
 	FLimenLevelTransitionTestAccess::PreLoad(Liaison.Get(), Context, TEXT("/Game/Tests/TransitionB"));
 	TestTrue(TEXT("Unmatched next transition uses fallback, not previous settings"), Liaison->GetCurrentLoadingScreenParameters() == Fallback.Get());
 	TestFalse(TEXT("Missing world is safe and cannot wait on initializers"), FLimenLevelTransitionTestAccess::Pending(Liaison.Get()));

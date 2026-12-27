@@ -57,6 +57,6 @@ EBTNodeResult::Type UMoveAwayFromActor::ExecuteTask(UBehaviorTreeComponent& Owne
 	
 	TargetLocation = NavLocation.Location;
 
-	const EPathFollowingRequestResult::Type Result = OwnerController->MoveToLocation(NavLocation.Location, Radius);
+	const EPathFollowingRequestResult::Type Result = OwnerController->MoveToLocation(NavLocation.Location);
 	return Result == EPathFollowingRequestResult::Failed ? EBTNodeResult::Failed : EBTNodeResult::Succeeded;
 }

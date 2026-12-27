@@ -41,9 +41,9 @@ public:
 
 	/** @brief Constructor with default movement speeds and air strafing enabled. */
 	explicit ULimenMovementComponent(const FObjectInitializer& InObjectInitializer);
-	/** @brief Registers bEnableAirStrafing and bEnableSurfing for replication. */
+	/** @brief Registers bEnableAirStrafing, bEnableSurfing and the walk modifier mirror for replication. */
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
-	/** @brief Caches default speeds, sets up air strafing and applies the initial walk modifier. */
+	/** @brief Sets up air strafing and applies the initial walk modifier (not on simulated proxies). */
 	virtual void BeginPlay() override;
 	/** @brief Optionally logs the current speed on the authority when bLogCurrentSpeed is set. */
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
@@ -120,7 +120,7 @@ protected:
 	bool bSlowWalkEnabledByDefault;
 
 	/** @brief Whether the custom air strafing physics is enabled (replicated). */
-	UPROPERTY(EditDefaultsOnly, Category="Character Movement: Air Strafing", Replicated)
+	UPROPERTY(EditDefaultsOnly, Category="Character Movement: Air Strafing", ReplicatedUsing=OnRep_EnableAirStrafing)
 	bool bEnableAirStrafing;
 	/** @brief Acceleration multiplier applied along the wish direction while air strafing. */
 	UPROPERTY(EditDefaultsOnly, Category="Character Movement: Air Strafing")
@@ -150,7 +150,7 @@ protected:
 	virtual bool CanAttemptJump() const override;
 	/** @brief Uses the engine slide vector only when surfing is enabled; otherwise skips slope sliding entirely. */
 	virtual FVector ComputeSlideVector(const FVector& Delta, const float Time, const FVector& Normal, const FHitResult& Hit) const override;
-	/** @brief Surfing disables slope boosting; asserts if reached while surfing is enabled. */
+	/** @brief Uses the engine's slope boosting; reached while falling when surfing is enabled. */
 	virtual FVector HandleSlopeBoosting(const FVector& SlideResult, const FVector& Delta, const float Time, const FVector& Normal, const FHitResult& Hit) const override;
 
 	/** @brief Applies the max walk speeds matching the new mode and broadcasts OnWalkModifierChanged. */
@@ -160,13 +160,38 @@ private:
 	/** @brief Current walk modifier state. */
 	EWalkModifier WalkMode;
 
-	/** @brief MaxWalkSpeed value cached at BeginPlay, restored when no modifier is active. */
+	/** @brief Walk modifier mirrored to simulated proxies; holds an EWalkModifier value. */
+	UPROPERTY(ReplicatedUsing=OnRep_ReplicatedWalkMode)
+	uint8 ReplicatedWalkMode;
+
+	/** @brief MaxWalkSpeed value cached when a modifier is applied, restored when no modifier is active. */
 	float MaxWalkSpeed_Cached;
-	/** @brief MaxWalkSpeedCrouched value cached at BeginPlay, restored when no modifier is active. */
+	/** @brief MaxWalkSpeedCrouched value cached when a modifier is applied, restored when no modifier is active. */
 	float MaxWalkSpeedCrouched_Cached;
 
-	/** @brief Disables the engine's built-in air control so PhysAirStrafing fully owns airborne movement. */
+	/** @brief AirControl value from before the air strafing override. */
+	float AirControl_Original;
+	/** @brief AirControlBoostMultiplier value from before the air strafing override. */
+	float AirControlBoostMultiplier_Original;
+	/** @brief AirControlBoostVelocityThreshold value from before the air strafing override. */
+	float AirControlBoostVelocityThreshold_Original;
+	/** @brief BrakingDecelerationFalling value from before the air strafing override. */
+	float BrakingDecelerationFalling_Original;
+	/** @brief Whether the air strafing override is currently applied. */
+	bool bAirStrafingOverrideApplied;
+
+	/**
+	 * @brief Disables the engine's built-in air control so PhysAirStrafing fully owns airborne movement,
+	 * or restores the original values when air strafing is disabled.
+	 */
 	void SetupAirStrafing();
+
+	/** @brief Applies or restores the air strafing override after replication. */
+	UFUNCTION()
+	void OnRep_EnableAirStrafing();
+	/** @brief Applies the replicated walk modifier on simulated proxies. */
+	UFUNCTION()
+	void OnRep_ReplicatedWalkMode();
 };
 
 /**

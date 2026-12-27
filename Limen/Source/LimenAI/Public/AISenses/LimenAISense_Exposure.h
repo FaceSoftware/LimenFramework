@@ -8,7 +8,10 @@
 
 
 
-/** Location and magnitude payload for an exposure-sense event. */
+/**
+ * Location and magnitude payload for an exposure-sense event.
+ * The payload is trigger-only: a valid event requests a scan, but its location and magnitude do not affect stimuli.
+ */
 USTRUCT(BlueprintType)
 struct FExposureSenseEvent
 {
@@ -69,11 +72,20 @@ public:
 	
 	
 protected:
-	/** Scans configured listeners and registers stimuli for exposed directions. */
+	/** Scans listeners that are due, or all of them when events are queued, and registers stimuli for exposed directions.
+	 * @return Delay until the next periodic scan, or SuspendNextUpdate if none is scheduled.
+	 */
 	virtual float Update() override;
 	
 private:
 	friend struct FLimenAITestAccess;
+	/** Requests an immediate update when a listener is added or changed. */
+	void HandleListenerChanged(const FPerceptionListener& Listener);
+	/** Discards the scan schedule of a removed listener. */
+	void HandleListenerRemoved(const FPerceptionListener& Listener);
+
 	/** Pending events queued for the next sense update. */
 	TArray<FExposureSenseEvent> RegisteredEvents;
+	/** World time of the next periodic scan for each listener. */
+	TMap<FPerceptionListenerID, double> NextScanTimes;
 };

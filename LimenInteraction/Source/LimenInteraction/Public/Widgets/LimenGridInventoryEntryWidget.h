@@ -67,7 +67,7 @@ protected:
 private:
 	/** Current placement highlight state. */
 	UPROPERTY(BlueprintReadOnly, meta=(AllowPrivateAccess = true))
-	EGridCellHighlightCase CurrentHighlightCase;
+	EGridCellHighlightCase CurrentHighlightCase = EGridCellHighlightCase::None;
 };
 
 
@@ -245,7 +245,7 @@ private:
 	/** Class used to create the item display widget. */
 	TSubclassOf<ULimenGridItemWidget> ItemWidgetClass;
 	/** Class used to create the drag decorator widget. */
-	TSubclassOf<ULimenGridItemWidget> DragDropDecoratorWidgetClass;
+	TSubclassOf<ULimenDragDropDecoratorWidget> DragDropDecoratorWidgetClass;
 	/** Strong reference keeping the item widget alive. */
 	TStrongObjectPtr<ULimenGridItemWidget> ItemWidgetPtr;
 	/** World used as context when creating widgets. */

@@ -10,15 +10,15 @@ public class LimenThreadPool : ModuleRules
             new string[]
             {
                 "Core",
+                "CoreUObject",
                 "DeveloperSettings",
+                "Engine",
             }
         );
 
         PrivateDependencyModuleNames.AddRange(
             new string[]
             {
-                "CoreUObject",
-                "Engine",
                 "Slate",
                 "SlateCore",
                 "AutomationTest", 

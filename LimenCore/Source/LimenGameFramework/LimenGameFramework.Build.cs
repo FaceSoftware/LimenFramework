@@ -14,6 +14,8 @@ public class LimenGameFramework : ModuleRules
                 "LimenCore",
                 "AIModule",
                 "GameplayTags",
+                "UMG",
+                "LimenWidgets",
             }
         );
 
@@ -25,13 +27,11 @@ public class LimenGameFramework : ModuleRules
                 "Slate",
                 "SlateCore",
                 "EnhancedInput", 
-                "UMG",
                 "NetCore",
                 "OnlineSubsystem",
                 "OnlineSubsystemUtils",
                 
                 "LimenNotifications",
-                "LimenWidgets",
                 "LimenLocomotion", 
                 "LimenAbilitySystem",
                 "LimenLevelTransitions",

@@ -89,6 +89,17 @@ TSharedRef<SWidget> ULimenButton::RebuildWidget()
 		.OnDoubleClicked(BIND_UOBJECT_DELEGATE(FOnClicked, OnDoubleClicked))
 		.OnHovered(BIND_UOBJECT_DELEGATE(FSimpleDelegate, OnHovered))
 		.OnUnhovered(BIND_UOBJECT_DELEGATE(FSimpleDelegate, OnUnhovered))
+		.OnSelectedStateChange(SLimenButton::FOnSelect::CreateWeakLambda(this, [this](const bool bSelected)
+		{
+			if (bSelected)
+			{
+				OnButtonSelected.Broadcast(this);
+			}
+			else
+			{
+				OnButtonUnselected.Broadcast(this);
+			}
+		}))
 		.ButtonStyle(&ButtonStyle)
 		.ButtonSelectedStyle(&ButtonSelectedStyle)
 		.bIsFocusable(bIsFocusable)

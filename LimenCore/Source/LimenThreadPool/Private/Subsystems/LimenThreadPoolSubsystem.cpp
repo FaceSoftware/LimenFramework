@@ -44,16 +44,18 @@ uint32 ULimenThreadPoolSubsystem::FPoolWorker::Run()
 			continue;
 		}
 
-		QueuedJobsCount.fetch_sub(1);
 		check(CurrentJob.IsValid());
 
 
-		if (!CurrentJob->ExecuteSlice(SliceBudget) && !bShouldStop.load())
+		const bool bCompleted = CurrentJob->ExecuteSlice(SliceBudget);
+		if (!bCompleted && !bShouldStop.load())
 		{
-			++QueuedJobsCount;
 			QueuedJobs.Enqueue(MoveTemp(CurrentJob));
 			continue;
 		}
+
+		// The job leaves this worker here, either completed or discarded on stop.
+		QueuedJobsCount.fetch_sub(1);
 
 		// Public job references are not thread safe. Move ownership on workers,
 		// but release it on the game thread where callers manage their references.
@@ -63,10 +65,17 @@ uint32 ULimenThreadPoolSubsystem::FPoolWorker::Run()
 		});
 
 #if !UE_BUILD_SHIPPING && !UE_BUILD_TEST
-		AsyncTask(ENamedThreads::GameThread, [ThreadNameCopy = FString(ThreadName), QueuedJobsCopy = QueuedJobsCount.load()]
+		AsyncTask(ENamedThreads::GameThread, [bCompleted, ThreadNameCopy = FString(ThreadName), QueuedJobsCopy = QueuedJobsCount.load()]
 		{
-			UE_LOG(LogLimen, Log, TEXT("ULimenThreadPoolSubsystem::FPoolWorker::Run: Thread %s completed job. In queue: %d"), *ThreadNameCopy, QueuedJobsCopy);
-		});		
+			if (bCompleted)
+			{
+				UE_LOG(LogLimen, Log, TEXT("ULimenThreadPoolSubsystem::FPoolWorker::Run: Thread %s completed job. In queue: %d"), *ThreadNameCopy, QueuedJobsCopy);
+			}
+			else
+			{
+				UE_LOG(LogLimen, Log, TEXT("ULimenThreadPoolSubsystem::FPoolWorker::Run: Thread %s discarded unfinished job on stop. In queue: %d"), *ThreadNameCopy, QueuedJobsCopy);
+			}
+		});
 #endif
 	}
 
@@ -109,20 +118,20 @@ bool ULimenThreadPoolSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 
 	if (FPlatformMisc::NumberOfCoresIncludingHyperthreads() <= 1)
 	{
-		LIMEN_LOG(LogLimen, Warning, this, TEXT("Skipping thread pool subsystem: only one core available."))
+		LIMEN_LOG(LogLimen, Log, this, TEXT("Skipping thread pool subsystem: only one core available."))
 		return false;
 	}
 
 	const ULimenThreadPoolDeveloperSettings* Settings = GetDefault<ULimenThreadPoolDeveloperSettings>();
 	if (!Settings || !Settings->bUseSubsystem)
 	{
-		LIMEN_LOG(LogLimen, Warning, this, TEXT("Thread pool subsystem disabled via developer settings."))
+		LIMEN_LOG(LogLimen, Log, this, TEXT("Thread pool subsystem disabled via developer settings."))
 		return false;
 	}
 
 	if (Settings->GetThreadCount() <= 0)
 	{
-		LIMEN_LOG(LogLimen, Warning, this, TEXT("Thread pool subsystem skipped: settings thread count <= 0."))
+		LIMEN_LOG(LogLimen, Log, this, TEXT("Thread pool subsystem skipped: settings thread count <= 0."))
 		return false;
 	}
 

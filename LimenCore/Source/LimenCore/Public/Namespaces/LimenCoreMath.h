@@ -176,7 +176,7 @@ private:
  * without the precision limits of floating point types.
  */
 USTRUCT(BlueprintType)
-struct FLimenStringNumber
+struct LIMENCORE_API FLimenStringNumber
 {
 	GENERATED_BODY()
 

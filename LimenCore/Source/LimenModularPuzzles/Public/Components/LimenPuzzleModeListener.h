@@ -38,4 +38,8 @@ private:
 	bool bCurrentPuzzleMode;
 	/** @brief Actor associated with the current puzzle mode, if any. */
 	TWeakObjectPtr<AActor> CurrentPuzzleActor;
+
+	/** @brief Leaves puzzle mode when the current puzzle actor ends play. */
+	UFUNCTION()
+	void HandlePuzzleActorEndPlay(AActor* Actor, EEndPlayReason::Type EndPlayReason);
 };

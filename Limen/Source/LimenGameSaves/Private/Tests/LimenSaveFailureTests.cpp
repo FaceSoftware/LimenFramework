@@ -3,6 +3,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "LimenSaveFailureTestTypes.h"
+#include "LimenSaveTestFlags.h"
 #include "Engine/GameInstance.h"
 #include "Misc/AutomationTest.h"
 #include "SaveData/LimenGameSaveData.h"
@@ -33,7 +34,7 @@ struct FLimenGameSaveTestAccess
 };
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSaveRecordFailureTest, "Limen.GameSaves.Failures.HandlerRecord",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	LIMEN_SAVES_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::EngineFilter)
 
 bool FLimenSaveRecordFailureTest::RunTest(const FString& Parameters)
 {
@@ -59,7 +60,7 @@ bool FLimenSaveRecordFailureTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGameSaveFailureStateTest, "Limen.GameSaves.Failures.SaveResult",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_SAVES_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 bool FLimenGameSaveFailureStateTest::RunTest(const FString& Parameters)
 {
@@ -71,7 +72,7 @@ bool FLimenGameSaveFailureStateTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGameSaveHandlerFailureTest, "Limen.GameSaves.Failures.TruncatedHandler",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_SAVES_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 bool FLimenGameSaveHandlerFailureTest::RunTest(const FString& Parameters)
 {
@@ -92,7 +93,7 @@ bool FLimenGameSaveHandlerFailureTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGameSaveRollbackTest, "Limen.GameSaves.Failures.PreservesPreviousData",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_SAVES_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 bool FLimenGameSaveRollbackTest::RunTest(const FString& Parameters)
 {

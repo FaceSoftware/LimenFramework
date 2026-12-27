@@ -61,13 +61,20 @@ ULimenOverallQualitySetting::ULimenOverallQualitySetting()
 	PossibleSelections.Push(MediumQualityLevelEntry);
 	PossibleSelections.Push(HighQualityLevelEntry);
 	PossibleSelections.Push(EpicQualityLevelEntry);
-	if (bUseCinematicQualityLevel) { PossibleSelections.Push(CinematicQualityLevelEntry); }
 	
 	DefaultSelectionId = HighQualityLevelEntry.Id;
 }
 
 void ULimenOverallQualitySetting::SetDefaults()
 {
+	PossibleSelections.RemoveAll([this](const FSelectionSettingEntry& Entry) { return Entry.Id == CinematicQualityLevels.Id; });
+	
+	if (bUseCinematicQualityLevel)
+	{
+		FSelectionSettingEntry CinematicQualityLevelEntry(LOCTEXT("CinematicQualityLevelEntry", "Cinematic"), LOCTEXT("CinematicQualityLevelEntryDescription", "Cinematic quality preset."));
+		CinematicQualityLevelEntry.Id = CinematicQualityLevels.Id;
+		PossibleSelections.Push(CinematicQualityLevelEntry);
+	}
 }
 
 void ULimenOverallQualitySetting::ApplySettingImplementation(bool bUserRequest)

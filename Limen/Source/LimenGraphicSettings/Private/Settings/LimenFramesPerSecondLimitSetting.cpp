@@ -39,9 +39,6 @@ void ULimenFramesPerSecondLimitSetting::SetDefaults()
 			FPSRange.SetUpperBound(FFloatRangeBound::Inclusive(360.f));
 		}
 	}
-	
-	MinClampRange.SetLowerBound(FFloatRangeBound::Inclusive(0.f));
-	MinClampRange.SetUpperBound(FPSRange.GetLowerBound());
 
 	ValueRange.Reserve(2);
 	ValueRange.Push(0.f);
@@ -55,8 +52,8 @@ void ULimenFramesPerSecondLimitSetting::ApplySettingImplementation(const bool bU
 	// Super::ApplySettingImplementation(bUserRequest);
 	
 	const float FlooredValue = FMath::Floor(GetCurrentValue());
-	const float ClampedValue = Limen::Math::Clamp(FlooredValue, FPSRange);
-	const float FinalValue = MinClampRange.Contains(ClampedValue) ? 0.f : ClampedValue;
+	// Values below the range mean unlimited. Decide before clamping, which would raise them to the minimum.
+	const float FinalValue = FlooredValue < FPSRange.GetLowerBoundValue() ? 0.f : Limen::Math::Clamp(FlooredValue, FPSRange);
 
 	GEngine->GetGameUserSettings()->SetFrameRateLimit(FinalValue);
 	GEngine->GetGameUserSettings()->ApplySettings(false);

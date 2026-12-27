@@ -52,6 +52,30 @@ class ULimenDetectionTestArea : public ULimenInteractableComponent
 public:
 	/** Sets whether this area permits physics interaction. */
 	void EnablePhysicsInteraction(bool bEnabled) { bAllowPhysicsInteraction = bEnabled; }
+	/** Sets whether this area acts as a proxy for a spawned clone. */
+	void SetUsedAsProxy(bool bEnabled) { bUsedAsProxyInteractable = bEnabled; }
+};
+
+/** Detector that always targets the component chosen by the test. */
+UCLASS()
+class ULimenDetectionTestFixed : public ULimenInteractionComponent
+{
+	GENERATED_BODY()
+public:
+	/** Component reported by the next detection update. */
+	TWeakObjectPtr<ULimenInteractableComponent> Target;
+	/** Selects the configured component without running a trace. */
+	virtual void UpdateInteraction(const float DeltaTime) override { SetCurrentInteractable(Target.Get()); }
+};
+
+/** Actor whose interactable area is a default subobject, so spawned clones copy its settings. */
+UCLASS()
+class ALimenDetectionTestProxyTarget : public AActor
+{
+	GENERATED_BODY()
+public:
+	/** Creates the interactable area as the actor's root. */
+	ALimenDetectionTestProxyTarget() { RootComponent = CreateDefaultSubobject<ULimenDetectionTestArea>(TEXT("Area")); }
 };
 
 /** Minimal pawn with a collision-free root for interaction tests. */

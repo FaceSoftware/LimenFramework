@@ -5,6 +5,8 @@
 
 #include "Actors/LimenGameplayActor.h"
 #include "Camera/CameraComponent.h"
+#include "Engine/World.h"
+#include "TimerManager.h"
 
 
 const FAttachmentTransformRules ULimenCinematicInteractableComponent::CameraAttachmentRules = FAttachmentTransformRules(
@@ -117,8 +119,11 @@ void ULimenCinematicInteractableComponent::NotifyInteract()
 void ULimenCinematicInteractableComponent::StartCinematic(APlayerController* InPlayerController, APawn* InPlayerPawn)
 {
 	check(InPlayerController != nullptr);
+	check(InPlayerPawn != nullptr);
 	check(ItemActor != nullptr);
 	
+	PlayerController = InPlayerController;
+	PlayerPawn = InPlayerPawn;
 	PlayerOriginalViewTarget = PlayerController->GetViewTarget();
 
 	OnCinematicStarted();
@@ -132,30 +137,42 @@ void ULimenCinematicInteractableComponent::StopCinematic()
 	if (FMath::IsNegativeOrNegativeZero(TransitionParameters.BlendTime) ||
 		FMath::IsNearlyZero(TransitionParameters.BlendTime))
 	{
-		OnCinematicStopped();
-		OnCinematicEnd.Broadcast(PlayerController.Get(), PlayerPawn.Get());
-
-		PlayerController.Reset();
-		PlayerPawn.Reset();
-		PlayerOriginalViewTarget.Reset();
-		ItemActor.Reset();
+		FinishCinematic();
 	}
 	else
 	{
-		FTimerHandle Handle;
-		GetWorld()->GetTimerManager().SetTimer(Handle, [this]
-		{
-			OnCinematicStopped();
-			OnCinematicEnd.Broadcast(PlayerController.Get(), PlayerPawn.Get());
-			
-			PlayerController.Reset();
-			PlayerPawn.Reset();
-			PlayerOriginalViewTarget.Reset();
-			ItemActor.Reset();
-		},
-		TransitionParameters.BlendTime,
-		false);
+		GetWorld()->GetTimerManager().SetTimer(CinematicStopTimerHandle,
+			FTimerDelegate::CreateWeakLambda(this, [this] { FinishCinematic(); }),
+			TransitionParameters.BlendTime,
+			false);
 	}
+}
+
+void ULimenCinematicInteractableComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	// A valid handle means the cinematic is still waiting for its cleanup.
+	if (CinematicStopTimerHandle.IsValid())
+	{
+		FinishCinematic();
+	}
+	Super::EndPlay(EndPlayReason);
+}
+
+void ULimenCinematicInteractableComponent::FinishCinematic()
+{
+	if (const UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(CinematicStopTimerHandle);
+	}
+	CinematicStopTimerHandle.Invalidate();
+
+	OnCinematicStopped();
+	OnCinematicEnd.Broadcast(PlayerController.Get(), PlayerPawn.Get());
+
+	PlayerController.Reset();
+	PlayerPawn.Reset();
+	PlayerOriginalViewTarget.Reset();
+	ItemActor.Reset();
 }
 
 APlayerController* ULimenCinematicInteractableComponent::GetCurrentPlayerController() const
@@ -185,6 +202,13 @@ void ULimenCinematicInteractableComponent::OnCinematicStarted()
 void ULimenCinematicInteractableComponent::OnCinematicStopped()
 {
 	CinematicCamera->Deactivate();
-	PlayerPawn->EnableInput(PlayerController.Get());
-	ItemActor->RemoveFromGameplay();
+	if (PlayerPawn.IsValid())
+	{
+		// A null controller still re-enables the pawn's input.
+		PlayerPawn->EnableInput(PlayerController.Get());
+	}
+	if (ItemActor.IsValid())
+	{
+		ItemActor->RemoveFromGameplay();
+	}
 }

@@ -40,7 +40,7 @@ public:
 
 
 UCLASS()
-class ULimenLineTraceFireMethod : public ULimenWeaponFireMethod, public FTickableGameObject
+class LIMENWEAPONS_API ULimenLineTraceFireMethod : public ULimenWeaponFireMethod, public FTickableGameObject
 {
 	GENERATED_BODY()
 
@@ -100,6 +100,7 @@ private:
 		UNiagaraComponent* Tracer = nullptr; ///< Niagara component displaying this tracer.
 		float Lifetime = 0.f; ///< Remaining lifetime before the tracer is removed.
 		FVector Direction = FVector::ZeroVector; ///< World-space direction of tracer movement.
+		float RemainingDistance = 0.f; ///< Distance left to travel before the tracer reaches its end point.
 	};
 	
 	TArray<FTracerData> Tracers; ///< Bullet tracers currently being advanced.

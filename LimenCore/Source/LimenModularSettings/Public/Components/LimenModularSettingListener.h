@@ -11,6 +11,22 @@ class ULimenSetting;
 class ULimenModularSettingsSubsystem;
 
 
+/** A setting class paired with the subsystem class that manages it. */
+USTRUCT()
+struct LIMENMODULARSETTINGS_API FLimenListenedSetting
+{
+	GENERATED_BODY()
+
+	/** Setting class whose update events are observed, including its child classes. */
+	UPROPERTY(EditAnywhere, Category=Settings)
+	TSoftClassPtr<ULimenSetting> SettingClass;
+
+	/** Subsystem class in which the setting is looked up. */
+	UPROPERTY(EditAnywhere, Category=Settings)
+	TSubclassOf<ULimenModularSettingsSubsystem> SubsystemClass;
+};
+
+
 /** Component that relays update notifications from a configured set of settings. */
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
 class LIMENMODULARSETTINGS_API ULimenModularSettingListener : public UActorComponent
@@ -29,14 +45,18 @@ public:
 	virtual void Deactivate() override;
 
 protected:
-	/** Setting classes whose update events are observed while active. */
-	TArray<TSoftClassPtr<ULimenSetting>> SettingsToListen;
+	/** Settings whose update events are observed while active. Every setting is forwarded when empty. */
+	UPROPERTY(EditAnywhere, Category=Settings)
+	TArray<FLimenListenedSetting> SettingsToListen;
 
 	/** Handles a setting update and broadcasts it to listeners. */
 	virtual void SettingUpdated(const ULimenSetting* Setting);
 
 private:
-	/** Subsystem providing the settings currently observed by this component. */
+	/** First subsystem providing the settings currently observed by this component. */
 	UPROPERTY(BlueprintReadOnly, meta=(AllowPrivateAccess))
 	TWeakObjectPtr<ULimenModularSettingsSubsystem> ModularSettingsSubsystem;
+
+	/** Every subsystem this component is currently bound to. */
+	TArray<TWeakObjectPtr<ULimenModularSettingsSubsystem>> BoundSubsystems;
 };

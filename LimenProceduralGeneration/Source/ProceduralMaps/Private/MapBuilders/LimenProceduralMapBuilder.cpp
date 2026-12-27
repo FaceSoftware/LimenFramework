@@ -64,14 +64,14 @@ FGuid ALimenProceduralMapBuilder::LoadMap(const FName GroupName, const int32 Ind
 	GetOnMapBeginLoad().Broadcast(MapId);
 	
 	LoadMap_Internal(MapId);
-	return MapId;
+	return MapInstances.Contains(MapId) ? MapId : FGuid();
 }
 
 /** @brief Begins building world content for a loaded map when no lifecycle operation is active. */
 void ALimenProceduralMapBuilder::BuildMap(const FGuid& MapId)
 {
 	FMapInstance* Instance = MapInstances.Find(MapId);
-	if (bEndingPlay || !Instance || !Instance->bIsLoaded || Instance->bIsBuilt ||
+	if (bEndingPlay || !Instance || !Instance->bIsLoaded || Instance->bIsBuilt || Instance->bIsUnloading ||
 		Instance->BuildOperation.IsValid() || Instance->DestroyOperation.IsValid()) { return; }
 	Instance->BuildOperation = FGuid::NewGuid();
 	
@@ -90,7 +90,7 @@ void ALimenProceduralMapBuilder::BuildMap(const FGuid& MapId)
 void ALimenProceduralMapBuilder::DestroyMap(const FGuid& MapId)
 {
 	FMapInstance* Instance = MapInstances.Find(MapId);
-	if (bEndingPlay || !Instance || !Instance->bIsBuilt ||
+	if (bEndingPlay || !Instance || !Instance->bIsBuilt || Instance->bIsUnloading ||
 		Instance->BuildOperation.IsValid() || Instance->DestroyOperation.IsValid()) { return; }
 	Instance->DestroyOperation = FGuid::NewGuid();
 
@@ -103,9 +103,10 @@ void ALimenProceduralMapBuilder::DestroyMap(const FGuid& MapId)
 /** @brief Removes a loaded map instance when it is neither built nor busy. */
 void ALimenProceduralMapBuilder::UnloadMap(const FGuid& MapId)
 {
-	const FMapInstance* Instance = MapInstances.Find(MapId);
-	if (bEndingPlay || !Instance || !Instance->bIsLoaded || Instance->bIsBuilt ||
+	FMapInstance* Instance = MapInstances.Find(MapId);
+	if (bEndingPlay || !Instance || !Instance->bIsLoaded || Instance->bIsBuilt || Instance->bIsUnloading ||
 		Instance->BuildOperation.IsValid() || Instance->DestroyOperation.IsValid()) { return; }
+	Instance->bIsUnloading = true;
 	
 	MapBeginUnload(MapId);
 	GetOnMapBeginUnload().Broadcast(MapId);
@@ -134,10 +135,8 @@ bool ALimenProceduralMapBuilder::IsMapBuilt(const FGuid& MapId) const
 /** @brief Checks whether the named collection contains the requested index. */
 bool ALimenProceduralMapBuilder::DoesMapExist(const FName GroupName, const int32 Index) const
 {
-	return MapCollections.FindByPredicate([&GroupName, &Index] (const FProceduralMapGroup& Test)
-	{
-		return Test.GroupName == GroupName && Test.GroupMaps.IsValidIndex(Index);
-	}) != nullptr;
+	const FProceduralMapGroup* Group = MapCollections.FindByKey(GroupName);
+	return Group && Group->GroupMaps.IsValidIndex(Index);
 }
 
 /** @brief Returns the number of entries in a collection, or zero when absent. */
@@ -209,6 +208,12 @@ ALimenProceduralMapBuilder::FOnMapUpdate& ALimenProceduralMapBuilder::GetOnMapFi
 	return OnMapFinishLoad;
 }
 
+/** @brief Returns the delegate broadcast when loading fails. */
+ALimenProceduralMapBuilder::FOnMapUpdate& ALimenProceduralMapBuilder::GetOnMapLoadFailed()
+{
+	return OnMapLoadFailed;
+}
+
 /** @brief Returns the delegate broadcast when unloading begins. */
 ALimenProceduralMapBuilder::FOnMapUpdate& ALimenProceduralMapBuilder::GetOnMapBeginUnload()
 {
@@ -233,9 +238,13 @@ ALimenProceduralMapBuilder::FOnMapUpdate& ALimenProceduralMapBuilder::GetOnMapFi
 	return OnMapFinishDestroy;
 }
 
-/** @brief Validates configured map assets in editor builds. */
+/** @brief Restores the state retired by EndPlay and validates configured map assets in editor builds. */
 void ALimenProceduralMapBuilder::BeginPlay()
 {
+	// The actor can begin play again, e.g. after its streaming level is hidden and shown.
+	bEndingPlay = false;
+	AlgorithmFinishDelegate.BindUObject(this, &ThisClass::AlgorithmFinish);
+	
 	Super::BeginPlay();
 
 #if WITH_EDITOR
@@ -287,13 +296,21 @@ void ALimenProceduralMapBuilder::MapBeginBuild(const FGuid& MapId, ULimenProcedu
 {
 	check(!IsMapBuilt(MapId))
 	
-	FMapInstance& Instance = MapInstances.FindChecked(MapId);
+	UClass* ManagerClass = MapInstances.FindChecked(MapId).MapParameters->GetManagerClass();
 	
 	ALimenProceduralMapManager* Manager = nullptr;
-	if (UClass* ManagerClass = Instance.MapParameters->GetManagerClass())
+	if (ManagerClass)
 	{
 		Manager = GetWorld()->SpawnActor<ALimenProceduralMapManager>(ManagerClass);
-		Instance.MapManager = TStrongObjectPtr(Manager);
+		
+		// Spawning can run the manager's BeginPlay, which may reallocate or empty MapInstances.
+		FMapInstance* Instance = MapInstances.Find(MapId);
+		if (bEndingPlay || !Instance)
+		{
+			if (Manager) { Manager->Destroy(); }
+			return;
+		}
+		Instance->MapManager = TStrongObjectPtr(Manager);
 	}
 	
 	MapManagerCreated(MapId, Manager);
@@ -491,7 +508,7 @@ void ALimenProceduralMapBuilder::UnloadMap_Internal(const FGuid& MapId)
 	GetOnMapFinishUnload().Broadcast(MapId);
 }
 
-/** @brief Handles asynchronous generation results, ignoring failed or stale requests. */
+/** @brief Handles generation results: ignores stale requests, removes failed ones and reports their failure. */
 void ALimenProceduralMapBuilder::AlgorithmFinish(const bool bSuccess, const FGuid& MapId, ULimenProceduralMap* Map)
 {
 	const FMapInstance* Instance = MapInstances.Find(MapId);
@@ -499,6 +516,7 @@ void ALimenProceduralMapBuilder::AlgorithmFinish(const bool bSuccess, const FGui
 	if (!bSuccess || !IsValid(Map))
 	{
 		MapInstances.Remove(MapId);
+		GetOnMapLoadFailed().Broadcast(MapId);
 		return;
 	}
 		

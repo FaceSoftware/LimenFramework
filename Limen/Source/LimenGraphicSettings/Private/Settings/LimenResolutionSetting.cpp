@@ -11,6 +11,7 @@
 #include "Engine/GameInstance.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/GameUserSettings.h"
+#include "Settings/LimenDisplayMonitorSetting.h"
 #include "Settings/LimenWindowModeSetting.h"
 #include "Subsystems/LimenModalsSubsystem.h"
 #include "Subsystems/LimenModularSettingsSubsystem.h"
@@ -47,7 +48,7 @@ void ULimenResolutionSetting::NotifySubsystemInitialized(ULimenModularSettingsSu
 		WindowModeSetting->OnSettingApplied.AddUObject(this, &ThisClass::OnWindowModeApplied);
 	}
 	
-	if (ULimenSetting* MonitorDisplaySetting = ModularSettingsSubsystem->GetItem<ULimenSetting>(ULimenWindowModeSetting::StaticClass()))
+	if (ULimenSetting* MonitorDisplaySetting = ModularSettingsSubsystem->GetItem<ULimenSetting>(ULimenDisplayMonitorSetting::StaticClass()))
 	{
 		MonitorDisplaySetting->OnSettingApplied.AddUObject(this, &ThisClass::OnMonitorDisplayApplied);
 	}

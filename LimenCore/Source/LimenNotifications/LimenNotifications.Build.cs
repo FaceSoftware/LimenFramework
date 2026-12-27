@@ -11,19 +11,19 @@ public class LimenNotifications : ModuleRules
             {
                 "Core", 
                 "LimenSaveSystem",
+                "CoreUObject",
+                "Engine",
+                "LimenWidgets",
+                "UMG",
             }
         );
 
         PrivateDependencyModuleNames.AddRange(
             new string[]
             {
-                "CoreUObject",
-                "Engine",
                 "Slate",
                 "SlateCore",
                 "LimenCore",
-                "LimenWidgets",
-                "UMG",
             }
         );
     }

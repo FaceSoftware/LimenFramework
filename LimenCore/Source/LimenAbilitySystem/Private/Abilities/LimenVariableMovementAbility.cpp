@@ -26,22 +26,32 @@ void ULimenVariableMovementAbility::Initialize(AActor* InOwner)
 	Super::Initialize(InOwner);
 	
 	CharacterMovementComponent = InOwner->GetComponentByClass<UCharacterMovementComponent>();
-	CharacterMovementComponent->SetMovementMode(MOVE_Walking);
-	CharacterMovementComponent->MaxWalkSpeed = WalkSpeed;
-	CharacterMovementComponent->MaxWalkSpeedCrouched = CrouchWalkSpeed;
+	if (CharacterMovementComponent.IsValid())
+	{
+		CharacterMovementComponent->SetMovementMode(MOVE_Walking);
+		CharacterMovementComponent->MaxWalkSpeed = WalkSpeed;
+		CharacterMovementComponent->MaxWalkSpeedCrouched = CrouchWalkSpeed;
+	}
 
-	Stamina = GetOwnerAbilityComponent()->GetAttribute<ULimenStaminaAttribute>();
+	const ULimenAbilityComponent* OwnerAbilityComponent = GetOwnerAbilityComponent();
+	Stamina = OwnerAbilityComponent ? OwnerAbilityComponent->GetAttribute<ULimenStaminaAttribute>() : nullptr;
 }
 
 void ULimenVariableMovementAbility::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	if (IsActive())
+	if (IsActive() && Stamina != nullptr)
 	{
-		if (Stamina != nullptr)
+		if (bIsSprinting)
 		{
-			Stamina->ModifyValueBy(-SprintStaminaDrainRate);
+			Stamina->ModifyValueBy(-SprintStaminaDrainRate * DeltaTime);
+		}
+		if (Stamina->IsEmpty())
+		{
+			DeactivateAbility(nullptr, nullptr);
+			if (CharacterMovementComponent.IsValid()) { SetWalkMode(); }
+			return;
 		}
 	}
 
@@ -100,4 +110,8 @@ void ULimenVariableMovementAbility::AbilityCancelled(AController* Controller, AP
 	Super::AbilityCancelled(Controller, Pawn);
 	
 	bWantsToSprint = false;
+	if (bIsSprinting && CharacterMovementComponent.IsValid())
+	{
+		SetWalkMode();
+	}
 }

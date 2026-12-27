@@ -34,11 +34,13 @@ public:
 		/** Input origin is unspecified. */
 		Undefined = 0,
 		/** Value was set programmatically. */
-		Code = 0,
+		Code = 1,
 		/** Value was entered as text. */
-		Typed,
+		Typed = 2,
 		/** Value was changed by pointer dragging. */
-		MouseDrag,
+		MouseDrag = 3,
+		/** Value was changed with keyboard or gamepad keys. */
+		Keyboard = 4,
 	};
 
 	/** Pointer interaction model used to change the value. */
@@ -199,7 +201,7 @@ public:
 	virtual float GetStepSize() const;
 	/** Enables or disables smoothing between the displayed and target values. */
 	void SetSmoothInterpSliderToValue(bool bValue);
-	/** Returns whether value interpolation is enabled. */
+	/** Returns whether value interpolation is in effect; editable sliders never interpolate. */
 	bool SmoothInterpSliderToValue() const;
 	
 protected:
@@ -336,6 +338,8 @@ private:
 	TSharedPtr<FActiveTimerHandle> InputTimerHandle;
 	/** Active timer for deferred value-change broadcasts. */
 	TSharedPtr<FActiveTimerHandle> BroadcastValueSetTimerHandle;
+	/** Active timer for fill interpolation. */
+	TSharedPtr<FActiveTimerHandle> InterpTimerHandle;
 	/** Number of keyboard repeat timer ticks elapsed. */
 	int32 InputTimerTickCount;
 	
@@ -353,6 +357,12 @@ private:
 	bool ValidateTextInput(const FString& InputText) const;
 	/** Formats the current value for display. */
 	FText GetValueAsText() const;
+	/** Clamps a value to the range and, if configured, to the decimal precision. */
+	float SanitizeValue(float Value) const;
+	/** Returns the value's position within the range as a fill fraction. */
+	float GetFillPercent(float Value) const;
+	/** Returns the resize cursor matching the slider orientation. */
+	EMouseCursor::Type GetResizeCursor() const;
 	/** Updates the slider position from pointer movement. */
 	void UpdateSliderPositionWithDelta(const FGeometry& MyGeometry, const FVector2D& Delta);
 	/** Updates the slider position from a local pointer coordinate. */

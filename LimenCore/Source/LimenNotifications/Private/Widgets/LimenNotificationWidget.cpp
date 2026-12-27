@@ -45,7 +45,9 @@ FText& ULimenNotificationWidget::GetNotificationMessage()
 
 double ULimenNotificationWidget::GetDelayTime(UWidgetAnimation* InShowAnimation, UWidgetAnimation* InHideAnimation, bool& bIsPositive) const
 {
-	const double DelayTime = DisplayTime - (ShowAnimation->GetEndTime() + HideAnimation->GetEndTime());
+	const float ShowTime = InShowAnimation ? InShowAnimation->GetEndTime() : 0.f;
+	const float HideTime = InHideAnimation ? InHideAnimation->GetEndTime() : 0.f;
+	const double DelayTime = DisplayTime - (ShowTime + HideTime);
 	bIsPositive = !FMath::IsNegativeOrNegativeZero(DelayTime);
 	return DelayTime;
 }

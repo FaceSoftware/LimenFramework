@@ -31,7 +31,10 @@ void ULimenHintsSetting::ApplySettingImplementation(const bool bUserRequest)
 	
 	check(HintsManagerClass != nullptr)
 
-	const auto* GameMode = GetWorld()->GetAuthGameMode<ALimenGameModeBase>();
+	const UWorld* World = GetWorld();
+	if (!World) { return; }
+	
+	const auto* GameMode = World->GetAuthGameMode<ALimenGameModeBase>();
 	if (!GameMode) { return; }
 	
 	auto* HintsManager = GameMode->GetManager<ALimenHintsManager>(HintsManagerClass);

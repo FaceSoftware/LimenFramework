@@ -24,7 +24,7 @@ struct LIMENMODALS_API FModalParams
 
 	/** @brief Modal title shown to the user. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	FText Title = FText::AsCultureInvariant(TEXT("ModalTile"));
+	FText Title = FText::AsCultureInvariant(TEXT("ModalTitle"));
 	/** @brief Main content shown in the modal. */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FText Content = FText::AsCultureInvariant(TEXT("ModalContent"));
@@ -53,8 +53,13 @@ protected:
 	FModalParams ModalParams;
 	
 	/** @brief Broadcasts the user's response and dismisses the modal. */
+	UFUNCTION(BlueprintCallable, Category="Limen|Modals", meta=(BlueprintProtected="true"))
 	void ModalDismissed(const bool bAccepted);
 	
 	/** @brief Updates subclass-specific content after modal parameters change. */
-	virtual void ModalParamsUpdated(const FModalParams& InModalParams) PURE_VIRTUAL(ULimenGenericModalWidget::ModalParamsUpdated)
+	virtual void ModalParamsUpdated(const FModalParams& InModalParams) {}
+
+	/** @brief Blueprint event fired after modal parameters change. */
+	UFUNCTION(BlueprintImplementableEvent, Category="Limen|Modals", meta=(DisplayName="Modal Params Updated"))
+	void K2_ModalParamsUpdated(const FModalParams& InModalParams);
 };

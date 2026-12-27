@@ -83,7 +83,7 @@ public:
 	void HideWidgetWithCallback(FLimenBlueprintWidgetHidden OnWidgetHidden);
 	/** Hides the widget and invokes the native delegate when hidden. */
 	void HideWidget(const FLimenWidgetHidden& OnWidgetHidden, bool bForce = false);
-	/** Removes the widget from its parent immediately without waiting for animation. */
+	/** Hides the widget, then removes it from its parent once any running show or hide animation and the hide complete. */
 	virtual void HideAndRemoveFromParent();
 	
 	/** Toggles between the widget's default visible and hidden states. */
@@ -150,6 +150,8 @@ protected:
 private:
 	/** Whether a show or hide animation is currently running. */
 	bool bIsAnimating;
+	/** Whether a removal is waiting for the running animation to finish. */
+	bool bRemoveAfterHide = false;
 	/** Viewport Z-order used when adding this widget. */
 	int32 WidgetLevel = 0;
 	/** Handle for the active show animation. */

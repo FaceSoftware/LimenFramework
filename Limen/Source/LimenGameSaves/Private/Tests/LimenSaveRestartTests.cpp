@@ -3,6 +3,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "LimenSaveFailureTestTypes.h"
+#include "LimenSaveTestFlags.h"
 #include "Engine/GameInstance.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/AutomationTest.h"
@@ -32,7 +33,7 @@ bool GetRestartSlot(FAutomationTestBase* Test, FString& Slot)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSaveRestartWriteTest, "LimenIntegration.Persistence.Write",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_SAVES_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 bool FLimenSaveRestartWriteTest::RunTest(const FString& Parameters)
 {
@@ -53,7 +54,7 @@ bool FLimenSaveRestartWriteTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSaveRestartReadTest, "LimenIntegration.Persistence.Read",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_SAVES_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 bool FLimenSaveRestartReadTest::RunTest(const FString& Parameters)
 {
@@ -84,7 +85,7 @@ bool FLimenSaveRestartReadTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSaveRestartDeleteTest, "LimenIntegration.Persistence.Delete",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_SAVES_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 bool FLimenSaveRestartDeleteTest::RunTest(const FString& Parameters)
 {

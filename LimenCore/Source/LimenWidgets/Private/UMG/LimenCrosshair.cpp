@@ -37,19 +37,8 @@ int32 SLimenCrosshair::OnPaint(const FPaintArgs& Args, const FGeometry& Allotted
 
 	// Colors respect parent/widget opacity tints
 	const FLinearColor Tint = Style.CrosshairColor * InWidgetStyle.GetColorAndOpacityTint();
-
-	/** Reusable brush used to draw the crosshair rectangles. */
-	static FSlateBrush BoxBrush;
-	/** Tracks whether the reusable brush has been initialized. */
-	static bool bInit = false;
-	if (!bInit)
-	{
-		BoxBrush.DrawAs = ESlateBrushDrawType::Box;
-		BoxBrush.ImageType = ESlateBrushImageType::NoImage;
-		BoxBrush.Tiling = ESlateBrushTileType::Both;
-		BoxBrush.ImageSize = FVector2D(1,1);
-		bInit = true;
-	}
+	const FLinearColor ArmTint = Tint * Style.CrosshairBrush.GetTint(InWidgetStyle);
+	const FLinearColor DotTint = Tint * Style.CenterDotBrush.GetTint(InWidgetStyle);
 
 	/** Draws a tinted rectangle at the requested position and layer. */
 	auto DrawRect = [&](const FVector2D& Pos, const FVector2D& RectSize, const FSlateBrush* Brush, const FLinearColor& Color, int32 Z)
@@ -65,28 +54,28 @@ int32 SLimenCrosshair::OnPaint(const FPaintArgs& Args, const FGeometry& Allotted
 	{
 		const FVector2D Size(Style.CrosshairThickness, LineLength);
 		const FVector2D Pos(Center.X - T * 0.5f, 0.f);
-		if (!Size.IsZero() && !Size.ContainsNaN()) DrawRect(Pos, Size, &BoxBrush, Tint, LayerId);
+		if (!Size.IsZero() && !Size.ContainsNaN()) DrawRect(Pos, Size, &Style.CrosshairBrush, ArmTint, LayerId);
 	}
 
 	// Bottom Line
 	{
 		const FVector2D Size(Style.CrosshairThickness, LineLength);
 		const FVector2D Pos(Center.X - T * 0.5f, WidgetSize.Y - LineLength);
-		if (!Size.IsZero() && !Size.ContainsNaN()) DrawRect(Pos, Size, &BoxBrush, Tint, LayerId);
+		if (!Size.IsZero() && !Size.ContainsNaN()) DrawRect(Pos, Size, &Style.CrosshairBrush, ArmTint, LayerId);
 	}
 
 	// Left Line
 	{
 		const FVector2D Size(LineLength, Style.CrosshairThickness);
 		const FVector2D Pos(0.f, Center.Y - T * 0.5f);
-		if (!Size.IsZero() && !Size.ContainsNaN()) DrawRect(Pos, Size, &BoxBrush, Tint, LayerId);
+		if (!Size.IsZero() && !Size.ContainsNaN()) DrawRect(Pos, Size, &Style.CrosshairBrush, ArmTint, LayerId);
 	}
 
 	// Right Line
 	{
 		const FVector2D Size(LineLength, Style.CrosshairThickness);
 		const FVector2D Pos(WidgetSize.X - LineLength, Center.Y - T * 0.5f);
-		if (!Size.IsZero() && !Size.ContainsNaN()) DrawRect(Pos, Size, &BoxBrush, Tint, LayerId);
+		if (!Size.IsZero() && !Size.ContainsNaN()) DrawRect(Pos, Size, &Style.CrosshairBrush, ArmTint, LayerId);
 	}
 
 	// CenterDot
@@ -94,7 +83,7 @@ int32 SLimenCrosshair::OnPaint(const FPaintArgs& Args, const FGeometry& Allotted
 	{
 		const FVector2D Size(Style.CrosshairThickness, Style.CrosshairThickness);
 		const FVector2D Pos(Center.X - T * 0.5f, Center.Y - T * 0.5f);
-		if (!Size.IsZero() && !Size.ContainsNaN()) DrawRect(Pos, Size, &BoxBrush, Tint, LayerId);
+		if (!Size.IsZero() && !Size.ContainsNaN()) DrawRect(Pos, Size, &Style.CenterDotBrush, DotTint, LayerId);
 	}
 
 	return LayerId + 1;
@@ -108,13 +97,5 @@ ULimenCrosshair::ULimenCrosshair()
 /** Rebuilds the Slate crosshair using the configured style parameters. */
 TSharedRef<SWidget> ULimenCrosshair::RebuildWidget()
 {
-
-	FCrosshairStyleParameters P;
-	P.CrosshairLength = CrosshairStyleParameters.CrosshairLength;
-	P.CrosshairThickness = CrosshairStyleParameters.CrosshairThickness;
-	P.CrosshairGap = CrosshairStyleParameters.CrosshairGap;
-	P.bCenterDot = CrosshairStyleParameters.bCenterDot;
-	P.CrosshairColor = CrosshairStyleParameters.CrosshairColor;
-
-	return SNew(SLimenCrosshair).StyleParams(P);
+	return SNew(SLimenCrosshair).StyleParams(CrosshairStyleParameters);
 }

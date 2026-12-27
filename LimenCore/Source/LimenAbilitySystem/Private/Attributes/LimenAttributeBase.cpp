@@ -10,6 +10,7 @@
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "Net/UnrealNetwork.h"
+#include "Net/Core/PushModel/PushModel.h"
 
 
 ULimenAttributeBase::ULimenAttributeBase() : FTickableGameObject(ETickableTickType::Never)
@@ -20,6 +21,7 @@ ULimenAttributeBase::ULimenAttributeBase() : FTickableGameObject(ETickableTickTy
 	CurrentValue = 0.f;
 	bIsInitialized = false;
 	bIsFrozen = false;
+	bIsFrozenByDeactivation = false;
 	bShouldFreezeWhenValueIsReached = false;
 #if WITH_EDITORONLY_DATA
 	bLogValue = false;
@@ -158,10 +160,20 @@ void ULimenAttributeBase::Initialize(AActor* InOwner)
 
 void ULimenAttributeBase::Deinitialize(AActor* InOwner)
 {
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(RechargeDelayTimer);
+	}
+	SetTickableTickType(ETickableTickType::Never);
+	bIsFrozenByDeactivation = true;
+	bIsInitialized = false;
+	Owner.Reset();
+	OwnerAbilityComponent.Reset();
 }
 
 void ULimenAttributeBase::Initialize()
 {
+	bIsFrozenByDeactivation = false;
 	SetCurrentValueAs(InitialValue);
 	SetTickableTickType(ETickableTickType::Conditional);
 	bIsInitialized = true;
@@ -202,7 +214,7 @@ ETickableTickType ULimenAttributeBase::GetTickableTickType() const
 
 bool ULimenAttributeBase::IsTickable() const
 {
-	return !HasAnyFlags(RF_ClassDefaultObject) && HasAuthority();
+	return !HasAnyFlags(RF_ClassDefaultObject) && bIsInitialized && HasAuthority();
 }
 
 TStatId ULimenAttributeBase::GetStatId() const
@@ -228,6 +240,7 @@ UWorld* ULimenAttributeBase::GetTickableGameObjectWorld() const
 void ULimenAttributeBase::SetRechargeRate(const float Value)
 {
 	RechargeRate = Value;
+	MARK_PROPERTY_DIRTY_FROM_NAME(ULimenAttributeBase, RechargeRate, this);
 }
 
 float ULimenAttributeBase::GetRechargeRate() const
@@ -291,11 +304,11 @@ FFloatRange ULimenAttributeBase::GetRechargeDelay() const
 
 void ULimenAttributeBase::SetValue(const float Value)
 {
-	if (Value > MaxValue)
+	if (Value >= MaxValue)
 	{
 		SetCurrentValueAsMax();
 	}
-	else if (Value < MinValue)
+	else if (Value <= MinValue)
 	{
 		SetCurrentValueAsMin();
 	}
@@ -307,7 +320,9 @@ void ULimenAttributeBase::SetValue(const float Value)
 
 void ULimenAttributeBase::SetMaxValue(const float NewMaxValue)
 {
-	MaxValue = NewMaxValue;
+	MaxValue = FMath::Max(NewMaxValue, MinValue);
+	MARK_PROPERTY_DIRTY_FROM_NAME(ULimenAttributeBase, MaxValue, this);
+	SetValue(CurrentValue);
 }
 
 void ULimenAttributeBase::ModifyValueBy(const float Value)
@@ -338,11 +353,11 @@ float ULimenAttributeBase::SafeModifyValueBy(const float Value)
 void ULimenAttributeBase::ModifyValuePercentageBy(const float Percent)
 {
 	if (const float Test = CurrentValue + CurrentValue * Percent;
-		Test > MaxValue)
+		Test >= MaxValue)
 	{
 		SetCurrentValueAsMax();
 	}
-	else if (Test < MinValue)
+	else if (Test <= MinValue)
 	{
 		SetCurrentValueAsMin();
 	}
@@ -355,6 +370,7 @@ void ULimenAttributeBase::ModifyValuePercentageBy(const float Percent)
 void ULimenAttributeBase::ModifyMaxValueBy(const float Value)
 {
 	MaxValue = FMath::Max(MaxValue + Value, MinValue);
+	MARK_PROPERTY_DIRTY_FROM_NAME(ULimenAttributeBase, MaxValue, this);
 	SetValue(CurrentValue);
 }
 
@@ -390,11 +406,13 @@ float ULimenAttributeBase::GetCurrentValue() const
 
 float ULimenAttributeBase::GetCurrentValueAsPercentage() const
 {
+	if (FMath::IsNearlyZero(MaxValue)) { return 0.f; }
 	return CurrentValue * 100 / MaxValue;
 }
 
 float ULimenAttributeBase::GetCurrentValueNormalized() const
 {
+	if (FMath::IsNearlyZero(MaxValue)) { return 0.f; }
 	return CurrentValue / MaxValue;
 }
 
@@ -420,26 +438,27 @@ bool ULimenAttributeBase::StatsMakeSense() const
 
 void ULimenAttributeBase::SetCurrentValueAsMax()
 {
-	if (bIsFrozen || IsFull())
+	if (IsFrozen() || IsFull())
 	{
 		return;
 	}
 	
-	SetCurrentValueAs(MaxValue);
-	check(CurrentValue == MaxValue);
+	CurrentValue = MaxValue;
+	MARK_PROPERTY_DIRTY_FROM_NAME(ULimenAttributeBase, CurrentValue, this);
 	AttributeFull();
 	OnAttributeFull.Broadcast(this, CurrentValue);
 }
 
 void ULimenAttributeBase::SetCurrentValueAsMin()
 {
-	if (bIsFrozen || IsEmpty())
+	if (IsFrozen() || IsEmpty())
 	{
 		return;
 	}
 	
-	SetCurrentValueAs(MinValue);
-	check(CurrentValue == MinValue);
+	
+	CurrentValue = MinValue;
+	MARK_PROPERTY_DIRTY_FROM_NAME(ULimenAttributeBase, CurrentValue, this);
 	AttributeEmpty();
 	OnAttributeEmpty.Broadcast(this, CurrentValue);
 }
@@ -449,6 +468,7 @@ void ULimenAttributeBase::SetCurrentValueAs(const float Value)
 	if (IsFrozen() || FMath::IsNearlyEqual(CurrentValue, Value)) { return; }
 	
 	CurrentValue = Value;
+	MARK_PROPERTY_DIRTY_FROM_NAME(ULimenAttributeBase, CurrentValue, this);
 	if (bShouldFreezeWhenValueIsReached && FreezeRange.Contains(CurrentValue)) FreezeAttribute(true);
 	AttributeUpdated();
 	OnAttributeChanged.Broadcast(this, CurrentValue);
@@ -471,7 +491,7 @@ void ULimenAttributeBase::FreezeAttribute(const bool bShouldFreeze)
 
 bool ULimenAttributeBase::IsFrozen() const
 {
-	return bIsFrozen;
+	return bIsFrozen || bIsFrozenByDeactivation;
 }
 
 ULimenAttributeBase& ULimenAttributeBase::operator+=(const float Value)
@@ -511,7 +531,10 @@ void ULimenAttributeBase::AttributeUpdated()
 		const float Min = RechargeDelay.GetLowerBoundValue();
 		const float Max = RechargeDelay.HasUpperBound() ? RechargeDelay.GetUpperBoundValue() : TNumericLimits<float>::Max();
 		const float RandomTime = FMath::RandRange(Min, Max);
-		GetWorld()->GetTimerManager().SetTimer(RechargeDelayTimer, RandomTime, false);
+		if (UWorld* World = GetWorld())
+		{
+			World->GetTimerManager().SetTimer(RechargeDelayTimer, RandomTime, false);
+		}
 	}
 }
 

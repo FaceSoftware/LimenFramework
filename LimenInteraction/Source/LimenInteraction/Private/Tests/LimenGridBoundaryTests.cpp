@@ -199,6 +199,31 @@ bool FLimenGridBoundaryMissingDatabaseTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGridBoundaryStackRotationTest,
+	"Limen.Interaction.GridInventory.Boundary.StackRequiresRotation",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+/** Verifies a non-square stack rejects a rotated item that would cover an occupied neighbor. */
+bool FLimenGridBoundaryStackRotationTest::RunTest(const FString& Parameters)
+{
+	FGridBoundaryFixture Fixture(FIntVector2(2, 2), FIntVector2(2, 1), true);
+	auto* First = Fixture.SpawnItem();
+	auto* Blocker = Fixture.SpawnItem();
+	auto* Second = Fixture.SpawnItem();
+	auto* Inventory = Fixture.Inventory.Get();
+	if (!TestTrue(TEXT("Stack root added"), Inventory->AddItem(First, FIntVector2(0, 0), false))) { return false; }
+	if (!TestTrue(TEXT("Neighbor added"), Inventory->AddItem(Blocker, FIntVector2(0, 1), false))) { return false; }
+	TestFalse(TEXT("Rotated stacking query rejected"), Inventory->CanAddItemAt(Second, FIntVector2(0, 0), true));
+	TestFalse(TEXT("Rotated stacking add rejected"), Inventory->AddItem(Second, FIntVector2(0, 0), true));
+	TestFalse(TEXT("Rotated stacking move rejected"), Inventory->CanMoveItemTo(Blocker, FIntVector2(0, 0), true));
+	TestTrue(TEXT("Matching rotation stacks"), Inventory->AddItem(Second, FIntVector2(0, 0), false));
+	TestEqual(TEXT("Stack holds both items"), Inventory->PeekItems(FIntVector2(1, 0)).Num(), 2);
+	TestEqual(TEXT("Stacking does not duplicate child cells"), Inventory->GetCell(FIntVector2(0, 0))->GetChildren().Num(), 1);
+	const auto Neighbor = Inventory->PeekItems(FIntVector2(1, 1));
+	TestTrue(TEXT("Neighbor footprint preserved"), Neighbor.Num() == 1 && Neighbor[0].GetObject() == Blocker);
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGridScalingTest, "LimenPerformance.Interaction.Grid.OperationsByItemCount",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
 

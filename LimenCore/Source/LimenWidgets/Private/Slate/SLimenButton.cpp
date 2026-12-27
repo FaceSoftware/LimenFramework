@@ -55,7 +55,7 @@ void SLimenButton::Construct(const FArguments& InArgs)
 		Icon = SNew(SImage)
 			.Visibility(EVisibility::HitTestInvisible)
 			.Image(InArgs._IconBrush)
-			.Visibility(bOnlyShowIconOnHoverOrSelected ? EVisibility::Hidden : EVisibility::Visible);
+			.Visibility(bOnlyShowIconOnHoverOrSelected ? EVisibility::Hidden : EVisibility::HitTestInvisible);
 		
 		HorizontalBox->AddSlot()
 			.HAlign(HAlign_Left)
@@ -181,7 +181,7 @@ void SLimenButton::OnMouseEnter(const FGeometry& MyGeometry, const FPointerEvent
 {	
 	if (Icon.IsValid() && bOnlyShowIconOnHoverOrSelected)
 	{
-		Icon->SetVisibility(EVisibility::Visible);
+		Icon->SetVisibility(EVisibility::HitTestInvisible);
 	}
 	
 	if (bUseEffectOnHover) { StartEffect(); }
@@ -193,7 +193,7 @@ void SLimenButton::OnMouseLeave(const FPointerEvent& MouseEvent)
 {
 	SCompoundWidget::OnMouseLeave(MouseEvent);
 	
-	if (Icon.IsValid() && bOnlyShowIconOnHoverOrSelected)
+	if (Icon.IsValid() && bOnlyShowIconOnHoverOrSelected && !bIsSelected)
 	{
 		Icon->SetVisibility(EVisibility::Hidden);
 	}
@@ -246,7 +246,7 @@ void SLimenButton::SetButtonSelectedState(const bool bSelected)
 	
 	if (Icon.IsValid() && bOnlyShowIconOnHoverOrSelected)
 	{
-		Icon->SetVisibility(bIsSelected ? EVisibility::Visible : EVisibility::Hidden);
+		Icon->SetVisibility(bIsSelected ? EVisibility::HitTestInvisible : EVisibility::Hidden);
 	}
 	if (Button.IsValid())
 	{

@@ -55,7 +55,12 @@
 
 # Compiled source files for the engine to use
 */Intermediate/*
-*/Intermediate/*
 
 # Cache files for the editor to use
 */DerivedDataCache/*
+
+# Docs generation
+Scripts/Docs/logs/
+
+# Bugs generation
+Scripts/Bugs/logs/

@@ -32,11 +32,12 @@ void ALimenLevelSequenceTrigger::BeginPlay()
 	Super::BeginPlay();
 
 	TriggerBox->OnComponentBeginOverlap.AddUniqueDynamic(this, &ThisClass::TriggerBoxBeginOverlap);
-	if (bLoadSequenceOnLevelStart)
+	const bool bConsumed = bWasTriggered && (!bAllowMultipleExecution || bDestroyAfterFinish);
+	if (bLoadSequenceOnLevelStart && !bConsumed)
 	{
 		LoadSequence();
 	}
-	SetTriggerEnabled(bStartEnabled);
+	SetTriggerEnabled(bStartEnabled && !bConsumed);
 }
 
 void ALimenLevelSequenceTrigger::EndPlay(const EEndPlayReason::Type EndPlayReason)

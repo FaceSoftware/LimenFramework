@@ -37,15 +37,17 @@ void ULimenGameSaveSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	SaveSubsystem = ULimenSaveSubsystem::Get(GetWorld());
 	check(SaveSubsystem != nullptr);
 
-	auto* Settings = GetDefault<ULimenGameSavesDeveloperSettings>();
-	if (Settings && Settings->bAutoLoadGameOnBeginPlay)
+	FWorldDelegates::OnWorldInitializedActors.AddUObject(this, &ULimenGameSaveSubsystem::OnWorldActorsInitialized);
+	FWorldDelegates::OnPostWorldInitialization.AddWeakLambda(this, [this] (UWorld* InitializedWorld, UWorld::InitializationValues)
 	{
-		FWorldDelegates::OnWorldInitializedActors.AddUObject(this, &ULimenGameSaveSubsystem::OnWorldActorsInitialized);
-		FWorldDelegates::OnPostWorldInitialization.AddWeakLambda(this, [this] (UWorld* InitializedWorld, UWorld::InitializationValues)
-		{
-			if (InitializedWorld->GetGameInstance() == GetGameInstance()) { bHasLoadedGameData = false; }
-		});
-	}
+		if (InitializedWorld->GetGameInstance() == GetGameInstance()) { bHasLoadedGameData = false; }
+	});
+
+	// Testing aid: schedules a load for the first world of a PIE session only, never in standalone or packaged games.
+	auto* Settings = GetDefault<ULimenGameSavesDeveloperSettings>();
+	const FWorldContext* WorldContext = GetGameInstance()->GetWorldContext();
+	bShouldLoadGameOnMapChange = Settings && Settings->bAutoLoadGameOnBeginPlay
+		&& WorldContext && WorldContext->WorldType == EWorldType::PIE;
 
 	LoadToCurrentSaveData();
 }
@@ -261,7 +263,7 @@ bool ULimenGameSaveSubsystem::InitializeHandlersForSaving()
 		UClass* ResolvedClass = HandlerClass.LoadSynchronous();
 		if (!ResolvedClass || ResolvedClass->HasAnyClassFlags(CLASS_Abstract)) { return false; }
 		ULimenSavesHandler* Handler = NewObject<ULimenSavesHandler>(this, ResolvedClass);
-		if (!Handler->SaveDataFrom(GetWorld()))
+		if (!Handler->SaveDataFrom(World.Get()))
 		{
 			Handler->ConditionalBeginDestroy();
 			return false;
@@ -285,7 +287,7 @@ bool ULimenGameSaveSubsystem::InitializeHandlersForLoading()
 		if (!HandlerClass || HandlerClass->HasAnyClassFlags(CLASS_Abstract)) return false;
 		
 		ULimenSavesHandler* Handler = NewObject<ULimenSavesHandler>(this, HandlerClass);
-		if (!HandlerData.LoadData(Handler) || !Handler->LoadDataTo(GetWorld()))
+		if (!HandlerData.LoadData(Handler) || !Handler->LoadDataTo(World.Get()))
 		{
 			Handler->ConditionalBeginDestroy();
 			return false;

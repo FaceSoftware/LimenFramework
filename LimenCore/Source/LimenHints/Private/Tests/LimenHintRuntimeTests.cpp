@@ -48,6 +48,7 @@ bool FLimenHintMissingContextRuntimeTest::RunTest(const FString& Parameters)
 	Hint->Disable();
 	TestNull(TEXT("No world/controller creates no widget"), Hint->GetHintWidget());
 	TestEqual(TEXT("Missing widget never resolves text"), Hint->TextRequests, 0);
+	TestFalse(TEXT("Never displayed hint was never visible"), Hint->HasEverBeenVisible());
 	return true;
 }
 

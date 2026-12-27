@@ -159,13 +159,17 @@ protected:
 	UFUNCTION(BlueprintCallable, Category="Limen|Objectives")
 	void CompleteObjective();
 
+	/** @brief Sets non-negative progress values and notifies of the change. Ignored once completed; never completes the objective. */
+	UFUNCTION(BlueprintCallable, Category="Limen|Objectives")
+	void SetObjectiveProgress(float NewCurrentProgress, float NewMaxProgress);
+
 	/** @brief Blueprint hook invoked when objective data changes. */
 	UFUNCTION(BlueprintNativeEvent, Category="Limen|Objectives")
 	void ObjectiveDataChanged(const FObjectiveData& NewData);
 	/** @brief Native default implementation of the data-changed hook. */
 	virtual void ObjectiveDataChanged_Implementation(const FObjectiveData& NewData) {}
 	
-	/** @brief Blueprint hook invoked when the objective starts for a player. */
+	/** @brief Blueprint hook invoked when the objective starts for a player, after OnObjectiveAdded is broadcast. */
 	UFUNCTION(BlueprintNativeEvent, Category="Limen|Objectives")
 	void ObjectiveStarted(APlayerController* PlayerController, APawn* Pawn);
 	/** @brief Native default implementation of the objective-started hook. */

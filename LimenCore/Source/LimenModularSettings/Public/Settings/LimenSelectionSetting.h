@@ -33,7 +33,7 @@ struct FSelectionSettingEntry
 	{ }
 	/** Constructs an entry from localized text and derives its identifier from the display text. */
 	explicit FSelectionSettingEntry(const FText& EntryText, const FText& DescriptionText = FText()) :
-		Id(GetDeterministicId(EntryText.ToString())),
+		Id(GetDeterministicId(EntryText.BuildSourceString())),
 		SettingEntryDisplayText(EntryText),
 		SettingEntryDescriptionText(DescriptionText)
 	{ }
@@ -110,6 +110,9 @@ public:
 
 #pragma endregion
 	
+	/** Reapplies the applied selection while keeping the pending selection. */
+	virtual void ReapplySetting() override final;
+	
 #pragma region ILimenSaveObjectInterface
 	
 	/** @brief Restores and validates the selection after saved data has loaded. */
@@ -179,6 +182,9 @@ protected:
 	void SetDisabledEntryDescription(const FText& InText);
 	/** @brief Sets the disabled entry description from a string. */
 	void SetDisabledEntryDescription(const FString& InTextString);
+	
+	/** @brief Does nothing by default, the toggle is a stored flag that subclasses may act on. */
+	virtual void ApplySettingImplementation(const bool bUserRequest) override;
 	
 	/** @brief Returns the entry corresponding to the supplied enabled state. */
 	virtual FSelectionSettingEntry FormatSetting(const bool bEnabled) const;

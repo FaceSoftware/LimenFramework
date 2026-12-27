@@ -10,14 +10,17 @@
 #include "Components/LimenPuzzleElementComponent.h"
 #include "Misc/FileHelper.h"
 #include "Net/UnrealNetwork.h"
+#include "Net/Core/PushModel/PushModel.h"
 #include "Utils/PuzzleHelpers.h"
 #include "EngineUtils.h"
+#include "TimerManager.h"
 
 
-/** Initializes the controller with ticking enabled for runtime puzzle updates. */
+/** Initializes the controller as replicated without ticking. */
 ULimenPuzzleController::ULimenPuzzleController()
 {
-	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bCanEverTick = false;
+	SetIsReplicatedByDefault(true);
 }
 
 /** Adds the solved-state property to the component's replication list. */
@@ -55,8 +58,14 @@ void ULimenPuzzleController::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	}
 	PuzzleElements.Reset();
 	CachedStateValues.Reset();
+	for (auto& Pair : TimerHandles)
+	{
+		GetWorld()->GetTimerManager().ClearTimer(Pair.Value);
+	}
+	TimerHandles.Reset();
 	TimerStates.Reset();
 	bSolved = false;
+	MARK_PROPERTY_DIRTY_FROM_NAME(ULimenPuzzleController, bSolved, this);
 	PuzzleDefinitionPtr.Reset();
 	Super::EndPlay(EndPlayReason);
 }
@@ -139,6 +148,8 @@ bool ULimenPuzzleController::EvalCached(const FName& Id)
 {
 	if (const bool* V = CachedStateValues.Find(Id)) return *V;
 
+	// Mark as in progress so a cycle's back edge reads false instead of recursing.
+	CachedStateValues.Add(Id, false);
 	const bool V2 = EvalElementOrNode(Id);
 	CachedStateValues.Add(Id, V2);
 	return V2;
@@ -153,19 +164,25 @@ void ULimenPuzzleController::Recompute()
 	if (const bool NewSolved = EvalCached(PuzzleDefinitionPtr->OutputId); NewSolved != bSolved)
 	{
 		bSolved = NewSolved;
+		MARK_PROPERTY_DIRTY_FROM_NAME(ULimenPuzzleController, bSolved, this);
 		OnRep_PuzzleState();
 	}
 }
 
-/** Resets the elapsed, cooldown, and latch state of a timer-gate node. */
+/** Resets the elapsed, cooldown, and latch state of a timer-gate node, then reevaluates on authority. */
 void ULimenPuzzleController::ResetTimerGate(FName NodeId)
 {
+	if (!GetOwner() || !GetOwner()->HasAuthority()) return;
+
 	if (FTimerGateState* S = TimerStates.Find(NodeId))
 	{
 		S->TrueStartTime = -1.f;
 		S->LastOutputTime = -FLT_MAX;
 		S->bLatched = false;
+		S->bOutputActive = false;
 	}
+	ClearGateTimer(NodeId);
+	Recompute();
 }
 
 /** Computes the fraction of currently bound puzzle elements that are active. */
@@ -216,12 +233,15 @@ bool ULimenPuzzleController::TimerGate(const FName& NodeId, const TArray<bool>& 
 			if (Now - S.TrueStartTime >= Node->Duration)
 			{
 				S.bLatched = true;
+				ClearGateTimer(NodeId);
 				return true;
 			}
+			ScheduleGateTimer(NodeId, Node->Duration - (Now - S.TrueStartTime));
 			return false;
 		}
 		// Lost condition, reset the continuous-true timer
 		S.TrueStartTime = -1.f;
+		ClearGateTimer(NodeId);
 		return false;
 	}
 
@@ -232,19 +252,45 @@ bool ULimenPuzzleController::TimerGate(const FName& NodeId, const TArray<bool>& 
 
 		if (Now - S.TrueStartTime >= Node->Duration)
 		{
-			// Optional rate limit
+			// An active output holds for as long as the inputs stay true.
+			if (S.bOutputActive) return true;
+
+			// Optional rate limit on the false-to-true transition
 			if (Node->Cooldown > 0.f && (Now - S.LastOutputTime) < Node->Cooldown)
+			{
+				ScheduleGateTimer(NodeId, Node->Cooldown - (Now - S.LastOutputTime));
 				return false;
+			}
 
 			S.LastOutputTime = Now;
+			S.bOutputActive = true;
+			ClearGateTimer(NodeId);
 			return true;
 		}
+		ScheduleGateTimer(NodeId, Node->Duration - (Now - S.TrueStartTime));
 		return false;
 	}
 
 	// Condition went false: clear timer and output false.
 	S.TrueStartTime = -1.f;
+	S.bOutputActive = false;
+	ClearGateTimer(NodeId);
 	return false;
+}
+
+/** Replaces any pending timer of the node with a one-shot reevaluation. */
+void ULimenPuzzleController::ScheduleGateTimer(const FName& NodeId, float Delay)
+{
+	GetWorld()->GetTimerManager().SetTimer(TimerHandles.FindOrAdd(NodeId), this, &ThisClass::Recompute, Delay, false);
+}
+
+/** Cancels the node's pending reevaluation timer, if any. */
+void ULimenPuzzleController::ClearGateTimer(const FName& NodeId)
+{
+	if (FTimerHandle* Handle = TimerHandles.Find(NodeId))
+	{
+		GetWorld()->GetTimerManager().ClearTimer(*Handle);
+	}
 }
 
 /** Re-evaluates the graph after a bound component is activated. */

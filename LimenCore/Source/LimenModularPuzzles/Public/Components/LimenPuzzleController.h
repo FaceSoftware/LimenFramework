@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "Engine/TimerHandle.h"
 #include "Utils/PuzzleHelpers.h"
 #include "DataAssets/LimenPuzzleDefinition.h"
 #include "LimenPuzzleController.generated.h"
@@ -44,6 +45,10 @@ public:
 	UFUNCTION(BlueprintCallable)
 	float GetCompletionNormalized() const;
 
+	/** @brief Clears timer state for the specified graph node and reevaluates the puzzle (authority only). */
+	UFUNCTION(BlueprintCallable)
+	void ResetTimerGate(FName NodeId);
+
 protected:
 	/** @brief Data asset describing the puzzle elements and evaluation graph. */
 	UPROPERTY(EditAnywhere, Category="Puzzle")
@@ -67,6 +72,8 @@ private:
 	TStrongObjectPtr<UPuzzleDefinition> PuzzleDefinitionPtr;
 	/** @brief Runtime timing data for timer-gate nodes. */
 	TMap<FName, FTimerGateState> TimerStates;
+	/** @brief Pending one-shot reevaluation timers for timer-gate nodes. */
+	TMap<FName, FTimerHandle> TimerHandles;
 	/** @brief Puzzle elements bound to this controller. */
 	TArray<TWeakObjectPtr<ULimenPuzzleElementComponent>> PuzzleElements;
 
@@ -78,10 +85,12 @@ private:
 	bool EvalCached(const FName& Id);
 	/** @brief Recomputes and updates the overall solved state. */
 	void Recompute();
-	/** @brief Clears timer state for the specified graph node. */
-	void ResetTimerGate(FName NodeId);
 	/** @brief Evaluates a timer gate from its input states and configured timing. */
 	bool TimerGate(const FName& NodeId, const TArray<bool>& Inputs);
+	/** @brief Schedules a reevaluation of the puzzle after Delay seconds for a timer-gate node. */
+	void ScheduleGateTimer(const FName& NodeId, float Delay);
+	/** @brief Cancels the pending reevaluation of a timer-gate node. */
+	void ClearGateTimer(const FName& NodeId);
 
 	/** @brief Handles component activation and optional reset of a puzzle element. */
 	UFUNCTION()

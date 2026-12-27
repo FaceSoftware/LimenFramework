@@ -2,10 +2,13 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include <steam/isteamuser.h>
 #include "LimenOnlineManagerTestTypes.h"
 #include "Async/TaskGraphInterfaces.h"
 #include "Engine/GameInstance.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/CoreMisc.h"
+#include "OnlineSubsystem.h"
 #include "UObject/StrongObjectPtr.h"
 #include "UObject/UObjectGlobals.h"
 
@@ -98,7 +101,9 @@ bool FLimenOnlineOfflineTest::RunTest(const FString& Parameters)
 {
 	TStrongObjectPtr<UGameInstance> Instance(NewObject<UGameInstance>());
 	TStrongObjectPtr<ULimenSteamOnlineManager> Manager(NewObject<ULimenSteamOnlineManager>(Instance.Get()));
-	TestFalse(TEXT("Disabled subsystem does not auto-create"), Manager->ShouldCreateSubsystem(Instance.Get()));
+	const bool bSteamUsable = !IsRunningDedicatedServer() && !IsRunningCommandlet()
+		&& IOnlineSubsystem::Get(STEAM_SUBSYSTEM) && SteamUser() && SteamMatchmaking();
+	TestEqual(TEXT("Auto-creation follows Steam availability"), Manager->ShouldCreateSubsystem(Instance.Get()), bSteamUsable);
 	TestFalse(TEXT("Starts outside lobby"), Manager->IsInLobby());
 	TestFalse(TEXT("Starts non-host"), Manager->IsLobbyHost());
 	TestTrue(TEXT("Offline participant query is empty"), Manager->GetLobbyParticipants().IsEmpty());

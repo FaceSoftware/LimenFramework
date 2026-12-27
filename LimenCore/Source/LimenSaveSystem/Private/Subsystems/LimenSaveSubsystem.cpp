@@ -11,6 +11,8 @@
 #include "Widgets/LimenSaveWidget.h"
 
 
+DEFINE_LOG_CATEGORY_STATIC(LogLimenSaveSubsystem, Log, All);
+
 ULimenSaveSubsystem::ULimenSaveSubsystem()
 {
 	bShouldShowSaveWidget = false;
@@ -28,8 +30,16 @@ void ULimenSaveSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 														  Settings->SaveWidgetClass.Get(),
 														  TEXT("SaveWidget"));
 
-		SaveWidgetStrongPtr = TStrongObjectPtr(SaveWidget);
-		SaveWidgetStrongPtr->OnLimenAnimationFinished.AddUObject(this, &ThisClass::SaveWidgetAnimationFinished);
+		if (SaveWidget)
+		{
+			SaveWidgetStrongPtr = TStrongObjectPtr(SaveWidget);
+			SaveWidgetStrongPtr->OnLimenAnimationFinished.AddUObject(this, &ThisClass::SaveWidgetAnimationFinished);
+		}
+		else
+		{
+			UE_LOG(LogLimenSaveSubsystem, Warning, TEXT("Failed to create save widget of class '%s'."),
+				   *GetNameSafe(Settings->SaveWidgetClass.Get()));
+		}
 	}
 }
 
@@ -50,13 +60,13 @@ void ULimenSaveSubsystem::Deinitialize()
 
 ULimenSaveSubsystem* ULimenSaveSubsystem::Get(const UWorld* World)
 {
+	if (!World)
+	{
+		return nullptr;
+	}
+
 	const auto* GameInstance = World->GetGameInstance();
-	check(GameInstance);
-
-	auto* SaveSubsystem = World->GetGameInstance()->GetSubsystem<ULimenSaveSubsystem>();
-	check(SaveSubsystem)
-
-	return SaveSubsystem;
+	return GameInstance ? GameInstance->GetSubsystem<ULimenSaveSubsystem>() : nullptr;
 }
 
 bool ULimenSaveSubsystem::SaveData(ULimenSaveData* SaveData, const FString& DataName)

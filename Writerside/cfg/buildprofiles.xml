@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE buildprofiles SYSTEM "https://resources.jetbrains.com/writerside/1.0/build-profiles.dtd">
+<buildprofiles xsi:noNamespaceSchemaLocation="https://resources.jetbrains.com/writerside/1.0/build-profiles.xsd"
+               xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+    
+    <variables>
+        <offline-docs>true</offline-docs>
+    </variables>
+    
+    <build-profile instance="lf">
+        <variables>
+            <header-logo>LF_Icon_Full.png</header-logo>
+            <custom-favicons>LF_Icon_Full.png</custom-favicons>
+            
+            <color-preset>soft</color-preset>
+            <primary-color>aqua</primary-color>
+            <noindex-content>false</noindex-content>
+            
+            <web-root>https://limenframework.face-software.com</web-root>
+
+            <download-page>https://github.com/FaceSoftware/LimenFramework</download-page>
+            <download-title>GitHub</download-title>
+            <showDownloadButton>true</showDownloadButton>
+        
+        </variables>
+        <footer>
+            <copyright>FaceSoftware. All rights reserved.</copyright>
+        </footer>
+    </build-profile>
+
+</buildprofiles>

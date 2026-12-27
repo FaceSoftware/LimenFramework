@@ -33,12 +33,23 @@ protected:
 	/** @brief Unbinds from the level transition subsystem delegates. */
 	virtual void NativeDestruct() override;
 	
-	/** @brief Receives PSO batching progress updates; empty hook for blueprint subclasses to override. */
+	/** @brief Receives PSO batching progress updates; empty hook for C++ subclasses to override. */
 	virtual void PSOBatchingUpdated(const int32 Total, const int32 Left);
-	/** @brief Receives the loading completed notification; empty hook for blueprint subclasses to override. */
+	/** @brief Receives the loading completed notification; empty hook for C++ subclasses to override. */
 	virtual void LoadingCompleted();
 	
+	/** @brief Blueprint event for PSO batching progress updates. */
+	UFUNCTION(BlueprintImplementableEvent, Category="Limen|Loading Screen", meta=(DisplayName="On PSO Batching Updated"))
+	void K2_OnPSOBatchingUpdated(int32 Total, int32 Left);
+	/** @brief Blueprint event for the loading completed notification. */
+	UFUNCTION(BlueprintImplementableEvent, Category="Limen|Loading Screen", meta=(DisplayName="On Loading Completed"))
+	void K2_OnLoadingCompleted();
+	
 private:
+	/** @brief Calls PSOBatchingUpdated and then the Blueprint event. */
+	void HandlePSOBatchingUpdated(int32 Total, int32 Left);
+	/** @brief Calls LoadingCompleted and then the Blueprint event. */
+	void HandleLoadingCompleted();
 	/**
 	 * @brief Adds the widget content directly to the game viewport at its widget level,
 	 * keeping it persistent between level changes instead of using the default AddToViewport path.

@@ -30,10 +30,12 @@ void ULimenGenericModalWidget::SetParams(const FModalParams& InParams)
 {
 	ModalParams = InParams;
 	ModalParamsUpdated(ModalParams);
+	K2_ModalParamsUpdated(ModalParams);
 }
 
-/** Broadcasts the response emitted when the modal is dismissed. */
+/** Broadcasts the response while the modal is still displayed, then hides it. */
 void ULimenGenericModalWidget::ModalDismissed(const bool bAccepted)
 {
 	OnModalResponseReceived.Broadcast(this, bAccepted);
+	HideWidget();
 }

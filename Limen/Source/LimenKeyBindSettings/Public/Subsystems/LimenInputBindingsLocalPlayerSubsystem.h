@@ -7,6 +7,7 @@
 #include "LimenInputBindingsLocalPlayerSubsystem.generated.h"
 
 struct FEnhancedActionKeyMapping;
+class UInputMappingContext;
 /** Applies player-controller and pawn mapping contexts for a local player. */
 UCLASS()
 class LIMENKEYBINDSETTINGS_API ULimenInputBindingsLocalPlayerSubsystem : public ULocalPlayerSubsystem
@@ -37,8 +38,8 @@ private:
 	TWeakObjectPtr<APlayerController> CurrentPlayerController;
 	/** Pawn whose mapping context is currently applied. */
 	TWeakObjectPtr<APawn> CurrentPawn;
-	/** Handle for the new-pawn notification subscription. */
-	FDelegateHandle NewPawnDelegateHandle;
+	/** Controller mapping context that is currently applied. */
+	TWeakObjectPtr<const UInputMappingContext> ControllerMappingContext;
 	
 	/** Applies controller mappings and subscribes to mapping updates. */
 	void UpdateControllerBindings(APlayerController* PC);

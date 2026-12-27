@@ -33,6 +33,8 @@ public:
 	virtual void PostDataLoaded() override;
 	/** Resets the FMOD bus reference and resolves the configured bus path when supplied. */
 	virtual void SetDefaults() override;
+	/** Also requests a re-apply when volume is routed through a Sound Mix, which needs a world. */
+	virtual bool ShouldReApplyOnPlayerControllerChange() const override;
 
 protected:
 	/** The Sound Class asset used to apply volume level changes. */

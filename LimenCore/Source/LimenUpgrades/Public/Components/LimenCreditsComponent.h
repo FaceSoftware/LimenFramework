@@ -60,7 +60,7 @@ private:
 	float Multiplier;
 	/** Replicated current credit balance. */
 	UPROPERTY(ReplicatedUsing=OnRep_CurrentCredits, Transient)
-	uint64 CurrentCredits;
+	int64 CurrentCredits;
 
 	/** Notifies listeners after receiving a replicated balance. */
 	UFUNCTION()

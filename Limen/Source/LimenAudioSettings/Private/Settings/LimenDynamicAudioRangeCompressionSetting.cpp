@@ -41,7 +41,11 @@ void ULimenDynamicAudioRangeCompressionSetting::ApplySettingImplementation(const
 	
 	IFMODStudioModule* Module = FModuleManager::GetModulePtr<IFMODStudioModule>(TEXT("FMODStudio"));
 	if (!Module || !Module->GetStudioSystem(EFMODSystemContext::Runtime)) { return; }
-	UFMODBlueprintStatics::SetGlobalParameterByName(FMODParameter, FCString::Atof(*GetCurrentValue().Id.ToString()));
+	const FName CurrentId = GetCurrentValue().Id;
+	const float ParameterValue = CurrentId == LowOptionDisplayId ? 1.0f
+		: CurrentId == NormalOptionDisplayId ? 0.0f
+		: FCString::Atof(*CurrentId.ToString());
+	UFMODBlueprintStatics::SetGlobalParameterByName(FMODParameter, ParameterValue);
 }
 
 #undef LOCTEXT_NAMESPACE

@@ -241,8 +241,11 @@ DECLARE_STRUCT_OPS_TYPE_TRAITS(FAttributeArray)
  * and interact with abilities and attributes within the Limen ability system framework.
  * This component provides functionality to handle gameplay-related capabilities,
  * including ability initialization, attribute management, and dependency resolution.
+ *
+ * @deprecated ULimenAbilityComponent is deprecated. Use Unreal's Gameplay Ability System framework instead.
  */
-UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
+UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent,
+	DeprecationMessage="ULimenAbilityComponent is deprecated. Use Unreal's Gameplay Ability System framework instead."))
 class LIMENABILITYSYSTEM_API ULimenAbilityComponent : public UActorComponent
 {
 	GENERATED_BODY()
@@ -297,6 +300,7 @@ public:
 	 * Adds a new ability to the component and initializes it.
 	 *
 	 * @param AbilityClass The class type of the ability being added. This defines the behavior and properties of the new ability.
+	 * @return The new ability, or nullptr if the owner does not have authority.
 	 */
 	ULimenAbilityBase* AddAbility(const TSubclassOf<ULimenAbilityBase>& AbilityClass);
 	template<typename T>
@@ -309,6 +313,7 @@ public:
 	 * Adds a new attribute to the component and initializes it.
 	 *
 	 * @param AttributeClass The class type of the attribute being added. This defines the properties and behavior of the new attribute.
+	 * @return The new attribute, or nullptr if the owner does not have authority.
 	 */
 	ULimenAttributeBase* AddAttribute(const TSubclassOf<ULimenAttributeBase>& AttributeClass);
 	template<typename T>
@@ -502,8 +507,8 @@ private:
 	/** Checks client attribute readiness after the replicated count changes. */
 	void OnRep_ServerAttributeCount();
 
-	/** Determines readiness on a non-authority instance from replicated state. */
-	bool IsNoAuthComponentGameplayReady();
+	/** Updates readiness on a non-authority instance and signals when it first becomes ready. */
+	void UpdateNoAuthReadiness();
 
 	/** Loads configured ability classes and begins ability setup. */
 	void InitializeAbilities();
