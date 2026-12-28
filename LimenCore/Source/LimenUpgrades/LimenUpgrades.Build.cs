@@ -12,6 +12,10 @@ public class LimenUpgrades : ModuleRules
             new string[]
             {
                 "Core", 
+                "CoreUObject",
+                "Engine",
+                "NetCore",
+                "LimenCore",
                 "LimenSaveSystem",
                 "LimenWidgets",
             }
@@ -20,14 +24,10 @@ public class LimenUpgrades : ModuleRules
         PrivateDependencyModuleNames.AddRange(
             new string[]
             {
-                "CoreUObject",
-                "Engine",
                 "Slate",
                 "SlateCore",
                 "UMG",
-                "NetCore",
 
-                "LimenCore",
                 "LimenGlobalRandomStream",
             }
         );

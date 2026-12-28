@@ -5,7 +5,9 @@
 #include "Dom/JsonObject.h"
 #include "HAL/PlatformTime.h"
 #include "IPAddress.h"
+#include "Misc/AES.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/Base64.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "SocketSubsystem.h"
@@ -586,6 +588,116 @@ bool FLimenBackendStressTest::RunTest(const FString& Parameters)
 {
 	AddExpectedError(TEXT("Network connection failed or timed out."), EAutomationExpectedErrorFlags::Contains, 8);
 	ADD_LATENT_AUTOMATION_COMMAND(LimenBackendHttpTests::FHttpStressCommand(this));
+	return true;
+}
+
+namespace LimenBackendHttpTests
+{
+class FEncryptionKeyLengthCommand : public IAutomationLatentCommand
+{
+public:
+	explicit FEncryptionKeyLengthCommand(FAutomationTestBase* InTest) : Test(InTest), Bridge(NewObject<ULimenJsonBackendBridge>()) {}
+	virtual ~FEncryptionKeyLengthCommand() override { if (Bridge.IsValid()) { Bridge->ConditionalBeginDestroy(); } }
+	virtual bool Update() override
+	{
+		const double Now = FPlatformTime::Seconds();
+		if (!bStarted)
+		{
+			if (!Test->TestTrue(TEXT("Encryption fixture binds ephemeral loopback"), Server.Start())) { return true; }
+			bStarted = true;
+			StartCase(Now);
+		}
+		if (Now - CaseStart > 12.0) { Test->AddError(TEXT("Encryption loopback case watchdog expired")); return true; }
+		if (!Server.Tick()) { Test->AddError(TEXT("Encryption loopback socket failed")); return true; }
+		if (Server.bComplete && !bReplied)
+		{
+			bReplied = true;
+			CheckCiphertext();
+			Server.Reply(200, TEXT("{}"));
+		}
+		if (State->Calls == 0) { return false; }
+		Test->TestEqual(TEXT("Encrypted request completes with HTTP 200"), State->Code, 200);
+		if (++Case < CaseCount)
+		{
+			StartCase(Now);
+			return false;
+		}
+		Test->TestFalse(TEXT("31-character key differs from the 32-character key"),
+			Ciphertexts[0].Equals(Ciphertexts[1], ESearchCase::CaseSensitive));
+		Test->TestTrue(TEXT("33-character key matches its 32-character prefix"),
+			Ciphertexts[2].Equals(Ciphertexts[1], ESearchCase::CaseSensitive));
+		Test->TestTrue(TEXT("64-character key matches its 32-character prefix"),
+			Ciphertexts[3].Equals(Ciphertexts[1], ESearchCase::CaseSensitive));
+		return true;
+	}
+private:
+	FString Key() const
+	{
+		const int32 Lengths[CaseCount] = {31, 32, 33, 64};
+		return FString(TEXT("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ+-")).Left(Lengths[Case]);
+	}
+	void StartCase(double Now)
+	{
+		Server.ResetConnection();
+		State = MakeShared<FCallbackState>();
+		CaseStart = Now;
+		bReplied = false;
+		FBackendConfig Config;
+		Config.TargetPort = Server.Port;
+		Config.EncryptionKey = Key();
+		Bridge->InitializeBackend(Config);
+		ILimenBackendInterface::FOnBackendResponse Callback;
+		Callback.BindLambda([Captured = State](int32 Code, const FString&) { ++Captured->Calls; Captured->Code = Code; });
+		TSharedPtr<FJsonObject> Payload = MakeShared<FJsonObject>();
+		Payload->SetStringField(TEXT("message"), TEXT("encrypted"));
+		Test->TestTrue(TEXT("Encrypted request starts"), Bridge->SendRequest(
+			ILimenBackendInterface::EHttpVerb::POST, TEXT("/encrypted"), Payload, Callback));
+	}
+	void CheckCiphertext()
+	{
+		TSharedPtr<FJsonObject> Wrapper;
+		FString Encoded;
+		TArray<uint8> Data;
+		if (!Test->TestTrue(TEXT("Body is a ciphertext wrapper of whole AES blocks"),
+			FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Server.Body), Wrapper) && Wrapper.IsValid() &&
+			Wrapper->TryGetStringField(TEXT("ciphertext"), Encoded) && FBase64::Decode(Encoded, Data) &&
+			!Data.IsEmpty() && Data.Num() % 16 == 0))
+		{
+			return;
+		}
+		Ciphertexts[Case] = Encoded;
+
+		const FString EffectiveKey = Key().Left(32);
+		FAES::FAESKey AesKey;
+		FMemory::Memcpy(AesKey.Key, TCHAR_TO_ANSI(*EffectiveKey), EffectiveKey.Len());
+		FAES::DecryptData(Data.GetData(), Data.Num(), AesKey);
+		Data.Add(0);
+		const FString PlainText = UTF8_TO_TCHAR(reinterpret_cast<const ANSICHAR*>(Data.GetData()));
+		TSharedPtr<FJsonObject> Plain;
+		FString Message;
+		Test->TestTrue(TEXT("Ciphertext decrypts with the zero-padded 32-byte key"),
+			FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(PlainText), Plain) && Plain.IsValid() &&
+			Plain->TryGetStringField(TEXT("message"), Message) && Message == TEXT("encrypted"));
+	}
+
+	static constexpr int32 CaseCount = 4;
+	FAutomationTestBase* Test;
+	TStrongObjectPtr<ULimenJsonBackendBridge> Bridge;
+	FLoopbackServer Server;
+	TSharedPtr<FCallbackState> State;
+	FString Ciphertexts[CaseCount];
+	int32 Case = 0;
+	double CaseStart = 0;
+	bool bStarted = false, bReplied = false;
+};
+}
+
+/** @brief Sends encrypted payloads using keys around the 32-byte AES-256 boundary. */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenBackendEncryptionKeyLengthTest, "Limen.Online.Backend.EncryptionKeyLength",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+bool FLimenBackendEncryptionKeyLengthTest::RunTest(const FString& Parameters)
+{
+	ADD_LATENT_AUTOMATION_COMMAND(LimenBackendHttpTests::FEncryptionKeyLengthCommand(this));
 	return true;
 }
 

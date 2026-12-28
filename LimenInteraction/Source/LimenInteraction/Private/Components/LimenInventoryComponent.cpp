@@ -88,6 +88,7 @@ bool ULimenInventoryComponent::AddItem(const TScriptInterface<ILimenInventoryIte
 {
 	if (!CanAddItem(NewItem))
 	{
+		if (NewItem) { OnItemFailedToAdd.Broadcast(NewItem); }
 		return false;
 	}
 	
@@ -95,6 +96,7 @@ bool ULimenInventoryComponent::AddItem(const TScriptInterface<ILimenInventoryIte
 	if (Instances.Num() != NewItem->GetItemQuantity() - 1)
 	{
 		for (const auto& Instance : Instances) { Instance->GetActor()->Destroy(); }
+		OnItemFailedToAdd.Broadcast(NewItem);
 		return false;
 	}
 	if (ALimenItemBase* BaseItem = Cast<ALimenItemBase>(NewItem.GetObject())) { BaseItem->SetItemQuantity(1); }
@@ -454,6 +456,7 @@ void ULimenInventoryComponent::ItemAddedInternal(const TScriptInterface<ILimenIn
 	UpdateInventoryLoad();
 	ItemAdded(NewItem);
 	OnItemAdded.Broadcast(NewItem);
+	OnItemUpdated.Broadcast(NewItem);
 	OnInventoryUpdated.Broadcast(this);
 }
 
@@ -468,6 +471,7 @@ void ULimenInventoryComponent::ItemRemovedInternal(const TScriptInterface<ILimen
 	UpdateInventoryLoad();
 	ItemRemoved(Item);
 	OnItemRemoved.Broadcast(Item);
+	OnItemUpdated.Broadcast(Item);
 	OnInventoryUpdated.Broadcast(this);
 }
 

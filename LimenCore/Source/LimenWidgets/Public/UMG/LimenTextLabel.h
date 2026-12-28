@@ -6,6 +6,8 @@
 #include "Components/Widget.h"
 #include "LimenTextLabel.generated.h"
 
+class SHorizontalBox;
+
 /** Displays a title and text value with independently configurable styling. */
 UCLASS()
 class LIMENWIDGETS_API ULimenTextLabel : public UWidget
@@ -91,6 +93,8 @@ private:
 	TSharedPtr<STextBlock> TitleTextBlock;
 	/** Slate text block displaying the value. */
 	TSharedPtr<STextBlock> ValueTextBlock;
+	/** Root box whose slots hold the title and value. */
+	TSharedPtr<SHorizontalBox> RootBox;
 };
 
 /** Widget that pairs a text title with a user widget as its value. */
@@ -167,4 +171,6 @@ private:
 	TStrongObjectPtr<UUserWidget> LabelValueWidget;
 	/** Slate text block displaying the title. */
 	TSharedPtr<STextBlock> TitleTextBlock;
+	/** Root box whose slots hold the title and value. */
+	TSharedPtr<SHorizontalBox> RootBox;
 };

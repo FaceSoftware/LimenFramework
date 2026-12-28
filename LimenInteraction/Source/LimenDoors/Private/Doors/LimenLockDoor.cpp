@@ -53,6 +53,28 @@ void ALimenLockDoor::BeginPlay()
 	}
 }
 
+/** Starts opening the door, respecting the handle locks when restrictions are not ignored. */
+void ALimenLockDoor::OpenDoor(AController* InController, APawn* InPawn, const bool bIgnoreRestrictions)
+{
+	if (!bIgnoreRestrictions && IsAnyHandleLocked())
+	{
+		return;
+	}
+
+	Super::OpenDoor(InController, InPawn, bIgnoreRestrictions);
+}
+
+/** Opens the door immediately, respecting the handle locks when restrictions are not ignored. */
+void ALimenLockDoor::OpenDoorWithoutAnimation(AController* InController, APawn* InPawn, const bool bIgnoreRestrictions)
+{
+	if (!bIgnoreRestrictions && IsAnyHandleLocked())
+	{
+		return;
+	}
+
+	Super::OpenDoorWithoutAnimation(InController, InPawn, bIgnoreRestrictions);
+}
+
 /** Returns the inside handle lock. */
 ULimenLock* ALimenLockDoor::GetInsideLock() const
 {
@@ -107,6 +129,12 @@ void ALimenLockDoor::InteractOutsideHandle(AController* InController, APawn* InP
 	}
 }
 
+/** Presents no key by default; subclasses supply the player's key. */
+ALimenKey* ALimenLockDoor::GetKeyFromPlayer(ULimenLock* LockContext, AController* InController, APawn* InPawn) const
+{
+	return nullptr;
+}
+
 /** Queues a configured unlock result notification when a player HUD is available. */
 void ALimenLockDoor::OnDoorTryUnlock(AController* InController, APawn* InPawn, const bool bSuccess)
 {
@@ -136,13 +164,30 @@ void ALimenLockDoor::OnDoorTryUnlock(AController* InController, APawn* InPawn, c
 /** Unlocks applicable door locks using the supplied key and interaction context. */
 void ALimenLockDoor::UnlockAllLocks(ALimenKey* Key, AController* InController, APawn* InPawn) const
 {
+	if (!IsValid(Key))
+	{
+		return;
+	}
+
+	const FName Keyword = Key->GetKeyword();
+	if (InsideLock->IsLocked() && InsideLock->TryKeyword(Keyword))
+	{
+		InsideLock->ChangeLockedState(InController, InPawn, Keyword, false);
+		OutsideLock->SetLockedState(false);
+	}
+	else if (OutsideLock->IsLocked() && OutsideLock->TryKeyword(Keyword))
+	{
+		OutsideLock->ChangeLockedState(InController, InPawn, Keyword, false);
+		InsideLock->SetLockedState(false);
+	}
 }
 
 /** Unlocks from inside using the key resolved for the inside lock, then releases the opposite lock. */
 void ALimenLockDoor::UnlockFromInside(AController* InController, APawn* InPawn)
 {
 	ALimenKey* Key = GetKeyFromPlayer(InsideLock.Get(), InController, InPawn);
-	if (IsValid(Key) && InsideLock->ChangeLockedState(InController, InPawn, Key->GetKeyword(), false))
+	if (IsValid(Key) && InsideLock->TryKeyword(Key->GetKeyword())
+		&& InsideLock->ChangeLockedState(InController, InPawn, Key->GetKeyword(), false))
 	{
 		OutsideLock->SetLockedState(false);
 	}

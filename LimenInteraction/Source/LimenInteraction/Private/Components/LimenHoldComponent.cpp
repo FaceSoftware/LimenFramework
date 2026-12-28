@@ -47,7 +47,7 @@ void ULimenHoldComponent::OnRep_WeaponData(const FLimenItemHoldComponent_Replica
 {
 	if (WeaponData.Current != OldWeaponData.Current)
 	{
-		OnItemChanged.Broadcast(WeaponData.Previous.Get(), WeaponData.Current.Get());
+		OnItemChanged.Broadcast(OldWeaponData.Current.Get(), WeaponData.Current.Get());
 	}
 }
 

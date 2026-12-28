@@ -219,6 +219,30 @@ void FThreadPoolBoundarySpec::Define()
 		TestFalse(TEXT("Workers did not require deadline escape"), State->TimedOut.load());
 	});
 
+	It(TEXT("BusyWorkerIsNotSelectedWhileAnotherIsIdle"), [this]
+	{
+		Pool->DestroyThreads();
+		Pool->CreateThreadsForTest(2);
+		const auto State = MakeShared<FWorkerState, ESPMode::ThreadSafe>();
+		Pool->AddJob(TFunction<void()>([State]
+		{
+			State->Hits[0] = static_cast<int32>(FPlatformTLS::GetCurrentThreadId());
+			State->Entered = true;
+			if (!WaitUntil([State] { return State->Release.load(); }, 2.0)) State->TimedOut = true;
+		}));
+		TestTrue(TEXT("First worker is busy inside a job"), WaitUntil([State] { return State->Entered.load(); }));
+		Pool->AddJob(TFunction<void()>([State]
+		{
+			State->Hits[1] = static_cast<int32>(FPlatformTLS::GetCurrentThreadId());
+			++State->Calls;
+		}));
+		TestTrue(TEXT("Second job runs while the first is still blocked"), WaitUntil([State] { return State->Calls.load() == 1; }, 1.0));
+		State->Release = true;
+		Pool->DestroyThreads();
+		TestNotEqual(TEXT("Second job was assigned to the idle worker"), State->Hits[1].load(), State->Hits[0].load());
+		TestFalse(TEXT("Blocked worker did not require deadline escape"), State->TimedOut.load());
+	});
+
 	It(TEXT("TeardownJoinsActiveSliceAndReleasesQueuedWork"), [this]
 	{
 		const auto State = MakeShared<FWorkerState, ESPMode::ThreadSafe>();

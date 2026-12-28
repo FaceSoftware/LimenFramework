@@ -64,6 +64,8 @@ public:
 	virtual void Deinitialize(AActor* InOwner);
 	/**
 	 * @brief Used for initialization outside the player's attribute system.
+	 * Lifts the freeze applied by Deinitialize. A freeze requested through FreezeAttribute (or reached through
+	 * the freeze range) persists, including one applied before initialization, so InitialValue is not applied then.
 	 */
 	virtual void Initialize();
 	/** Reports whether either initialization path has completed. */
@@ -280,6 +282,7 @@ public:
 
 	/**
 	 * @brief Freezing an attribute essentially freezing the value not allowing any modifications
+	 * A deinitialized attribute stays frozen until it is initialized again, regardless of this setting.
 	 * @param bShouldFreeze Whether to freeze the attribute
 	 */
 	void FreezeAttribute(const bool bShouldFreeze);
@@ -349,8 +352,10 @@ private:
 	TWeakObjectPtr<ULimenAbilityComponent> OwnerAbilityComponent;
 	/** Whether owner initialization has completed. */
 	bool bIsInitialized;
-	/** Whether value modifications are currently blocked. */
+	/** Whether value modifications were blocked by FreezeAttribute or the freeze range. */
 	bool bIsFrozen;
+	/** Whether value modifications are blocked because the attribute was deinitialized. */
+	bool bIsFrozenByDeactivation;
 	
 	/** True while Recharge is responsible for the current value update. */
 	bool bIsBeingUpdatedByRecharge;

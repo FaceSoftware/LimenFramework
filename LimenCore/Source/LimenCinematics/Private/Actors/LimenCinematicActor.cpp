@@ -97,7 +97,7 @@ void ALimenCinematicActor::StopCinematic()
 	CinematicContextPlayerController->SetViewTarget(OriginalViewTarget.Get(), ViewTargetOutTransitionParams);
 
 
-	if (FMath::IsNearlyEqual(ViewTargetOutTransitionParams.BlendTime, 0.f))
+	if (ViewTargetOutTransitionParams.BlendTime <= 0.f)
 	{
 		OnViewTargetRestored_Internal();
 	}
@@ -140,6 +140,16 @@ const FPostProcessSettings& ALimenCinematicActor::GetPostProcessSettings() const
 void ALimenCinematicActor::SetPostProcessSettings(const FPostProcessSettings& NewSettings)
 {
 	CinematicCamerasPostProcessSettings = NewSettings;
+
+	if (bOverrideCamerasPostProcessSettings && HasActorBegunPlay())
+	{
+		GetComponents<UCameraComponent>(CinematicCameras, false);
+		for (UCameraComponent*& Camera : CinematicCameras)
+		{
+			Camera->PostProcessSettings = CinematicCamerasPostProcessSettings;
+			Camera->PostProcessBlendWeight = 1.0f;
+		}
+	}
 }
 
 void ALimenCinematicActor::OnViewTargetSetToSelf()

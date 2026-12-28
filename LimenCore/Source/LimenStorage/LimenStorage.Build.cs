@@ -10,6 +10,8 @@ public class LimenStorage : ModuleRules
             new string[]
             {
                 "Core", 
+                "CoreUObject",
+                "Engine",
                 "LimenSaveSystem",
             }
         );
@@ -17,13 +19,11 @@ public class LimenStorage : ModuleRules
         PrivateDependencyModuleNames.AddRange(
             new string[]
             {
-                "CoreUObject",
-                "Engine",
+                "ApplicationCore",
                 "Slate",
                 "SlateCore", 
                 
                 "LimenCore",
-                "LimenSaveSystem",
             }
         );
     }

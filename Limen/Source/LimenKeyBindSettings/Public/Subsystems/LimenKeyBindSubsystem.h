@@ -58,7 +58,9 @@ public:
 
 	/** Finds the mapping context containing the specified input action. */
 	UInputMappingContext* GetInputMappingByAction(const UInputAction* Action) const;
-	/** Returns the mutable mapping for an input action. */
+	/** Returns the mutable mapping for an input action, or nullptr if the action is null or unmapped. */
+	FEnhancedActionKeyMapping* FindActionKeyMappingByAction(const UInputAction* Action);
+	/** Returns the mutable mapping for an input action; a miss raises an ensure and returns an empty mapping. */
 	FEnhancedActionKeyMapping& GetActionKeyMappingByAction(const UInputAction* Action);
 	/** Replaces the mapping for an input action and reports whether it succeeded. */
 	bool SetActionKeyMappingByAction(const UInputAction* Action, const FEnhancedActionKeyMapping& InActionKeyMapping);

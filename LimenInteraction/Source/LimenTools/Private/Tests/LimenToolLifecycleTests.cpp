@@ -9,6 +9,9 @@
 #include "Components/SpotLightComponent.h"
 #include "Engine/World.h"
 #include "Misc/AutomationTest.h"
+#include "SaveGames/LimenSaveData.h"
+#include "Serialization/ObjectAndNameAsStringProxyArchive.h"
+#include "UObject/UnrealType.h"
 
 namespace
 {
@@ -135,6 +138,155 @@ bool FLimenBatteryBoundariesTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Recharge clamps full"), Battery->GetPercentage(), 100.f);
 	Battery->Drain(0.f);
 	TestEqual(TEXT("Zero drain preserves full battery"), Battery->GetPercentage(), 100.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenBatterySavePredicatesTest,
+	"Limen.Tools.Battery.SavePredicatesFollowItemRules",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+/** Verifies the battery save and load predicates match the item rules it inherits. */
+bool FLimenBatterySavePredicatesTest::RunTest(const FString& Parameters)
+{
+	FToolTestWorld Context;
+	ALimenBattery* Battery = Context.Spawn<ALimenBattery>();
+	if (!TestNotNull(TEXT("Battery"), Battery)) { return false; }
+	const FBoolProperty* WasInteracted = FindFProperty<FBoolProperty>(
+		ALimenInteractable::StaticClass(), TEXT("bWasInteracted"));
+	if (!TestNotNull(TEXT("Interaction history property"), WasInteracted)) { return false; }
+	const bool States[] = {false, true};
+	for (const bool bState : States)
+	{
+		WasInteracted->SetPropertyValue_InContainer(Battery, bState);
+		TestEqual(TEXT("Load predicate follows the item rules"),
+			Battery->ShouldLoadData(), Battery->ALimenItemBase::ShouldLoadData());
+		TestEqual(TEXT("Save predicate follows the item rules"),
+			Battery->ShouldSaveData(), Battery->ALimenItemBase::ShouldSaveData());
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenBatterySaveRestoreTest,
+	"Limen.Tools.Battery.ChargeSurvivesSaveRestore",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+/** Verifies charge survives actor save records, including empty and pre-construction restores. */
+bool FLimenBatterySaveRestoreTest::RunTest(const FString& Parameters)
+{
+	FToolTestWorld Context;
+	ALimenBattery* Source = Context.Spawn<ALimenBattery>();
+	if (!TestNotNull(TEXT("Source battery"), Source)) { return false; }
+	Source->GetBatteryCapacity()->Initialize(Source);
+	Source->Drain(40.f);
+	FActorSaveData PartialRecord(Source);
+
+	ALimenBattery* Restored = Context.Spawn<ALimenBattery>();
+	if (!TestNotNull(TEXT("Respawned battery"), Restored)) { return false; }
+	TestTrue(TEXT("Partial record loads"), PartialRecord.LoadData(Restored));
+	TestEqual(TEXT("Drained charge is restored"), Restored->GetPercentage(), 60.f);
+
+	ALimenBattery* Deferred = Context.World->SpawnActorDeferred<ALimenBattery>(ALimenBattery::StaticClass(),
+		FTransform::Identity, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	if (!TestNotNull(TEXT("Deferred battery"), Deferred)) { return false; }
+	TestTrue(TEXT("Record loads before construction"), PartialRecord.LoadData(Deferred));
+	Deferred->FinishSpawning(FTransform::Identity);
+	TestEqual(TEXT("Construction keeps the restored charge"), Deferred->GetPercentage(), 60.f);
+
+	Source->Drain(1000.f);
+	FActorSaveData EmptyRecord(Source);
+	TestTrue(TEXT("Empty record loads"), EmptyRecord.LoadData(Restored));
+	TestTrue(TEXT("Empty charge is restored"), Restored->IsEmpty());
+
+	// Serialize through the parent class to produce a record that predates the charge field.
+	TArray<uint8> LegacyBytes;
+	{
+		FMemoryWriter Writer(LegacyBytes, true);
+		FObjectAndNameAsStringProxyArchive Archive(Writer, false);
+		Archive.ArIsSaveGame = true;
+		Source->ALimenItemBase::Serialize(Archive);
+	}
+	ALimenBattery* Legacy = Context.Spawn<ALimenBattery>();
+	if (!TestNotNull(TEXT("Legacy record target"), Legacy)) { return false; }
+	FMemoryReader Reader(LegacyBytes, true);
+	FObjectAndNameAsStringProxyArchive Archive(Reader, true);
+	Archive.ArIsSaveGame = true;
+	Legacy->Serialize(Archive);
+	TestEqual(TEXT("Record without charge keeps the initial charge"), Legacy->GetPercentage(), 100.f);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenFlashlightActivateBeforePlayTest,
+	"Limen.Tools.Flashlight.ActivateBeforePlay",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+/** Verifies activation before play stays applied with either start-active setting. */
+bool FLimenFlashlightActivateBeforePlayTest::RunTest(const FString& Parameters)
+{
+	const bool StartActiveValues[] = {false, true};
+	for (const bool bStartActive : StartActiveValues)
+	{
+		FToolTestWorld Context;
+		ALimenTestFlashlight* Tool = Context.Spawn<ALimenTestFlashlight>();
+		if (!TestNotNull(TEXT("Flashlight"), Tool)) { return false; }
+		Tool->SetStartActive(bStartActive);
+		Tool->OnToolActiveStateChanged.AddDynamic(Tool, &ALimenTestFlashlight::RecordState);
+		TestTrue(TEXT("Activates before play"), Tool->ActivateTool());
+		Tool->DispatchBeginPlay();
+		TestTrue(TEXT("Tool stays active"), Tool->IsActive());
+		TestTrue(TEXT("Light stays visible"), Tool->GetLight()->IsVisible());
+		TestTrue(TEXT("Cone stays enabled"), Tool->GetConeTraceComponent()->IsActive());
+		TestEqual(TEXT("Play does not broadcast again"), Tool->StateChanges, 1);
+		Tool->RouteEndPlay(EEndPlayReason::RemovedFromWorld);
+		Tool->OnToolActiveStateChanged.Clear();
+	}
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenFlashlightSaveRestoreTest,
+	"Limen.Tools.Flashlight.SaveRestoreAppliesState",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+/** Verifies restored state drives the light, cone trace, and notification. */
+bool FLimenFlashlightSaveRestoreTest::RunTest(const FString& Parameters)
+{
+	FToolTestWorld Context;
+	ALimenTestFlashlight* Source = Context.Spawn<ALimenTestFlashlight>();
+	ALimenTestFlashlight* Playing = Context.Spawn<ALimenTestFlashlight>();
+	ALimenTestFlashlight* Pending = Context.Spawn<ALimenTestFlashlight>();
+	if (!TestNotNull(TEXT("Source"), Source) || !TestNotNull(TEXT("Playing target"), Playing) ||
+		!TestNotNull(TEXT("Pending target"), Pending)) { return false; }
+	Source->DispatchBeginPlay();
+	FActorSaveData InactiveRecord(Source);
+	TestTrue(TEXT("Source activates"), Source->ActivateTool());
+	FActorSaveData ActiveRecord(Source);
+
+	Playing->DispatchBeginPlay();
+	Playing->OnToolActiveStateChanged.AddDynamic(Playing, &ALimenTestFlashlight::RecordState);
+	TestTrue(TEXT("Active record loads"), ActiveRecord.LoadData(Playing));
+	TestTrue(TEXT("Active state is restored"), Playing->IsActive());
+	TestTrue(TEXT("Restored light is visible"), Playing->GetLight()->IsVisible());
+	TestTrue(TEXT("Restored cone is enabled"), Playing->GetConeTraceComponent()->IsActive());
+	TestEqual(TEXT("Restore broadcasts the change"), Playing->StateChanges, 1);
+	TestTrue(TEXT("Restore reports active"), Playing->bLastActive);
+	TestTrue(TEXT("Same record loads again"), ActiveRecord.LoadData(Playing));
+	TestEqual(TEXT("Unchanged state does not broadcast"), Playing->StateChanges, 1);
+	TestTrue(TEXT("Inactive record loads"), InactiveRecord.LoadData(Playing));
+	TestFalse(TEXT("Inactive state is restored"), Playing->IsActive());
+	TestFalse(TEXT("Restored light is hidden"), Playing->GetLight()->IsVisible());
+	TestFalse(TEXT("Restored cone is disabled"), Playing->GetConeTraceComponent()->IsActive());
+	TestEqual(TEXT("Restoring inactive broadcasts the change"), Playing->StateChanges, 2);
+	TestFalse(TEXT("Restore reports inactive"), Playing->bLastActive);
+
+	TestTrue(TEXT("Record loads before play"), ActiveRecord.LoadData(Pending));
+	Pending->DispatchBeginPlay();
+	TestTrue(TEXT("Pending restore stays active"), Pending->IsActive());
+	TestTrue(TEXT("Pending restore shows light"), Pending->GetLight()->IsVisible());
+	TestTrue(TEXT("Pending restore enables cone"), Pending->GetConeTraceComponent()->IsActive());
+
+	Source->RouteEndPlay(EEndPlayReason::RemovedFromWorld);
+	Playing->RouteEndPlay(EEndPlayReason::RemovedFromWorld);
+	Pending->RouteEndPlay(EEndPlayReason::RemovedFromWorld);
+	Playing->OnToolActiveStateChanged.Clear();
 	return true;
 }
 

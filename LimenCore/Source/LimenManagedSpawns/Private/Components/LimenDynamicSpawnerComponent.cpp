@@ -94,23 +94,26 @@ void ULimenDynamicSpawnerComponent::Wrapper_TrySpawn()
 	if (SpawnedActors.Num() >= MaxSpawns)
 	{
 		StopTimer();
+		return;
 	}
 
-	uint16 NumRetries = 0;
-	FTransform SpawnTransform;
-	do
+	if (!ShouldSpawn())
 	{
-		if (NumRetries >= MaxSpawnRetries)
-		{
-			return;
-		}
-
-		if (!GetSpawnTransform(SpawnTransform))
-		{
-			NumRetries++;
-		}
+		return;
 	}
-	while (!ShouldSpawn());
+
+	const int32 Attempts = MaxSpawnRetries < 0 ? 1 : MaxSpawnRetries + 1;
+	FTransform SpawnTransform;
+	bool bFoundTransform = false;
+	for (int32 Attempt = 0; Attempt < Attempts && !bFoundTransform; ++Attempt)
+	{
+		bFoundTransform = GetSpawnTransform(SpawnTransform);
+	}
+
+	if (!bFoundTransform)
+	{
+		return;
+	}
 
 	const FActorSpawnParameters SpawnParameters = GetSpawnParameters();
 
@@ -120,6 +123,9 @@ void ULimenDynamicSpawnerComponent::Wrapper_TrySpawn()
 }
 
 #pragma region ULimenRangedDynamicSpawner
+
+// The deprecated class still has to be implemented without warning about itself.
+PRAGMA_DISABLE_DEPRECATION_WARNINGS
 
 /** @brief Initializes both configured spawn radius bounds to zero. */
 ULimenRangedDynamicSpawner::ULimenRangedDynamicSpawner()
@@ -152,5 +158,7 @@ FVector ULimenRangedDynamicSpawner::GetSpawnCenter()
 {
 	return FVector::ZeroVector;
 }
+
+PRAGMA_ENABLE_DEPRECATION_WARNINGS
 
 #pragma endregion ULimenRangedDynamicSpawner

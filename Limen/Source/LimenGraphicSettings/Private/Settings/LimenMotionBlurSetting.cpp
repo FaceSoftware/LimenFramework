@@ -26,8 +26,10 @@ void ULimenMotionBlurSetting::SetDefaults()
 
 	DefaultSettingValue = 0.5f;
 	
-	auto* GraphicalSettings = GetOwnerSubsystem<ULimenGraphicalSettingsSubsystem>();
-	GraphicalSettings->OnPostProcessSettingEvaluate.AddUObject(this, &ThisClass::PostProcessSettingsEvaluate);
+	if (auto* Subsystem = GetOwnerSubsystem<ULimenGraphicalSettingsSubsystem>())
+	{
+		Subsystem->OnPostProcessSettingEvaluate.AddUObject(this, &ThisClass::PostProcessSettingsEvaluate);
+	}
 }
 
 void ULimenMotionBlurSetting::ApplySettingImplementation(const bool bUserRequest)

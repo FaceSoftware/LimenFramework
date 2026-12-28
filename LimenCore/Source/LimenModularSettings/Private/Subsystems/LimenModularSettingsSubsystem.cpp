@@ -66,7 +66,7 @@ void ULimenModularSettingsSubsystem::PlayerControllerChanged(APlayerController* 
 	{
 		if (Setting->ShouldReApplyOnPlayerControllerChange())
 		{
-			Setting->ApplySetting();
+			Setting->ReapplySetting();
 		}
 	}
 	
@@ -118,7 +118,7 @@ void ULimenModularSettingsSubsystem::PawnChanged(APawn* OldPawn, APawn* NewPawn)
 	{
 		if (Setting->ShouldReApplyOnPawnChange())
 		{
-			Setting->ApplySetting();
+			Setting->ReapplySetting();
 		}
 	}
 	

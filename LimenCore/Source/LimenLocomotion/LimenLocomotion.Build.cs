@@ -10,6 +10,9 @@ public class LimenLocomotion : ModuleRules
             new string[]
             {
                 "Core",
+                "CoreUObject",
+                "Engine",
+                "AIModule",
                 "LimenCore",
             }
         );
@@ -17,16 +20,12 @@ public class LimenLocomotion : ModuleRules
         PrivateDependencyModuleNames.AddRange(
             new string[]
             {
-                "CoreUObject",
-                "Engine",
                 "Slate",
                 "SlateCore",
                 "GameplayCameras",
                 "EngineCameras",
-                "AIModule",
                 "NetCore",
                 
-                "LimenCore",
                 "PhysicsCore",
             }
         );

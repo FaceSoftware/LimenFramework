@@ -325,6 +325,47 @@ bool FLimenSlotInventoryReplicationTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryTypedRemovalTest, "Limen.Interaction.Inventory.TypedRemovalTemplates",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+/** Verifies the typed removal templates of the inventory interface. */
+bool FLimenInventoryTypedRemovalTest::RunTest(const FString& Parameters)
+{
+	FInventoryBoundaryWorld Fixture;
+	ALimenNetworkTestInventory* Owner = Fixture.World->SpawnActor<ALimenNetworkTestInventory>();
+	ALimenNetworkTestItem* Base = Fixture.World->SpawnActor<ALimenNetworkTestItem>();
+	ALimenNetworkTestDerivedItem* Derived = Fixture.World->SpawnActor<ALimenNetworkTestDerivedItem>();
+	// The component overrides hide the template names, so call them through the interface.
+	ILimenInventory& Inventory = *Owner->Source;
+	TestTrue(TEXT("Base item added"), Inventory.AddItem(Base));
+	TestTrue(TEXT("Derived item added"), Inventory.AddItem(Derived));
+	TestTrue(TEXT("Typed removal returns the matching instance"), Inventory.GetItem<ALimenNetworkTestDerivedItem>() == Derived);
+	TestTrue(TEXT("Typed removal reports a missing item"), Inventory.GetItem<ALimenNetworkTestDerivedItem>() == nullptr);
+	const TArray<ALimenNetworkTestItem*> Removed = Inventory.GetItems<ALimenNetworkTestItem>();
+	TestTrue(TEXT("Typed bulk removal returns the remaining item"), Removed.Num() == 1 && Removed[0] == Base);
+	TestTrue(TEXT("Typed removal empties the inventory"), Inventory.IsEmpty());
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSlotInventoryUnrelatedInterfaceTest, "Limen.Interaction.Slots.UnrelatedInterfaceExtraction",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+/** Verifies slot extraction through an interface unrelated to the slot item interface. */
+bool FLimenSlotInventoryUnrelatedInterfaceTest::RunTest(const FString& Parameters)
+{
+	FInventoryBoundaryWorld Fixture;
+	Fixture.World->InitializeActorsForPlay(FURL());
+	ALimenNetworkTestInventory* Owner = Fixture.World->SpawnActor<ALimenNetworkTestInventory>();
+	Owner->DispatchBeginPlay();
+	ALimenNetworkTestSlotItem* Item = Fixture.World->SpawnActor<ALimenNetworkTestSlotItem>();
+	if (!TestTrue(TEXT("Item equips"), Owner->Slots->AddItem(TEXT("Left"), Item))) { return false; }
+	const TScriptInterface<ILimenInventoryItem> Extracted =
+		Owner->Slots->GetItemInterfaceFromSlot<ILimenInventoryItem>(TEXT("Left"));
+	TestTrue(TEXT("Extraction preserves identity"), Extracted.GetObject() == Item);
+	TestFalse(TEXT("Extraction clears slot"), bool(Owner->Slots->PeekItemFromSlot(TEXT("Left"))));
+	return true;
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInventoryScalingTest, "LimenPerformance.Interaction.Inventory.OperationsByItemCount",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
 

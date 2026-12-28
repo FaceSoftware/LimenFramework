@@ -7,17 +7,27 @@
 #include "Engine/World.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/Pawn.h"
+#include "Net/UnrealNetwork.h"
+#include "Net/Core/PushModel/PushModel.h"
 
 
 ULimenActiveAbility::ULimenActiveAbility() : Super()
 {
 	AbilityCooldown = 0.f;
-	bIsCooldownOver = false;
+	bIsCooldownOver = true;
 	bIsActive = false;
 	AbilityActivationDelay = 0.f;
 	bIsOneShot = false;
 	bStartEnabled = true;
 	bIsEnabled = true;
+}
+
+void ULimenActiveAbility::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+
+	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, bIsActive,
+		FDoRepLifetimeParams(COND_None, REPNOTIFY_OnChanged, true))
 }
 
 void ULimenActiveAbility::Initialize(AActor* InOwner)
@@ -28,7 +38,7 @@ void ULimenActiveAbility::Initialize(AActor* InOwner)
 	}
 
 	Super::Initialize(InOwner);
-	bIsActive = false;
+	SetActiveState(false);
 	bIsEnabled = bStartEnabled;
 	bIsCooldownOver = true;
 }
@@ -44,7 +54,7 @@ void ULimenActiveAbility::Deinitialize(AActor* InOwner)
 		World->GetTimerManager().ClearTimer(AbilityTimerHandle);
 		World->GetTimerManager().ClearTimer(AbilityCooldownTimer);
 	}
-	bIsActive = false;
+	SetActiveState(false);
 	bIsEnabled = false;
 	bIsCooldownOver = true;
 	Super::Deinitialize(InOwner);
@@ -55,7 +65,9 @@ void ULimenActiveAbility::ForceDeactivateAbility()
 	if (!IsInitialized() || !IsActive()) return;
 	Super::ForceDeactivateAbility();
 
-	DeactivateAbility(nullptr, nullptr);
+	if (!GetOwner() || !GetWorld()) return;
+	check(GetOwner()->HasAuthority())
+	PerformDeactivation(nullptr, nullptr);
 }
 
 void ULimenActiveAbility::Enable()
@@ -75,7 +87,7 @@ void ULimenActiveAbility::ActivateAbility(AController* Controller, APawn* Pawn)
 	check(GetOwner()->HasAuthority())
 	if (!CanActivateAbility()) return;
 	
-	bIsActive = true;
+	SetActiveState(true);
 	if (FMath::IsNearlyZero(AbilityActivationDelay) || FMath::IsNegativeOrNegativeZero(AbilityActivationDelay))
 	{
 		AbilityActivated_Wrapper(Controller, Pawn);
@@ -98,7 +110,12 @@ void ULimenActiveAbility::DeactivateAbility(AController* Controller, APawn* Pawn
 	check(GetOwner()->HasAuthority())
 	if (!CanDeactivateAbility()) return;
 
-	bIsActive = false;
+	PerformDeactivation(Controller, Pawn);
+}
+
+void ULimenActiveAbility::PerformDeactivation(AController* Controller, APawn* Pawn)
+{
+	SetActiveState(false);
 	GetWorld()->GetTimerManager().ClearTimer(AbilityTimerHandle);
 	StartCooldownTimer();
 	AbilityCancelled(Controller, Pawn);
@@ -161,7 +178,7 @@ void ULimenActiveAbility::AbilityActivated_Wrapper(AController* Controller, APaw
 {
 	if (!IsInitialized() || !IsActive()) return;
 
-	bIsActive = !bIsOneShot;
+	SetActiveState(!bIsOneShot);
 	if (bIsOneShot)
 	{
 		StartCooldownTimer();
@@ -172,6 +189,12 @@ void ULimenActiveAbility::AbilityActivated_Wrapper(AController* Controller, APaw
 	if (!IsInitialized()) return;
 
 	Multicast_AbilityActivated(Controller, Pawn);
+}
+
+void ULimenActiveAbility::SetActiveState(const bool bNewIsActive)
+{
+	bIsActive = bNewIsActive;
+	MARK_PROPERTY_DIRTY_FROM_NAME(ULimenActiveAbility, bIsActive, this);
 }
 
 void ULimenActiveAbility::StartCooldownTimer()

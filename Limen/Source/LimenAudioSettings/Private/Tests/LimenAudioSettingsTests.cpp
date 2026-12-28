@@ -3,6 +3,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Misc/AutomationTest.h"
+#include "Misc/EngineVersionComparison.h"
 #include "FMODStudioModule.h"
 #include "Modules/ModuleManager.h"
 #include "Settings/LimenDynamicAudioRangeCompressionSetting.h"
@@ -13,6 +14,12 @@
 namespace
 {
 
+#if UE_VERSION_OLDER_THAN(5, 5, 0)
+constexpr auto LimenApplicationContextMask = EAutomationTestFlags::ApplicationContextMask;
+#else
+constexpr auto LimenApplicationContextMask = EAutomationTestFlags_ApplicationContextMask;
+#endif
+
 bool HasLimenAudioTestRuntime()
 {
 	IFMODStudioModule* Module = FModuleManager::GetModulePtr<IFMODStudioModule>(TEXT("FMODStudio"));
@@ -22,7 +29,7 @@ bool HasLimenAudioTestRuntime()
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAudioVolumeNoRuntimeTest, "Limen.Settings.Audio.NoRuntime.Volume",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LimenApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenAudioVolumeNoRuntimeTest::RunTest(const FString& Parameters)
 {
@@ -57,7 +64,7 @@ bool FLimenAudioVolumeNoRuntimeTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenAudioDynamicRangeNoRuntimeTest, "Limen.Settings.Audio.NoRuntime.DynamicRange",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LimenApplicationContextMask | EAutomationTestFlags::ProductFilter)
 
 bool FLimenAudioDynamicRangeNoRuntimeTest::RunTest(const FString& Parameters)
 {

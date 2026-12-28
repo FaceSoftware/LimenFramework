@@ -4,6 +4,7 @@
 
 #include "Misc/AutomationTest.h"
 #include "GenericPlatform/GenericApplication.h"
+#include "LimenGraphicSettingsTestFlags.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Settings/LimenDisplayMonitorSetting.h"
@@ -27,7 +28,7 @@ struct FLimenDisplayMonitorTestAccess
 };
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenDisplayMonitorFallbackTest, "Limen.Settings.DisplayMonitor.Fallback",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	LIMEN_GRAPHICS_TEST_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::EngineFilter)
 
 bool FLimenDisplayMonitorFallbackTest::RunTest(const FString& Parameters)
 {
@@ -59,7 +60,7 @@ bool FLimenDisplayMonitorFallbackTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenDisplayMonitorDefaultsTest, "Limen.Settings.DisplayMonitor.DefaultsLifecycle",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_GRAPHICS_TEST_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 bool FLimenDisplayMonitorDefaultsTest::RunTest(const FString& Parameters)
 {

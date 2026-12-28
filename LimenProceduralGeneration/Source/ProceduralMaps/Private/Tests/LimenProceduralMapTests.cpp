@@ -6,6 +6,8 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Misc/AutomationTest.h"
+#include "Containers/Ticker.h"
+#include "Tests/LimenAutomationTestCompat.h"
 #include "Tests/LimenProceduralMapTestTypes.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
@@ -522,6 +524,116 @@ bool FLimenProceduralMapInvalidTransitionsTest::RunTest(const FString& Parameter
 	Builder->DestroyMap(MapId);
 	Builder->UnloadMap(MapId);
 	TestFalse(TEXT("Valid destroy then unload succeeds"), Builder->IsMapLoaded(MapId));
+	return true;
+}
+
+// A failure detected before LoadMap returns is reported and yields an invalid id.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapSyncLoadFailureTest, "Limen.ProceduralGeneration.Maps.SynchronousLoadFailureIsReported",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FLimenProceduralMapSyncLoadFailureTest::RunTest(const FString& Parameters)
+{
+	FLimenProceduralTestWorld Fixture;
+	if (!TestNotNull(TEXT("Transient world"), Fixture.World)) { return false; }
+	ALimenAutomationMapBuilder* Builder = Fixture.World->SpawnActor<ALimenAutomationMapBuilder>();
+	if (!TestNotNull(TEXT("Builder"), Builder)) { return false; }
+	FProceduralMapGroup Group;
+	Group.GroupName = TEXT("Broken");
+	Group.GroupMaps.SetNum(1);
+	Builder->AddMapCollection(Group);
+	FGuid BeganId;
+	FGuid FailedId;
+	int32 Failed = 0;
+	int32 Finished = 0;
+	Builder->GetOnMapBeginLoad().AddLambda([&](const FGuid& Id) { BeganId = Id; });
+	Builder->GetOnMapLoadFailed().AddLambda([&](const FGuid& Id) { ++Failed; FailedId = Id; });
+	Builder->GetOnMapFinishLoad().AddLambda([&](const FGuid&) { ++Finished; });
+	TestFalse(TEXT("Failed load returns an invalid id"), Builder->LoadMap(TEXT("Broken"), 0).IsValid());
+	TestEqual(TEXT("Failure is reported once"), Failed, 1);
+	TestTrue(TEXT("Failure names the instance that began loading"), FailedId.IsValid() && FailedId == BeganId);
+	TestEqual(TEXT("Failure emits no success"), Finished, 0);
+	return true;
+}
+
+// A failure reported by the algorithm arrives on a later tick, after LoadMap has returned the id.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapAsyncLoadFailureTest, "Limen.ProceduralGeneration.Maps.AsynchronousLoadFailureIsReported",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FLimenProceduralMapAsyncLoadFailureTest::RunTest(const FString& Parameters)
+{
+	FLimenProceduralTestWorld Fixture;
+	if (!TestNotNull(TEXT("Transient world"), Fixture.World)) { return false; }
+	ALimenAutomationMapBuilder* Builder = Fixture.World->SpawnActor<ALimenAutomationMapBuilder>();
+	if (!TestNotNull(TEXT("Builder"), Builder)) { return false; }
+	TStrongObjectPtr<ULimenAutomationMapParameters> Settings{NewObject<ULimenAutomationMapParameters>()};
+	Settings->AlgorithmClass = ULimenFailingMapAlgorithm::StaticClass();
+	FProceduralMapGroup Group;
+	Group.GroupName = TEXT("Broken");
+	Group.GroupMaps.Add(TSoftObjectPtr<UProceduralMapParameters>(Settings.Get()));
+	Builder->AddMapCollection(Group);
+	FGuid FailedId;
+	int32 Failed = 0;
+	Builder->GetOnMapLoadFailed().AddLambda([&](const FGuid& Id) { ++Failed; FailedId = Id; });
+	const FGuid MapId = Builder->LoadMap(TEXT("Broken"), 0);
+	TestTrue(TEXT("Pending failure still returns the id"), MapId.IsValid());
+	TestEqual(TEXT("Failure is not reported before LoadMap returns"), Failed, 0);
+	FTSTicker::GetCoreTicker().Tick(0.f);
+	TestEqual(TEXT("Failure is reported once"), Failed, 1);
+	TestTrue(TEXT("Failure carries the returned id"), FailedId == MapId);
+	TestNull(TEXT("Failed instance is removed"), Builder->GetMapAlgorithm(MapId));
+	return true;
+}
+
+// Listeners re-entering the builder while a map unloads are rejected.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapReentrantUnloadTest, "Limen.ProceduralGeneration.Maps.RejectsReentrancyDuringUnload",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FLimenProceduralMapReentrantUnloadTest::RunTest(const FString& Parameters)
+{
+	FLimenProceduralTestWorld Fixture;
+	if (!TestNotNull(TEXT("Transient world"), Fixture.World)) { return false; }
+	ALimenAutomationMapBuilder* Builder = Fixture.World->SpawnActor<ALimenAutomationMapBuilder>();
+	if (!TestNotNull(TEXT("Builder"), Builder)) { return false; }
+	const FGuid MapId = FGuid::NewGuid();
+	FLimenProceduralMapTestAccess::SeedLoaded(Builder, MapId);
+	int32 Began = 0;
+	int32 Finished = 0;
+	Builder->GetOnMapBeginUnload().AddLambda([&](const FGuid& Id)
+	{
+		if (++Began > 1) { return; }
+		Builder->UnloadMap(Id);
+		Builder->BuildMap(Id);
+	});
+	Builder->GetOnMapFinishUnload().AddLambda([&](const FGuid&) { ++Finished; });
+	Builder->UnloadMap(MapId);
+	TestEqual(TEXT("One begin unload notification"), Began, 1);
+	TestEqual(TEXT("One finish unload notification"), Finished, 1);
+	TestEqual(TEXT("Build is not dispatched during unload"), Builder->BuildRequestCount, 0);
+	TestFalse(TEXT("Map is unloaded"), Builder->IsMapLoaded(MapId));
+	return true;
+}
+
+// With duplicate group names only the first group is consulted, matching how maps are loaded.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenProceduralMapDuplicateGroupTest, "Limen.ProceduralGeneration.Maps.DuplicateGroupNamesUseFirstGroup",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FLimenProceduralMapDuplicateGroupTest::RunTest(const FString& Parameters)
+{
+	FLimenProceduralTestWorld Fixture;
+	if (!TestNotNull(TEXT("Transient world"), Fixture.World)) { return false; }
+	ALimenAutomationMapBuilder* Builder = Fixture.World->SpawnActor<ALimenAutomationMapBuilder>();
+	if (!TestNotNull(TEXT("Builder"), Builder)) { return false; }
+	FProceduralMapGroup Short;
+	Short.GroupName = TEXT("Rooms");
+	Short.GroupMaps.SetNum(1);
+	Builder->AddMapCollection(Short);
+	FProceduralMapGroup Long;
+	Long.GroupName = TEXT("Rooms");
+	Long.GroupMaps.SetNum(3);
+	Builder->AddMapCollection(Long);
+	TestTrue(TEXT("Index within the first group exists"), Builder->DoesMapExist(TEXT("Rooms"), 0));
+	TestFalse(TEXT("Index only in a later group does not exist"), Builder->DoesMapExist(TEXT("Rooms"), 2));
+	TestFalse(TEXT("Index only in a later group cannot load"), Builder->LoadMap(TEXT("Rooms"), 2).IsValid());
 	return true;
 }
 

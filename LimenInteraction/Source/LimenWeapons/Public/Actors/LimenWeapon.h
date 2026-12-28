@@ -289,8 +289,11 @@ private:
 	FTimerHandle ReloadTimer; ///< Timer controlling completion of the current reload.
 
 	TWeakObjectPtr<UCameraShakeBase> RecoilCameraShakePtr; ///< Camera shake currently associated with firing.
-	UPROPERTY(Replicated)
+	UPROPERTY(ReplicatedUsing=OnRep_FireMethodObject)
 	TObjectPtr<ULimenWeaponFireMethod> FireMethodObject;
+	UPROPERTY(Transient)
+	TObjectPtr<ULimenProceduralRecoil> RecoilObject; ///< Local procedural recoil instance created from RecoilClass.
+	bool bIsReplicatedPredictedShot; ///< Set while handling the server echo of an already predicted shot.
 
 	int32 ShotsInARow; ///< Number of consecutive shots simulated in the current firing sequence.
 	
@@ -308,6 +311,11 @@ private:
 	void StopReloadTimer();
 	/** Performs the internal ammunition transfer for a reload. */
 	void ReloadInternal();
+	/** Returns whether an automatic weapon is blocked only by its firing-rate cooldown. */
+	bool IsWaitingForFireRateCooldown() const;
+	UFUNCTION()
+	/** Initializes the fire method once it has replicated to a client. */
+	void OnRep_FireMethodObject();
 	
 	/** Starts the camera recoil effect for firing. */
 	virtual void StartFireCameraShake();

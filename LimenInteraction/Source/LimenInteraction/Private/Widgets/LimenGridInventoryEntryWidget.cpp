@@ -14,6 +14,7 @@ FItemGridCellWidgetData::FItemGridCellWidgetData() : StackNumber(INDEX_NONE), In
 
 void ULimenGridCellWidget::SetPlacementHighlightCase(EGridCellHighlightCase NewCase)
 {
+	CurrentHighlightCase = NewCase;
 	PlacementHighlightCaseChanged(NewCase);
 }
 
@@ -38,6 +39,8 @@ const FItemGridCellWidgetData& ULimenGridItemWidget::GetCellData() const
 
 void ULimenDragDropDecoratorWidget::SetOperationData(const FDragDropOperationData& InData)
 {
+	OperationData = InData;
+	OperationDataSet(InData);
 }
 
 const FDragDropOperationData& ULimenDragDropDecoratorWidget::GetOperationData() const
@@ -126,6 +129,7 @@ void SLimenGridItem::Construct(const FArguments& InArgs)
 	Coordinates = InArgs._Coordinates;
 	GridCellSize = InArgs._GridCellSize;
 	ItemWidgetClass = InArgs._CellWidget;
+	DragDropDecoratorWidgetClass = InArgs._DragDropDecoratorWidget;
 	WorldContext = InArgs._WorldContext;
 	
 	CreateWidgetInternal();
@@ -145,6 +149,8 @@ FReply SLimenGridItem::OnDragDetected(const FGeometry& MyGeometry, const FPointe
 {
 	if (!GridCell) { return FReply::Unhandled(); }
 	if (GridCell->PeekItems().IsEmpty()) { return FReply::Unhandled(); }
+	// The drag operation and its decorator read the footprint and icon from the definition.
+	if (!GridCell->GetDefinition() || !GridCell->GetDefinition()->Class) { return FReply::Unhandled(); }
 	
 	ULimenDragDropDecoratorWidget* DecoratorWidget = nullptr;
 	if (DragDropDecoratorWidgetClass)

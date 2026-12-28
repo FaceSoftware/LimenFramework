@@ -23,7 +23,7 @@ enum class ELevelOpenContext : uint8
 {
 	/** @brief Open the map locally for offline play. */
 	Local,
-	/** @brief Connect to a server hosting the level. */
+	/** @brief Unsupported for level-based opening (logs a warning); use ULimenLevelManagerSubsystem::ConnectToServer. */
 	Connect,
 	/** @brief Change the level on an existing server (server travel). */
 	Server,
@@ -55,7 +55,8 @@ public:
 
 	/**
 	 * @brief Opens the configured initialization level offline.
-	 * @return True if the level was opened, false if no initialization level is configured.
+	 * @return True if the level was opened, false if no initialization level is configured
+	 * or the configured map cannot be loaded.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Limen|Levels")
 	bool OpenInitializationLevel();
@@ -67,29 +68,36 @@ public:
 	void OpenGameEndLevel();
 	/**
 	 * @brief Opens a configured game level by index.
-	 * @param Context How to open the level (local, connect or server travel).
+	 * @param Context How to open the level (local or server travel; Connect is unsupported).
 	 * @param Index Index into the configured game levels array.
-	 * @param Options Additional URL options appended to the travel URL.
+	 * @param Options Additional URL options appended to the travel URL, with or without a leading '?'.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Limen|Levels")
 	void OpenGameLevel(ELevelOpenContext Context = ELevelOpenContext::Local, const int32 Index = 0, FString Options = TEXT(""));
 	/**
 	 * @brief Opens an arbitrary level in the given context.
 	 * @param Level Level to open.
-	 * @param Context How to open the level (local, connect or server travel).
-	 * @param Options Additional URL options appended to the travel URL.
+	 * @param Context How to open the level (local or server travel; Connect is unsupported).
+	 * @param Options Additional URL options appended to the travel URL, with or without a leading '?'.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Limen|Levels")
 	void OpenLevel(TSoftObjectPtr<UWorld> Level, ELevelOpenContext Context = ELevelOpenContext::Local, FString Options = TEXT(""));
 	/**
 	 * @brief Opens an arbitrary level with a specific game mode override.
 	 * @param Level Level to open.
-	 * @param Context How to open the level (local, connect or server travel).
+	 * @param Context How to open the level (local or server travel; Connect is unsupported).
 	 * @param GameMode Optional game mode class appended to the travel URL as ?game=.
-	 * @param Options Additional URL options appended to the travel URL.
+	 * @param Options Additional URL options appended to the travel URL, with or without a leading '?'.
 	 */
 	UFUNCTION(BlueprintCallable, Category="Limen|Levels")
 	void OpenLevelWithGameMode(TSoftObjectPtr<UWorld> Level, ELevelOpenContext Context = ELevelOpenContext::Local, TSubclassOf<AGameModeBase> GameMode = nullptr, FString Options = TEXT(""));
+	/**
+	 * @brief Client-travels the first player controller to a server.
+	 * @param Address Server address; nothing happens if empty.
+	 * @param Options Additional URL options appended to the travel URL, with or without a leading '?'.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Limen|Levels")
+	void ConnectToServer(const FString& Address, const FString& Options);
 	/** @brief Re-travels to the last level URL used by this world context. */
 	UFUNCTION(BlueprintCallable, Category="Limen|Levels")
 	void RedoLastLevelTravel();

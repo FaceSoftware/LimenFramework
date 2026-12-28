@@ -78,7 +78,7 @@ protected:
 	/** Playback options for the configured level sequence. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Level Sequence Trigger")
 	FMovieSceneSequencePlaybackSettings SequencePlaybackSettings;
-	/** Whether to destroy this actor after sequence playback finishes. */
+	/** Whether to release the sequence actor and player after playback finishes. The trigger itself is not destroyed. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Level Sequence Trigger")
 	bool bDestroyAfterFinish;
 	/** Whether this trigger may play its sequence more than once. */

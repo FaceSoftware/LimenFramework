@@ -40,7 +40,7 @@ class LIMENLEVELTRANSITIONS_API ULimenLoadingScreenParameters : public UDataAsse
 public:	
 	/** @brief Constructor with sensible defaults: timed behaviour, 3 second minimum, space bar to dismiss. */
 	ULimenLoadingScreenParameters() : LoadingScreenWidget(nullptr), Behaviour(ELimenLoadingScreenBehaviour::Timed),
-	                                  MinimumDisplayTime(3.f), KeysToDismiss({EKeys::SpaceBar})
+	                                  MinimumDisplayTime(3.f), PostCompleteDisplayTime(0.f), KeysToDismiss({EKeys::SpaceBar})
 	{
 	}
 	
@@ -74,7 +74,7 @@ public:
 	/** @brief Returns the extra display time applied after loading work completes. */
 	float GetPostCompleteDisplayTime() const
 	{
-		return MinimumDisplayTime;
+		return PostCompleteDisplayTime;
 	}
 	
 	/** @brief Returns the keys that dismiss this loading screen; empty means any key. */
@@ -95,6 +95,10 @@ protected:
 	/** @brief Minimum time, in seconds, the loading screen must stay visible. */
 	UPROPERTY(EditDefaultsOnly, meta=(EditCondition="Behaviour != ELimenLoadingScreenBehaviour::Persistent", ForceUnits="Seconds"))
 	float MinimumDisplayTime;
+	
+	/** @brief Extra time, in seconds, the loading screen stays visible after loading work completes. */
+	UPROPERTY(EditDefaultsOnly, meta=(ClampMin="0", ForceUnits="Seconds"))
+	float PostCompleteDisplayTime;
 	
 	/**
 	 * @brief Empty means "any key".

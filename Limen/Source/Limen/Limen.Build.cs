@@ -26,6 +26,8 @@ public class Limen : ModuleRules
 			new string[]
 			{
 				"Core",
+				"CoreUObject",
+				"Engine",
 				"RenderCore", 
 			}
 			);
@@ -34,8 +36,6 @@ public class Limen : ModuleRules
 		PrivateDependencyModuleNames.AddRange(
 			new string[]
 			{
-				"CoreUObject",
-				"Engine",
 				"Slate",
 				"SlateCore",
 				

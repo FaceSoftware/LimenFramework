@@ -2,6 +2,7 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "LimenSaveTestFlags.h"
 #include "Misc/AutomationTest.h"
 #include "Kismet/GameplayStatics.h"
 #include "SaveData/LimenGameSaveData.h"
@@ -9,7 +10,7 @@
 #include "UObject/UnrealType.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenGameSaveMemoryTest, "Limen.GameSaves.MemoryRoundTrip",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	LIMEN_SAVES_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::EngineFilter)
 
 bool FLimenGameSaveMemoryTest::RunTest(const FString& Parameters)
 {
@@ -33,7 +34,7 @@ bool FLimenGameSaveMemoryTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSaveHandlerIdsTest, "Limen.GameSaves.HandlerIds",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	LIMEN_SAVES_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::EngineFilter)
 
 bool FLimenSaveHandlerIdsTest::RunTest(const FString& Parameters)
 {

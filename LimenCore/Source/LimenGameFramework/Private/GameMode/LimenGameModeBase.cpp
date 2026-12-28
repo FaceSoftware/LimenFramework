@@ -35,6 +35,7 @@ void ALimenGameModeBase::InitGame(const FString& MapName, const FString& Options
 	if (bFullyFlushLevelStreamingAtStart)
 	{
 		GetWorld()->FlushLevelStreaming();
+		InitialLevelStreamingComplete();
 	}
 }
 
@@ -113,7 +114,10 @@ void ALimenGameModeBase::ResetManagers()
 {
 	for (auto& [Class, Manager] : ManagersList)
 	{
-		Manager->Reset();
+		if (Manager.IsValid())
+		{
+			Manager->Reset();
+		}
 	}
 }
 

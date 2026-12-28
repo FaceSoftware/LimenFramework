@@ -3,6 +3,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Misc/AutomationTest.h"
+#include "Misc/EngineVersionComparison.h"
 #include "Engine/Engine.h"
 #include "Engine/DebugCameraController.h"
 #include "Engine/LocalPlayer.h"
@@ -13,6 +14,13 @@
 #include "Serialization/MemoryWriter.h"
 #include "Settings/LimenKeyBind.h"
 #include "Subsystems/LimenKeyBindSubsystem.h"
+
+// EAutomationTestFlags_ApplicationContextMask only exists from UE 5.5.
+#if UE_VERSION_OLDER_THAN(5, 5, 0)
+#define LIMEN_KEYBIND_TEST_CONTEXT_MASK EAutomationTestFlags::ApplicationContextMask
+#else
+#define LIMEN_KEYBIND_TEST_CONTEXT_MASK EAutomationTestFlags_ApplicationContextMask
+#endif
 
 struct FLimenKeyBindTestAccess
 {
@@ -31,7 +39,7 @@ struct FLimenKeyBindTestAccess
 };
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInputMappingLookupTest, "Limen.Input.Mappings.Lookup",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	LIMEN_KEYBIND_TEST_CONTEXT_MASK | EAutomationTestFlags::EngineFilter)
 
 bool FLimenInputMappingLookupTest::RunTest(const FString& Parameters)
 {
@@ -54,7 +62,7 @@ bool FLimenInputMappingLookupTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInputMappingReplacementTest, "Limen.Input.Mappings.Replacement",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_KEYBIND_TEST_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 bool FLimenInputMappingReplacementTest::RunTest(const FString& Parameters)
 {
@@ -80,7 +88,7 @@ bool FLimenInputMappingReplacementTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInputMappingClassTest, "Limen.Input.Mappings.ClassSpecificity",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_KEYBIND_TEST_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 bool FLimenInputMappingClassTest::RunTest(const FString& Parameters)
 {
@@ -103,7 +111,7 @@ bool FLimenInputMappingClassTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenInputMappingSerializationTest, "Limen.Input.Mappings.KeySerialization",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	LIMEN_KEYBIND_TEST_CONTEXT_MASK | EAutomationTestFlags::EngineFilter)
 
 bool FLimenInputMappingSerializationTest::RunTest(const FString& Parameters)
 {
@@ -125,5 +133,7 @@ bool FLimenInputMappingSerializationTest::RunTest(const FString& Parameters)
 	}
 	return true;
 }
+
+#undef LIMEN_KEYBIND_TEST_CONTEXT_MASK
 
 #endif

@@ -70,6 +70,10 @@ bool FLimenMirrorLifecycleTest::RunTest(const FString& Parameters)
 		FVector Expected = Plane.InverseTransformPosition(Camera->GetCameraLocation());
 		Expected.X *= -1.;
 		TestTrue(TEXT("Camera position reflected in mirror space"), Capture->GetRelativeLocation().Equals(Expected));
+		Mirror->SetActorScale3D(FVector(2., 3., 4.));
+		Mirror->Tick(0.016f);
+		TestTrue(TEXT("Scaled mirror does not scale the reflected position"),
+			Capture->GetComponentLocation().Equals(Plane.TransformPosition(Expected)));
 	}
 	Controller->Destroy();
 	Mirror->Tick(0.016f);

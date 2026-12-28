@@ -24,7 +24,7 @@ void ULimenGlobalRandomStreamUtils::RandomPercentage(const double ChanceToWin, b
 	auto* GlobalStream = ULimenGlobalRandomStreamSubsystem::Get();
 	check(GlobalStream)
 	
-	const double RandomValue = GlobalStream->GetGlobalRandomStream()->GetFraction() * 100.f;
+	const double RandomValue = GlobalStream->GetFraction() * 100.f;
 	bWon = RandomValue <= ChanceToWin;
 }
 
@@ -37,6 +37,9 @@ void ULimenGlobalRandomStreamUtils::GetRandomReachablePointInCircumference(UObje
 
 	UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(Caller->GetWorld());
 	if (!NavSys) return;
+
+	const ANavigationData* NavData = NavSys->GetDefaultNavDataInstance(FNavigationSystem::DontCreate);
+	if (!NavData) return;
 
 	TArray<FVector> Points;
 	// Generate points in the circumference
@@ -56,7 +59,12 @@ void ULimenGlobalRandomStreamUtils::GetRandomReachablePointInCircumference(UObje
 	{
 		if (NavSys->ProjectPointToNavigation(Point, NavPoint, FVector::ZeroVector, nullptr /* Specify your navigation filter here, if needed */))
 		{
-			NavigablePoints.Add(NavPoint.Location);
+			FPathFindingQuery Query(Caller, *NavData, Origin, NavPoint.Location);
+			Query.SetAllowPartialPaths(false);
+			if (NavSys->TestPathSync(Query))
+			{
+				NavigablePoints.Add(NavPoint.Location);
+			}
 		}
 	}
 

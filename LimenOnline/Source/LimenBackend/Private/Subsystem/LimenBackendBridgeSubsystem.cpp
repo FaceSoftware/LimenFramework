@@ -26,7 +26,7 @@ void ULimenBackendBridgeSubsystem::Initialize(FSubsystemCollectionBase& Collecti
 
 	for (const auto& [Id, Class, Config] : Settings->BackendInterfaces)
 	{
-		auto* Ptr = NewObject<UObject>(this, Class, TEXT("BackendInterfaceObject"), RF_Transient);
+		auto* Ptr = NewObject<UObject>(this, Class, NAME_None, RF_Transient);
 		
 		TStrongObjectPtr ObjectStrongPtr(Ptr);
 		TScriptInterface<ILimenBackendInterface> InterfacePtr(Ptr);
@@ -43,9 +43,10 @@ void ULimenBackendBridgeSubsystem::Initialize(FSubsystemCollectionBase& Collecti
 
 void ULimenBackendBridgeSubsystem::Deinitialize()
 {
-	Super::Deinitialize();
-	
+	BackendInterfaces.Empty();
 	BackendInterfaceObjects.Reset();
+	
+	Super::Deinitialize();
 }
 
 ILimenBackendInterface* ULimenBackendBridgeSubsystem::GetInterface(const FName& Id) const

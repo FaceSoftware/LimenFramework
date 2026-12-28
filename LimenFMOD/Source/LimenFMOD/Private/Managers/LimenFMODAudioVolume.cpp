@@ -48,12 +48,16 @@ void ALimenFMODAudioVolume::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 }
 
-/** Records eligible overlaps, starts this event, and silences lower-priority volumes. */
+/** Records eligible overlaps, starts this event unless suppressed, and silences lower-priority volumes. */
 void ALimenFMODAudioVolume::BoundsBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,
 											   UPrimitiveComponent* OtherComp, int32 OtherBodyIndex, bool bFromSweep,
 											   const FHitResult& SweepResult)
 {
 	IntersectingVolumes.RemoveAll([](const TWeakObjectPtr<ALimenFMODAudioVolume>& Volume)
+	{
+		return !Volume.IsValid();
+	});
+	HigherPriorityVolumes.RemoveAll([](const TWeakObjectPtr<ALimenFMODAudioVolume>& Volume)
 	{
 		return !Volume.IsValid();
 	});
@@ -64,6 +68,11 @@ void ALimenFMODAudioVolume::BoundsBeginOverlap(UPrimitiveComponent* OverlappedCo
 		{
 			IntersectingVolumes.AddUnique(TWeakObjectPtr(OtherAudioVolume));
 		}
+		else if (OtherAudioVolume->Priority > Priority)
+		{
+			HigherPriorityVolumes.AddUnique(TWeakObjectPtr(OtherAudioVolume));
+			if (OtherAudioVolume->HasEligibleOccupant()) StopPlayingEvent();
+		}
 	}
 
 	if (!CanActorTriggerThis(OtherActor)) return;
@@ -72,7 +81,7 @@ void ALimenFMODAudioVolume::BoundsBeginOverlap(UPrimitiveComponent* OverlappedCo
 		return !CanActorTriggerThis(Actor.Get());
 	});
 	TriggeringActors.AddUnique(TWeakObjectPtr(OtherActor));
-	StartPlayingEvent();
+	if (!IsSuppressed()) StartPlayingEvent();
 
 	for (const auto& Volume : IntersectingVolumes)
 	{
@@ -88,10 +97,18 @@ void ALimenFMODAudioVolume::BoundsEndOverlap(UPrimitiveComponent* OverlappedComp
 	{
 		return !Volume.IsValid();
 	});
+	HigherPriorityVolumes.RemoveAll([](const TWeakObjectPtr<ALimenFMODAudioVolume>& Volume)
+	{
+		return !Volume.IsValid();
+	});
+
+	// Overlaps are reported per component; the actor stays until its last component leaves.
+	if (IsValid(OtherActor) && !OtherActor->IsActorBeingDestroyed() && VolumeBounds->IsOverlappingActor(OtherActor)) return;
 
 	if (auto* OtherAudioVolume = Cast<ALimenFMODAudioVolume>(OtherActor))
 	{
 		IntersectingVolumes.Remove(TWeakObjectPtr(OtherAudioVolume));
+		HigherPriorityVolumes.Remove(TWeakObjectPtr(OtherAudioVolume));
 	}
 
 	const int32 Removed = TriggeringActors.Remove(TWeakObjectPtr(OtherActor));
@@ -106,7 +123,8 @@ void ALimenFMODAudioVolume::BoundsEndOverlap(UPrimitiveComponent* OverlappedComp
 	TWeakObjectPtr<ALimenFMODAudioVolume> VolumeToPlay = nullptr;
 	for (const auto& Volume : IntersectingVolumes)
 	{
-		if (Volume.IsValid() && Volume->Priority > HighestPriority)
+		if (Volume.IsValid() && Volume->HasEligibleOccupant() && !Volume->IsSuppressed()
+			&& Volume->Priority > HighestPriority)
 		{
 			HighestPriority = Volume->Priority;
 			VolumeToPlay = Volume;
@@ -119,7 +137,27 @@ void ALimenFMODAudioVolume::BoundsEndOverlap(UPrimitiveComponent* OverlappedComp
 bool ALimenFMODAudioVolume::CanActorTriggerThis(const AActor* Test) const
 {
 	return IsValid(Test) && !Test->IsActorBeingDestroyed()
-		&& (ActorsAllowedToTrigger.IsEmpty() || ActorsAllowedToTrigger.Contains(Test->GetClass()));
+		&& (ActorsAllowedToTrigger.IsEmpty()
+			? !Test->IsA<ALimenFMODAudioVolume>()
+			: ActorsAllowedToTrigger.Contains(Test->GetClass()));
+}
+
+/** Checks the tracked actors for at least one that can still trigger this volume. */
+bool ALimenFMODAudioVolume::HasEligibleOccupant() const
+{
+	return TriggeringActors.ContainsByPredicate([this](const TWeakObjectPtr<AActor>& Actor)
+	{
+		return CanActorTriggerThis(Actor.Get());
+	});
+}
+
+/** Checks whether any intersecting higher-priority volume is occupied. */
+bool ALimenFMODAudioVolume::IsSuppressed() const
+{
+	return HigherPriorityVolumes.ContainsByPredicate([](const TWeakObjectPtr<ALimenFMODAudioVolume>& Volume)
+	{
+		return Volume.IsValid() && Volume->HasEligibleOccupant();
+	});
 }
 
 /** Starts playback unless an instance is already playing or has a queued start. */

@@ -28,7 +28,7 @@ protected:
 	/** Collision bounds used to detect volume and actor overlaps. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="FMOD Audio Volume")
 	TObjectPtr<UBoxComponent> VolumeBounds;
-	/** Actor classes permitted to activate this volume; an empty list permits any class. */
+	/** Actor classes permitted to activate this volume; an empty list permits any class except audio volumes. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="FMOD Audio Volume")
 	TArray<TSubclassOf<AActor>> ActorsAllowedToTrigger;
 	/** Event played in 2D while the volume is active. */
@@ -60,6 +60,8 @@ private:
 	FTimerHandle CollisionActivationTimerHandle;
 	/** Lower-priority volumes currently intersecting this volume. */
 	TArray<TWeakObjectPtr<ALimenFMODAudioVolume>> IntersectingVolumes;
+	/** Higher-priority volumes currently intersecting this volume. */
+	TArray<TWeakObjectPtr<ALimenFMODAudioVolume>> HigherPriorityVolumes;
 	/** Eligible actors currently overlapping this volume. */
 	TArray<TWeakObjectPtr<AActor>> TriggeringActors;
 
@@ -67,4 +69,8 @@ private:
 	void StartPlayingEvent();
 	/** Stops this volume's FMOD event with fadeout. */
 	void StopPlayingEvent();
+	/** Returns whether an eligible actor is currently tracked by this volume. */
+	bool HasEligibleOccupant() const;
+	/** Returns whether an occupied higher-priority volume silences this one. */
+	bool IsSuppressed() const;
 };

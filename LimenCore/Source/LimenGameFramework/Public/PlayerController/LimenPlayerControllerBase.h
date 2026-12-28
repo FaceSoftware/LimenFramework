@@ -65,11 +65,11 @@ public:
 
 	/** Creates the controller and initializes its default input state. */
 	explicit ALimenPlayerControllerBase(const FObjectInitializer& InObjectInitializer = FObjectInitializer::Get());
-	/** Initializes controller components and local HUD bindings. */
+	/** Initializes controller components. */
 	virtual void PostInitializeComponents() override;
 	/** Updates the controlled pawn and binds or unbinds related delegates. */
 	virtual void SetPawn(APawn* InPawn) override;
-	/** Stores the Limen HUD after the client HUD is created. */
+	/** Stores the Limen HUD after the client HUD is created and initializes its widgets and bindings. */
 	virtual void ClientSetHUD_Implementation(TSubclassOf<AHUD> NewHUDClass) override;
 	/** Refreshes HUD widgets and bindings after player-state replication. */
 	virtual void OnRep_PlayerState() override;
@@ -108,6 +108,19 @@ public:
 	/** Returns whether the controller can see the specified actor. */
 	UFUNCTION(BlueprintCallable)
 	bool CanSeeActor(const AActor* OtherActor) const;	
+
+	/** Sets the mouse yaw sensitivity multiplier. */
+	UFUNCTION(BlueprintCallable, Category="Limen|Controller")
+	void SetMouseYawMultiplier(const float InMultiplier);
+	/** Returns the mouse yaw sensitivity multiplier. */
+	UFUNCTION(BlueprintCallable, Category="Limen|Controller")
+	float GetMouseYawMultiplier() const;
+	/** Sets the mouse pitch sensitivity multiplier. */
+	UFUNCTION(BlueprintCallable, Category="Limen|Controller")
+	void SetMousePitchMultiplier(const float InMultiplier);
+	/** Returns the mouse pitch sensitivity multiplier. */
+	UFUNCTION(BlueprintCallable, Category="Limen|Controller")
+	float GetMousePitchMultiplier() const;
 
 	/** Applies yaw input using this controller's sensitivity multiplier. */
 	virtual void AddYawInput(const float Val) override;

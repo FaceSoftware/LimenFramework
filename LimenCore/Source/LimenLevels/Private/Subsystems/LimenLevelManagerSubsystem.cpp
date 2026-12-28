@@ -8,6 +8,9 @@
 #include "Engine/World.h"
 #include "GameFramework/GameModeBase.h"
 #include "Kismet/GameplayStatics.h"
+#include "Misc/PackageName.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogLimenLevels, Log, All);
 
 
 bool ULimenLevelManagerSubsystem::ShouldCreateSubsystem(UObject* Outer) const
@@ -51,8 +54,14 @@ bool ULimenLevelManagerSubsystem::OpenInitializationLevel()
 	const TSoftObjectPtr<UWorld> Level = ULimenLevelsDeveloperSettings::GetInitializationLevel();
 	if (Level.IsNull()) return false;
 
-	const UWorld* LevelPtr = Level.LoadSynchronous();
-	OpenOfflineLevel_Internal(LevelPtr->GetMapName());
+	const FString LevelPath = Level.ToSoftObjectPath().GetLongPackageName();
+	if (!FPackageName::DoesPackageExist(LevelPath))
+	{
+		UE_LOG(LogLimenLevels, Warning, TEXT("OpenInitializationLevel: map '%s' does not exist."), *Level.ToString());
+		return false;
+	}
+
+	OpenOfflineLevel_Internal(LevelPath);
 	return true;
 }
 
@@ -85,16 +94,18 @@ void ULimenLevelManagerSubsystem::OpenGameLevel(const ELevelOpenContext Context,
 void ULimenLevelManagerSubsystem::OpenLevel(const TSoftObjectPtr<UWorld> Level, const ELevelOpenContext Context, const FString Options)
 {
 	const FString LevelPath = Level.ToSoftObjectPath().GetLongPackageName();
+	FString TravelOptions = Options;
+	TravelOptions.RemoveFromStart(TEXT("?"));
 	switch (Context)
 	{
 	case ELevelOpenContext::Local:
-		OpenOfflineLevel_Internal(LevelPath, Options);
+		OpenOfflineLevel_Internal(LevelPath, TravelOptions);
 		break;
 	case ELevelOpenContext::Connect:
-		ConnectToServer_Internal(LevelPath, Options);
+		UE_LOG(LogLimenLevels, Warning, TEXT("OpenLevel: the Connect context cannot open level '%s'. Use ConnectToServer with a server address instead."), *LevelPath);
 		break;
 	case ELevelOpenContext::Server:
-		OpenServerLevel_Internal(LevelPath, Options);
+		OpenServerLevel_Internal(LevelPath, TravelOptions);
 		break;
 	}
 }
@@ -106,6 +117,26 @@ void ULimenLevelManagerSubsystem::OpenLevelWithGameMode(const TSoftObjectPtr<UWo
 		Options += FString::Printf(TEXT("?game=%s"), *GameMode->GetPathName());
 	}
 	OpenLevel(Level, Context, Options);
+}
+
+void ULimenLevelManagerSubsystem::ConnectToServer(const FString& Address, const FString& Options)
+{
+	if (Address.IsEmpty())
+	{
+		UE_LOG(LogLimenLevels, Warning, TEXT("ConnectToServer: the server address is empty."));
+		return;
+	}
+
+	const UWorld* World = GetWorld();
+	if (!World || !World->GetFirstPlayerController())
+	{
+		UE_LOG(LogLimenLevels, Warning, TEXT("ConnectToServer: no player controller available to connect to '%s'."), *Address);
+		return;
+	}
+
+	FString TravelOptions = Options;
+	TravelOptions.RemoveFromStart(TEXT("?"));
+	ConnectToServer_Internal(Address, TravelOptions);
 }
 
 void ULimenLevelManagerSubsystem::RedoLastLevelTravel()
@@ -143,12 +174,22 @@ int32 ULimenLevelManagerSubsystem::GetGameLevelIndex(const UWorld* InLevel) cons
 
 void ULimenLevelManagerSubsystem::OpenServerLevel_Internal(const FString& LevelName, const FString& Options)
 {
-	GetWorld()->ServerTravel(LevelName + "?listen"+ Options , false, false);
+	FString TravelURL = LevelName + TEXT("?listen");
+	if (!Options.IsEmpty())
+	{
+		TravelURL += TEXT("?") + Options;
+	}
+	GetWorld()->ServerTravel(TravelURL, false, false);
 }
 
 void ULimenLevelManagerSubsystem::ConnectToServer_Internal(const FString& IPAddress, const FString& Options)
 {
-	GetWorld()->GetFirstPlayerController()->ClientTravel(IPAddress + Options, TRAVEL_Absolute, false);
+	FString TravelURL = IPAddress;
+	if (!Options.IsEmpty())
+	{
+		TravelURL += TEXT("?") + Options;
+	}
+	GetWorld()->GetFirstPlayerController()->ClientTravel(TravelURL, TRAVEL_Absolute, false);
 }
 
 void ULimenLevelManagerSubsystem::OpenOfflineLevel_Internal(const FString& LevelName, const FString& Options)

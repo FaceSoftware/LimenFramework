@@ -15,6 +15,7 @@ class UAIPerceptionSystem;
 enum class EHumanMovementSound : uint8;
 class ULimenCharacterMovementAudioData;
 class UPhysicalMaterial;
+class USoundAttenuation;
 
 /**
  * @brief Audio component that plays footstep sounds based on the owner's movement speed
@@ -32,7 +33,7 @@ public:
 	virtual void BeginPlay() override;
 	/** @brief Clears the step timer and releases all cached references. */
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
-	/** @brief Updates step delay/volume from velocity and restarts the step timer when movement changes. */
+	/** @brief Updates step delay, volume and sound while moving, and schedules the next step when none is pending. */
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 	/** @brief Plays the currently cached step sound and registers an AI noise event when fast enough. */
@@ -96,8 +97,6 @@ private:
 	FTimerHandle StepsTimer;
 	/** @brief Trace parameters for the ground material line trace; ignores the owner and returns physical materials. */
 	FCollisionQueryParams QueryParams;
-	/** @brief Velocity from the previous tick, used to detect movement changes. */
-	double PreviousVelocity;
 	/** @brief Owner's pawn movement component providing velocity. */
 	TWeakObjectPtr<UPawnMovementComponent> OwnerMovement;
 	/** @brief AI perception system used to register noise events. */
@@ -109,6 +108,9 @@ private:
 	/** @brief Step sound cached from the last tick. */
 	UPROPERTY()
 	TObjectPtr<USoundBase> CachedStepSound;
+	/** @brief Attenuation authored on this component, restored when the surface's audio data has none. */
+	UPROPERTY()
+	TObjectPtr<USoundAttenuation> AuthoredAttenuation;
 	
 	/** @brief Registers a noise event with the AI perception system at the component's location. */
 	void RegisterAudioEventForAI() const;

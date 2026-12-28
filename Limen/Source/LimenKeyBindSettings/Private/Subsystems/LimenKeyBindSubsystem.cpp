@@ -3,10 +3,13 @@
 
 #include "Subsystems/LimenKeyBindSubsystem.h"
 
+#include "BlueprintLibraries/LimenCoreStatics.h"
 #include "Developer/LimenKeyBindDeveloperSettings.h"
 #include "GameFramework/PlayerController.h"
+#include "InputAction.h"
 #include "InputMappingContext.h"
 #include "GameFramework/Pawn.h"
+#include "MappableKeySettings/LimenPlayerMappableKeySettings.h"
 #include "Settings/LimenKeyBind.h"
 
 
@@ -41,6 +44,12 @@ void ULimenKeyBindSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	{
 		auto PlayerController = PlayerMappingContext.Key;
 		auto* MappingContext = PlayerMappingContext.Value.LoadSynchronous();
+		if (!MappingContext)
+		{
+			ULimenCoreStatics::LimenLog(this, FString::Printf(TEXT("Failed to load mapping context '%s' for class '%s'"),
+				*PlayerMappingContext.Value.ToString(), *PlayerController.ToString()), ELogType::Error);
+			continue;
+		}
 		
 		auto* MappingContextObject = NewObject<UInputMappingContext>(this, MappingContext->GetClass(), NAME_None, RF_Transient, MappingContext);
 		
@@ -52,6 +61,12 @@ void ULimenKeyBindSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	{
 		auto Pawn = PawnMappingContext.Key;
 		auto* MappingContext = PawnMappingContext.Value.LoadSynchronous();
+		if (!MappingContext)
+		{
+			ULimenCoreStatics::LimenLog(this, FString::Printf(TEXT("Failed to load mapping context '%s' for class '%s'"),
+				*PawnMappingContext.Value.ToString(), *Pawn.ToString()), ELogType::Error);
+			continue;
+		}
 		
 		auto* MappingContextObject = NewObject<UInputMappingContext>(this, MappingContext->GetClass(), NAME_None, RF_Transient, MappingContext);
 		
@@ -159,27 +174,41 @@ UInputMappingContext* ULimenKeyBindSubsystem::GetInputMappingByAction(const UInp
 	return Context->Get();
 }
 
-// Returns the mutable mapping for an action across the runtime contexts.
-FEnhancedActionKeyMapping& ULimenKeyBindSubsystem::GetActionKeyMappingByAction(const UInputAction* Action)
+// Finds the mutable mapping for an action across the runtime contexts.
+FEnhancedActionKeyMapping* ULimenKeyBindSubsystem::FindActionKeyMappingByAction(const UInputAction* Action)
 {
-	int32 Index = INDEX_NONE;
-	UInputMappingContext* MappingContextPtr = nullptr;
-	
+	if (!Action) return nullptr;
+
 	for (auto& MappingContext : MappingContexts)
 	{
-		Index = MappingContext->GetMappings().IndexOfByPredicate([this, &Action] (const FEnhancedActionKeyMapping& KeyMapping)
+		const int32 Index = MappingContext->GetMappings().IndexOfByPredicate([&Action] (const FEnhancedActionKeyMapping& KeyMapping)
 		{
 			return KeyMapping.Action == Action;
 		});
 
 		if (Index != INDEX_NONE)
 		{
-			MappingContextPtr = MappingContext.Get();
-			break;
+			return &MappingContext->GetMapping(Index);
 		}
 	}
 
-	return MappingContextPtr->GetMapping(Index);
+	return nullptr;
+}
+
+// Returns the mutable mapping for an action, falling back to an empty mapping on a miss.
+FEnhancedActionKeyMapping& ULimenKeyBindSubsystem::GetActionKeyMappingByAction(const UInputAction* Action)
+{
+	if (FEnhancedActionKeyMapping* KeyMapping = FindActionKeyMappingByAction(Action))
+	{
+		return *KeyMapping;
+	}
+
+	ensureMsgf(false, TEXT("No runtime mapping context maps input action '%s'"), *GetNameSafe(Action));
+
+	// Reset on every miss so writes made by an earlier caller do not leak into later ones.
+	static FEnhancedActionKeyMapping EmptyMapping;
+	EmptyMapping = FEnhancedActionKeyMapping();
+	return EmptyMapping;
 }
 
 // Replaces an action's mapping when the supplied mapping belongs to that action.
@@ -220,7 +249,14 @@ void ULimenKeyBindSubsystem::LoadDefaultSettingsList()
 			continue;
 		}
 		
-		ULimenSetting* NewSetting = NewObject<ULimenSetting>(this, SettingClass.LoadSynchronous());
+		UClass* LoadedClass = SettingClass.LoadSynchronous();
+		if (!LoadedClass)
+		{
+			ULimenCoreStatics::LimenLog(this, FString::Printf(TEXT("Failed to load setting class '%s'"), *SettingClass.ToString()), ELogType::Error);
+			continue;
+		}
+		
+		ULimenSetting* NewSetting = NewObject<ULimenSetting>(this, LoadedClass);
 		
 		NewSetting->InitializeSetting(this);
 		AddItem(NewSetting);
@@ -232,6 +268,12 @@ void ULimenKeyBindSubsystem::LoadDefaultSettingsList()
 		{
 			FEnhancedActionKeyMapping& MappingRef = MappingContext->GetMapping(i);
 			if (!MappingRef.IsPlayerMappable()) continue;
+			if (!MappingRef.GetPlayerMappableKeySettings<ULimenPlayerMappableKeySettings>())
+			{
+				ULimenCoreStatics::LimenLog(this, FString::Printf(TEXT("Skipping mapping '%s': its settings are not ULimenPlayerMappableKeySettings"),
+					*MappingRef.GetMappingName().ToString()), ELogType::Warning);
+				continue;
+			}
 			
 			ULimenKeyBind* KeyBindSetting = NewObject<ULimenKeyBind>(this);
 			KeyBindSetting->InitializeSetting(this, &MappingRef);

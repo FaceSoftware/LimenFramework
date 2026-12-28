@@ -31,7 +31,7 @@ protected:
 	 * @brief Event fired when the bound item is updated. Guaranteed to run after the widget is constructed.
 	 * @param InItem The item that was bound to this widget.
 	 */
-	virtual void ItemBound(const ALimenItemBase* InItem) PURE_VIRTUAL(ULimenItemWidget::ItemBound)
+	virtual void ItemBound(const ALimenItemBase* InItem) {}
 	
 private:
 	/** Whether the item-bound callback has run after construction. */

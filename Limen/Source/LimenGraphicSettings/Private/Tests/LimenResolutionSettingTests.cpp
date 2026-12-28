@@ -2,11 +2,12 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "LimenGraphicSettingsTestFlags.h"
 #include "Misc/AutomationTest.h"
 #include "Settings/LimenResolutionSetting.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenResolutionConfirmationTest, "Limen.Settings.Resolution.Confirmation",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_GRAPHICS_TEST_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 bool FLimenResolutionConfirmationTest::RunTest(const FString& Parameters)
 {
@@ -24,7 +25,7 @@ bool FLimenResolutionConfirmationTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenResolutionFormattingTest, "Limen.Settings.Resolution.Formatting",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	LIMEN_GRAPHICS_TEST_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::EngineFilter)
 
 bool FLimenResolutionFormattingTest::RunTest(const FString& Parameters)
 {

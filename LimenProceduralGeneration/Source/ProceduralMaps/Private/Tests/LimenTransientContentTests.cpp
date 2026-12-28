@@ -7,6 +7,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "Misc/AutomationTest.h"
+#include "Tests/LimenAutomationTestCompat.h"
 #include "Tests/LimenTransientContentTestTypes.h"
 #include "Async/TaskGraphInterfaces.h"
 #include "Engine/Engine.h"
@@ -215,6 +216,53 @@ bool FLimenTransientContentAcceptanceTest::RunTest(const FString& Parameters)
 	CollectGarbage(RF_NoFlags);
 	for (const TWeakObjectPtr<UObject>& Object : Objects) { TestFalse(TEXT("Unloaded generated content is reclaimed"), Object.IsValid(true, true)); }
 	TestEqual(TEXT("Real lifecycle notifications"), FString::Join(Events, TEXT(",")), FString(TEXT("BeginLoad,FinishLoad,FinishBuild,FinishDestroy,FinishUnload")));
+	return true;
+}
+
+// A builder that ends play and begins play again, as with level streaming, accepts operations again.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenTransientContentRebeginPlayTest, "Limen.ProceduralGeneration.Maps.BeginPlayAfterEndPlayRestoresOperations",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FLimenTransientContentRebeginPlayTest::RunTest(const FString& Parameters)
+{
+	FLimenTransientContentFixture Fixture;
+	if (!Fixture.CheckReady(*this)) { return false; }
+	Fixture.Builder->RouteEndPlay(EEndPlayReason::RemovedFromWorld);
+	TestFalse(TEXT("Ended builder rejects loads"), Fixture.Builder->LoadMap(TEXT("TransientRooms"), 0).IsValid());
+	Fixture.Builder->DispatchBeginPlay();
+	FGuid Id;
+	if (!GenerateContent(*this, Fixture, Id)) { return false; }
+	Fixture.Builder->BuildMap(Id);
+	if (!ValidateBuiltContent(*this, Fixture, Id)) { return false; }
+	Fixture.Builder->DestroyMap(Id);
+	Fixture.Builder->UnloadMap(Id);
+	TestFalse(TEXT("Builder that began play again unloads maps"), Fixture.Builder->IsMapLoaded(Id));
+	return true;
+}
+
+// A manager loading maps from its own BeginPlay cannot invalidate the instance being built.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenTransientContentReentrantManagerTest, "Limen.ProceduralGeneration.Maps.ManagerBeginPlayCanLoadMaps",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FLimenTransientContentReentrantManagerTest::RunTest(const FString& Parameters)
+{
+	FLimenTransientContentFixture Fixture;
+	if (!Fixture.CheckReady(*this)) { return false; }
+	FGuid Id;
+	if (!GenerateContent(*this, Fixture, Id)) { return false; }
+	Fixture.Settings->ManagerClass = ALimenReentrantMapManager::StaticClass();
+	int32 Loaded = 0;
+	ALimenReentrantMapManager::OnBeginPlay = [&]
+	{
+		// Enough new entries to force the builder's instance map to reallocate.
+		for (int32 Index = 0; Index < 32; ++Index) { Loaded += Fixture.Builder->LoadMap(TEXT("TransientRooms"), 0).IsValid() ? 1 : 0; }
+	};
+	Fixture.Builder->BuildMap(Id);
+	ALimenReentrantMapManager::OnBeginPlay = nullptr;
+	TestEqual(TEXT("Manager BeginPlay loaded maps"), Loaded, 32);
+	if (!ValidateBuiltContent(*this, Fixture, Id)) { return false; }
+	TestNotNull(TEXT("Manager is stored on the built map"), Fixture.Builder->GetMapManager<ALimenReentrantMapManager>(Id));
+	Fixture.Builder->DestroyMap(Id);
 	return true;
 }
 

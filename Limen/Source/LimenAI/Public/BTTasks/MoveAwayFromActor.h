@@ -29,7 +29,7 @@ private:
 	UPROPERTY()
 	TObjectPtr<AActor> Actor;
 
-	/** Radius used when choosing a navigable destination and issuing the move request. */
+	/** Radius used when choosing a navigable destination. */
 	UPROPERTY(EditAnywhere)
 	float Radius;
 	

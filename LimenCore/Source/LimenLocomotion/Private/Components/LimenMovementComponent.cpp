@@ -37,9 +37,20 @@ ULimenMovementComponent::ULimenMovementComponent(const FObjectInitializer& InObj
 	bAllowJumpingWhileCrouched = true;
 	bLogCurrentSpeed = false;
 	bEnableSurfing = false;
+
+	ReplicatedWalkMode = static_cast<uint8>(EWalkModifier::None);
+	MaxWalkSpeed_Cached = 0.f;
+	MaxWalkSpeedCrouched_Cached = 0.f;
+	AirControl_Original = 0.f;
+	AirControlBoostMultiplier_Original = 0.f;
+	AirControlBoostVelocityThreshold_Original = 0.f;
+	BrakingDecelerationFalling_Original = 0.f;
+	bAirStrafingOverrideApplied = false;
+
+	SetIsReplicatedByDefault(true);
 }
 
-/** @brief Registers the replicated air-strafing and surfing properties. */
+/** @brief Registers the replicated air-strafing, surfing and walk modifier properties. */
 void ULimenMovementComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
@@ -48,17 +59,20 @@ void ULimenMovementComponent::GetLifetimeReplicatedProps(TArray<FLifetimePropert
 		FDoRepLifetimeParams(COND_None, REPNOTIFY_OnChanged, true))
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, bEnableSurfing,
 		FDoRepLifetimeParams(COND_None, REPNOTIFY_OnChanged, true))
+	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, ReplicatedWalkMode,
+		FDoRepLifetimeParams(COND_SimulatedOnly, REPNOTIFY_OnChanged, true))
 }
 
-/** @brief Caches baseline speeds, initializes air strafing and applies the configured initial walk mode. */
+/** @brief Initializes air strafing and applies the configured initial walk mode. */
 void ULimenMovementComponent::BeginPlay()
 {
-	MaxWalkSpeedCrouched_Cached = MaxWalkSpeedCrouched;
-	MaxWalkSpeed_Cached = MaxWalkSpeed;
-
 	SetupAirStrafing();
-	const EWalkModifier InitialWalkModifier = bSprintingEnabledByDefault ? EWalkModifier::Sprint : ( bSlowWalkEnabledByDefault ? EWalkModifier::SlowWalk : EWalkModifier::None );
-	SetWalkModifier(InitialWalkModifier);
+	// Simulated proxies take the modifier from replication.
+	if (GetOwnerRole() != ROLE_SimulatedProxy)
+	{
+		const EWalkModifier InitialWalkModifier = bSprintingEnabledByDefault ? EWalkModifier::Sprint : ( bSlowWalkEnabledByDefault ? EWalkModifier::SlowWalk : EWalkModifier::None );
+		SetWalkModifier(InitialWalkModifier);
+	}
 
 	Super::BeginPlay();
 }
@@ -117,7 +131,18 @@ void ULimenMovementComponent::SetWalkModifier(const EWalkModifier NewModifier)
 {
 	if (WalkMode == NewModifier) return;
 
+	if (WalkMode == EWalkModifier::None)
+	{
+		MaxWalkSpeedCrouched_Cached = MaxWalkSpeedCrouched;
+		MaxWalkSpeed_Cached = MaxWalkSpeed;
+	}
+
 	WalkMode = NewModifier;
+	if (GetOwnerRole() == ROLE_Authority)
+	{
+		ReplicatedWalkMode = static_cast<uint8>(WalkMode);
+		MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, ReplicatedWalkMode, this);
+	}
 	OnWalkModeChanged(WalkMode);
 }
 
@@ -151,11 +176,12 @@ float ULimenMovementComponent::GetCrouchSprintSpeed() const
 	return CrouchSprintSpeed;
 }
 
-/** @brief Changes air-strafing state and marks the replicated property dirty. */
+/** @brief Changes air-strafing state, marks the replicated property dirty and updates the air control override. */
 void ULimenMovementComponent::SetAllowAirStrafing(const bool bAllow)
 {
 	bEnableAirStrafing = bAllow;
 	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, bEnableAirStrafing, this);
+	SetupAirStrafing();
 }
 
 /** @brief Changes surfing state and marks the replicated property dirty. */
@@ -233,11 +259,10 @@ FVector ULimenMovementComponent::ComputeSlideVector(const FVector& Delta, const 
 		: UPawnMovementComponent::ComputeSlideVector(Delta, Time, Normal, Hit);
 }
 
-/** @brief Delegates slope boosting to the base implementation and rejects it during surfing. */
+/** @brief Delegates slope boosting to the base implementation. */
 FVector ULimenMovementComponent::HandleSlopeBoosting(const FVector& SlideResult, const FVector& Delta, const float Time,
                                                      const FVector& Normal, const FHitResult& Hit) const
 {
-	if (bEnableSurfing) { checkNoEntry() }
 	return Super::HandleSlopeBoosting(SlideResult, Delta, Time, Normal, Hit);
 }
 
@@ -273,12 +298,42 @@ void ULimenMovementComponent::OnWalkModeChanged(const EWalkModifier NewMode)
 	OnWalkModifierChanged.Broadcast(NewMode);
 }
 
-/** @brief Disables built-in air-control and falling braking when custom air strafing is enabled. */
+/** @brief Disables built-in air-control and falling braking while custom air strafing is enabled, restoring them otherwise. */
 void ULimenMovementComponent::SetupAirStrafing()
 {
-	if (!bEnableAirStrafing) return;
-	AirControl = 0.f;
-	AirControlBoostMultiplier = 0.f;
-	AirControlBoostVelocityThreshold = 0.f;
-	BrakingDecelerationFalling = 0.f;
+	if (bEnableAirStrafing == bAirStrafingOverrideApplied) return;
+
+	if (bEnableAirStrafing)
+	{
+		AirControl_Original = AirControl;
+		AirControlBoostMultiplier_Original = AirControlBoostMultiplier;
+		AirControlBoostVelocityThreshold_Original = AirControlBoostVelocityThreshold;
+		BrakingDecelerationFalling_Original = BrakingDecelerationFalling;
+
+		AirControl = 0.f;
+		AirControlBoostMultiplier = 0.f;
+		AirControlBoostVelocityThreshold = 0.f;
+		BrakingDecelerationFalling = 0.f;
+	}
+	else
+	{
+		AirControl = AirControl_Original;
+		AirControlBoostMultiplier = AirControlBoostMultiplier_Original;
+		AirControlBoostVelocityThreshold = AirControlBoostVelocityThreshold_Original;
+		BrakingDecelerationFalling = BrakingDecelerationFalling_Original;
+	}
+
+	bAirStrafingOverrideApplied = bEnableAirStrafing;
+}
+
+/** @brief Applies or restores the air strafing override for the replicated state. */
+void ULimenMovementComponent::OnRep_EnableAirStrafing()
+{
+	SetupAirStrafing();
+}
+
+/** @brief Applies the walk modifier received from the server. */
+void ULimenMovementComponent::OnRep_ReplicatedWalkMode()
+{
+	SetWalkModifier(static_cast<EWalkModifier>(ReplicatedWalkMode));
 }

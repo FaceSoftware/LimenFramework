@@ -314,10 +314,11 @@ void ULimenInteractionComponent::InteractInternal()
 			
 			for (ULimenInteractableComponent* Comp : TInlineComponentArray<ULimenInteractableComponent*>(ActualItem))
 			{
+				// The clone is the actual item, so it must not spawn further clones.
+				Comp->bUsedAsProxyInteractable = false;
 				if (Comp->GetFName() == TargetComponentName)
 				{
 					NewInteractable = Comp;
-					break;
 				}
 			}
           

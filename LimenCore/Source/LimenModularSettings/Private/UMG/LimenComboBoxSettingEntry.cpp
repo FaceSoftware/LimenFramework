@@ -214,6 +214,12 @@ void ULimenComboBoxSettingEntry::ClearSelection()
 	{
 		ComboBoxContent->SetContent(SNullWidget::NullWidget);
 	}
+
+	if ( SelectedOptionId != NAME_None )
+	{
+		SelectedOptionId = NAME_None;
+		BroadcastFieldValueChanged(FFieldNotificationClassDescriptor::SelectedOptionId);
+	}
 }
 
 /** @brief Refreshes the Slate list from the current options array. */
@@ -446,19 +452,11 @@ void ULimenComboBoxSettingEntry::InitForegroundColor(const FSlateColor& InForegr
 
 PRAGMA_ENABLE_DEPRECATION_WARNINGS
 
-/** @brief Updates the displayed option text or generates its content widget. */
+/** @brief Generates the content widget for the supplied option. */
 void ULimenComboBoxSettingEntry::UpdateOrGenerateWidget(TSharedPtr<FSelectionSettingEntry> Item)
 {
-	// If no custom widget was supplied and the default STextBlock already exists,
-	// just update its text instead of rebuilding the widget.
-	if (DefaultComboBoxContent.IsValid() && (IsDesignTime() || OnGenerateEntryWidgetEvent.IsBound()))
+	if (ComboBoxContent.IsValid())
 	{
-		const FSelectionSettingEntry Entry = Item.IsValid() ? *Item : FSelectionSettingEntry();
-		DefaultComboBoxContent.Pin()->SetText(Entry.DisplayText());
-	}
-	else if (ComboBoxContent.IsValid())
-	{
-		DefaultComboBoxContent.Reset();
 		ComboBoxContent->SetContent(HandleGenerateWidget(Item));
 	}
 }

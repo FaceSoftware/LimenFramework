@@ -36,9 +36,9 @@ public:
 	virtual void BeginPlay() override;
 	/** Refreshes cached controller and player-state references when control changes. */
 	virtual void NotifyControllerChanged() override;
-	/** Enables input and activates the enhanced input component for this player. */
+	/** Enables input and activates the input component, if any, for this player. */
 	virtual void EnableInput(APlayerController* InPlayerController) override;
-	/** Disables input and deactivates the enhanced input component for this player. */
+	/** Disables input and deactivates the input component, if any, for this player. */
 	virtual void DisableInput(APlayerController* InPlayerController) override;
 	/** Activates the ability component when the character is possessed. */
 	virtual void PossessedBy(AController* NewController) override;
@@ -80,7 +80,7 @@ protected:
 	/** Hook for configuring the ability component after it is ready. */
 	virtual void SetupAbilityComponent(ULimenAbilityComponent* InAbilityComponent);
 	
-	/** Applies cinematic-mode state on all network clients. */
+	/** Applies cinematic-mode state on all network clients. Overrides should call Super to keep the Limen HUD handling. */
 	UFUNCTION(NetMulticast, Reliable)
 	void Multicast_SetCinematicMode(bool bInCinematicMode, bool bAffectsHUD, bool bAffectsMovement, bool bAffectsTurning);
 

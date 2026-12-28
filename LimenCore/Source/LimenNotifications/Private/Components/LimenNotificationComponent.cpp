@@ -70,8 +70,8 @@ void ULimenNotificationComponent::TryAssignPlayerController()
 
 	if (!BoundPlayerController)
 	{
-		LIMEN_LOG(LogLimenCore, Error, this,
-		  TEXT("Attempted to get player controller but could not find one. Notifications won't be displayed."))
+		LIMEN_LOG(LogLimenCore, Warning, this,
+		  TEXT("Could not find an owning player controller. Notifications are still queued and broadcast, but listeners that require a player controller may not display them."))
 	}
 }
 
@@ -82,8 +82,13 @@ void ULimenNotificationComponent::DisplayNextNotification()
 		return;
 	}
 	
-	const TSharedRef<const FLimenNotification> Notification = PendingNotifications[0];
+	TSharedRef<const FLimenNotification> Notification = PendingNotifications[0];
 	PendingNotifications.RemoveAt(0);
+	// Active entries are keyed by identity, so a repeated instance needs its own key to keep its own timer and slot.
+	if (ActiveNotifications.Contains(Notification))
+	{
+		Notification = MakeShared<FLimenNotification>(*Notification);
+	}
 	ActiveNotifications.Add(Notification, FTimerHandle());	
 
 	// Fall back to the component default when the notification's duration is invalid,

@@ -67,6 +67,11 @@ private:
 	/** @brief Checks whether an equivalent objective is already in the tracked list. */
 	bool ObjectiveAlreadyExist(const ALimenObjective* InTest) const;
 
+	/** @brief Subscribes to the events of a newly tracked objective. */
+	void BindObjectiveDelegates(ALimenObjective* Objective);
+	/** @brief Removes the event subscriptions of an objective that is no longer tracked. */
+	void UnbindObjectiveDelegates(ALimenObjective* Objective);
+
 	/** @brief Handles updates from a tracked objective. */
 	UFUNCTION()
 	void ObjectiveUpdated(ALimenObjective* InObjective, const FObjectiveData& NewData);

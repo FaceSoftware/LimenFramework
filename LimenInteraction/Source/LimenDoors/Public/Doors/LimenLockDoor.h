@@ -11,7 +11,7 @@
 class ULimenLock;
 
 /** Door with independently configured inside and outside locks and handles. */
-UCLASS()
+UCLASS(Abstract)
 class LIMENDOORS_API ALimenLockDoor : public ALimenDoorBase
 {
 	GENERATED_BODY()
@@ -22,6 +22,11 @@ public:
 
 	/** Finds tagged handle interactions and binds their callbacks. */
 	virtual void BeginPlay() override;
+
+	/** Starts opening the door unless restrictions apply and either handle is locked. */
+	virtual void OpenDoor(AController* InController = nullptr, APawn* InPawn = nullptr, const bool bIgnoreRestrictions = true) override;
+	/** Opens the door immediately unless restrictions apply and either handle is locked. */
+	virtual void OpenDoorWithoutAnimation(AController* InController = nullptr, APawn* InPawn = nullptr, const bool bIgnoreRestrictions = true) override;
 
 	/** Returns the lock operated from inside. */
 	ULimenLock* GetInsideLock() const;
@@ -59,7 +64,7 @@ protected:
 	virtual void InteractOutsideHandle(AController* InController, APawn* InPawn);
 
 	/** Resolves the key the player presents for the specified lock. */
-	virtual ALimenKey* GetKeyFromPlayer(ULimenLock* LockContext, AController* InController, APawn* InPawn) const PURE_VIRTUAL(ALimenLockDoor::GetKeyFromPlayer, return nullptr; )
+	virtual ALimenKey* GetKeyFromPlayer(ULimenLock* LockContext, AController* InController, APawn* InPawn) const;
 	/** Queues the configured success or failure notification for a player controller. */
 	virtual void OnDoorTryUnlock(AController* InController, APawn* InPawn, bool bSuccess);
 

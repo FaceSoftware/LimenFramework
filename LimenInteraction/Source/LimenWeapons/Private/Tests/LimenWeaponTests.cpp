@@ -184,6 +184,46 @@ bool FLimenWeaponTriggerTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+/** Verifies the fire-rate cooldown does not restart automatic firing between shots. */
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWeaponAutomaticTriggerTest, "Limen.Weapons.Trigger.Automatic",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+/** Runs the automatic-trigger notification test. */
+bool FLimenWeaponAutomaticTriggerTest::RunTest(const FString& Parameters)
+{
+	FWeaponWorld Fixture;
+	auto* Controller = Fixture.World->SpawnActor<APlayerController>();
+	auto* Pawn = Fixture.World->SpawnActor<APawn>();
+	auto* Weapon = Fixture.Weapon(5, 5, true);
+	FLimenWeaponTestAccess::Attach(Weapon, Controller, Pawn);
+	Weapon->HoldTrigger();
+	for (int32 Shot = 0; Shot < 3; ++Shot)
+	{
+		Weapon->Tick(0.01f);
+		Weapon->Tick(0.01f);
+		FLimenWeaponTestAccess::Cooldown(Weapon);
+	}
+	TestEqual(TEXT("Held automatic trigger fires once per cooldown"), FLimenWeaponTestAccess::Shots(Weapon), 3);
+	TestEqual(TEXT("Automatic firing starts once"), Weapon->StartFireCount, 1);
+	TestEqual(TEXT("Cooldown does not stop automatic firing"), Weapon->StopFireCount, 0);
+	Weapon->StopHoldingTrigger();
+	TestEqual(TEXT("Releasing the trigger stops firing once"), Weapon->StopFireCount, 1);
+
+	auto* EmptyingWeapon = Fixture.Weapon(2, 2, true);
+	FLimenWeaponTestAccess::Attach(EmptyingWeapon, Controller, Pawn);
+	EmptyingWeapon->HoldTrigger();
+	for (int32 Shot = 0; Shot < 2; ++Shot)
+	{
+		EmptyingWeapon->Tick(0.01f);
+		EmptyingWeapon->Tick(0.01f);
+		FLimenWeaponTestAccess::Cooldown(EmptyingWeapon);
+	}
+	EmptyingWeapon->Tick(0.01f);
+	TestEqual(TEXT("Emptying the magazine starts firing once"), EmptyingWeapon->StartFireCount, 1);
+	TestEqual(TEXT("Emptying the magazine stops firing once"), EmptyingWeapon->StopFireCount, 1);
+	return true;
+}
+
 /** Verifies independently timed projectile cleanup and teardown. */
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWeaponProjectileLifetimeTest, "Limen.Weapons.Projectile.IndependentLifetimes",
 	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)

@@ -94,6 +94,9 @@ struct FLimenReplicatedGridInventoryItem : public FFastArraySerializerItem
 	/** Whether the item is rotated within the grid. */
 	UPROPERTY()
 	bool bRotated;
+	/** Locally applied actor instance; transient and not sent over the network. */
+	UPROPERTY(NotReplicated, Transient)
+	TObjectPtr<AActor> AppliedItem;
 
 	/** Creates a replicated item entry at the supplied grid location. */
 	explicit FLimenReplicatedGridInventoryItem(AActor* InItem, const FIntVector2& InCoordinates, bool bInRotated);
@@ -133,6 +136,8 @@ struct FLimenReplicatedGridInventoryArray : public FFastArraySerializer
 	void PostReplicatedAdd(const TArrayView<int32>& AddedIndices, int32 FinalSize);
 	/** Applies changes to the owning inventory after item callbacks run. */
 	void PostReplicatedChange(const TArrayView<int32>& ChangedIndices, int32 FinalSize);
+	/** Reconciles local item placement with the replicated entries after a receive pass. */
+	void PostReplicatedReceive(const FFastArraySerializer::FPostReplicatedReceiveParameters& Parameters);
 };
 
 DECLARE_STRUCT_OPS_TYPE_TRAITS(FLimenReplicatedGridInventoryArray)
@@ -161,6 +166,8 @@ UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
 class LIMENINTERACTION_API ULimenGridInventoryComponent : public UActorComponent, public ILimenInventory
 {
 	GENERATED_BODY()
+
+	friend FLimenReplicatedGridInventoryArray;
 
 public:
 	/** Cell representation used by this inventory's grid. */
@@ -322,6 +329,8 @@ private:
 	bool IsRegionValid(const FIntVector2& Origin, const FIntVector2& Extent) const;
 	/** Tests whether a linear cell-array index is valid. */
 	bool IsIndexValid(int32 Index) const;
+	/** Returns how many of the supplied items can move together to the requested location. */
+	int32 CountMovableItems(const TArray<FItemScriptInterface>& Items, const FIntVector2& Coordinates, const bool bRotate) const;
 	
 
 	/** Applies local inventory notifications after an item is added. */

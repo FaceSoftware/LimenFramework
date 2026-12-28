@@ -22,6 +22,8 @@ public:
 	virtual void OnConstruction(const FTransform& Transform) override;
 	/** Begins play for the battery actor. */
 	virtual void BeginPlay() override;
+	/** Carries the battery charge through SaveGame archives. */
+	virtual void Serialize(FArchive& Ar) override;
 
 	/** Indicates whether battery data should be loaded. */
 	virtual bool ShouldLoadData() const override;
@@ -42,4 +44,8 @@ private:
 	/** Attribute tracking the battery's current and maximum charge. */
 	UPROPERTY()
 	TObjectPtr<ULimenBatteryAttribute> Capacity;
+
+	/** Charge in transit to or from a SaveGame archive; negative when there is none. */
+	UPROPERTY(SaveGame)
+	float SavedCharge;
 };

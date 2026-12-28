@@ -31,7 +31,6 @@ ULimenStepAudioComponent::ULimenStepAudioComponent() : Super()
 	Sound = nullptr;
 	LineTraceCollisionChannel = ECC_Visibility;
 	MinimumSilentSpeed = 400;
-	PreviousVelocity = 0;
 	bCanPlayMultipleInstances = true;
 	CachedAudioDelayAndVolumeLevel = FVector2D();
 }
@@ -40,6 +39,12 @@ ULimenStepAudioComponent::ULimenStepAudioComponent() : Super()
 void ULimenStepAudioComponent::BeginPlay()
 {
 	Super::BeginPlay();
+
+	if (!bPlayIn3DSpace)
+	{
+		bAllowSpatialization = false;
+	}
+	AuthoredAttenuation = AttenuationSettings;
 
 	QueryParams.AddIgnoredActor(GetOwner());
 	QueryParams.bReturnPhysicalMaterial = true;
@@ -59,6 +64,7 @@ void ULimenStepAudioComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 	Super::EndPlay(EndPlayReason);
 	
 	if (GetWorld()) GetWorld()->GetTimerManager().ClearTimer(StepsTimer);
+	AttenuationSettings = AuthoredAttenuation;
 	OwnerMovement.Reset();
 	AIPerceptionSystem.Reset();
 	CurrentAudioData.Reset();
@@ -77,7 +83,7 @@ void ULimenStepAudioComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
 	const UPhysicalMaterial* PhysicalMaterial = GetStepPhysicalMaterial();
 	USoundBase* SoundToPlay = PhysicalMaterial == nullptr ? nullptr : GetStepSoundToPlay(PhysicalMaterial);
 
-	if (!FMath::IsNearlyZero(CurrentVelocity) && !FMath::IsNearlyEqualByULP(CurrentVelocity, PreviousVelocity, 0))
+	if (!FMath::IsNearlyZero(CurrentVelocity))
 	{
 		SetVolumeMultiplier(SoundDelayAndVolume.Y);
 		if (!GetWorld()->GetTimerManager().IsTimerActive(StepsTimer))
@@ -89,8 +95,6 @@ void ULimenStepAudioComponent::TickComponent(float DeltaTime, ELevelTick TickTyp
 		CachedAudioDelayAndVolumeLevel.Y = SoundDelayAndVolume.Y;
 		CurrentPhysicalMaterial = TStrongObjectPtr(PhysicalMaterial);
 		CurrentAudio = TStrongObjectPtr(SoundToPlay);
-		
-		PreviousVelocity = CurrentVelocity;
 	}
 }
 
@@ -99,6 +103,8 @@ void ULimenStepAudioComponent::PlayStepAudio()
 {
 	if (!OwnerMovement.IsValid() || !GetWorld()) return;
 	Sound = CurrentAudio.Get();
+	USoundAttenuation* StepAttenuation = CurrentAudioData != nullptr ? CurrentAudioData->Attenuation.LoadSynchronous() : nullptr;
+	AttenuationSettings = StepAttenuation != nullptr ? StepAttenuation : AuthoredAttenuation.Get();
 	Play(0);
 	if (OwnerMovement->Velocity.Length() >= MinimumSilentSpeed)
 	{
@@ -180,10 +186,12 @@ USoundBase* ULimenStepAudioComponent::GetStepSoundToPlay(const UPhysicalMaterial
 		if (Data.LoadSynchronous()->PhysicalMaterial == PhysicalMaterial)
 		{
 			CurrentAudioData = TStrongObjectPtr(Data.LoadSynchronous());
+			Data->Attenuation.LoadSynchronous();
 			return Data->StepsAudio.LoadSynchronous();
 		}
 	}
 	
+	CurrentAudioData.Reset();
 	return nullptr;
 }
 

@@ -22,6 +22,10 @@ public:
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	/** Applies a recoil impulse to the firing controller or pawn. */
 	void ProcessRecoil(AController* Controller, APawn* Pawn, ALimenWeapon* Weapon);
+	/** Interpolates the accumulated recoil and applies this frame's change to the control rotation. */
+	void UpdateRecoil(AController* Controller, float DeltaSeconds);
+	/** Discards any accumulated recoil without changing the control rotation. */
+	void ResetRecoil();
 	
 protected:
 	UPROPERTY(EditDefaultsOnly, Category="Recoil")

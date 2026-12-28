@@ -6,6 +6,7 @@
 #include "RenderTransform.h"
 #include "Blueprint/UserWidget.h"
 #include "Slate/SMouseDetector.h"
+#include "Widgets/SNullWidget.h"
 #include "Widgets/SOverlay.h"
 #include "Widgets/Images/SImage.h"
 
@@ -16,7 +17,7 @@ TSharedRef<SWidget> ULimenDraggableWidget::RebuildWidget()
 
 	CustomWidgetInstance.Reset();
 
-	TSharedPtr<SWidget> WidgetIcon;
+	TSharedRef<SWidget> WidgetIcon = SNullWidget::NullWidget;
 	switch (WidgetType)
 	{
 	case EDraggableWidgetType::Brush:
@@ -28,15 +29,19 @@ TSharedRef<SWidget> ULimenDraggableWidget::RebuildWidget()
 
 	case EDraggableWidgetType::CustomWidget:
 		{
-			UUserWidget* NewWidget = NewObject<UUserWidget>(this, CustomWidget, TEXT("DraggableCustomWidget"), RF_Transient | RF_Transactional);
-			CustomWidgetInstance = TStrongObjectPtr(NewWidget);
-			CustomWidgetInstance->SetPlayerContext(FLocalPlayerContext(GetOwningLocalPlayer(), GetWorld()));
-			CustomWidgetInstance->Initialize();
-			WidgetIcon = CustomWidgetInstance->TakeWidget();
+			if (!CustomWidget || CustomWidget->HasAnyClassFlags(CLASS_Abstract)) { break; }
+			
+			// Also assigns the player context and initializes the instance
+			if (UUserWidget* NewWidget = UUserWidget::CreateWidgetInstance(*this, CustomWidget, NAME_None))
+			{
+				CustomWidgetInstance = TStrongObjectPtr(NewWidget);
+				WidgetIcon = CustomWidgetInstance->TakeWidget();
+			}
 		}
 		break;
 
-		default: checkNoEntry();
+	default:
+		break;
 	}
 
 	MouseDetector = SNew(SMouseDetector)
@@ -49,7 +54,7 @@ TSharedRef<SWidget> ULimenDraggableWidget::RebuildWidget()
 	.HAlign(HorizontalAlignment)
 	.VAlign(VerticalAlignment)
 	[
-		WidgetIcon.ToSharedRef()
+		WidgetIcon
 	];
 	Root->AddSlot()
 	.HAlign(HAlign_Fill)

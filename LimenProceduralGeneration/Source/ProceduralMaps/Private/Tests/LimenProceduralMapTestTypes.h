@@ -60,6 +60,11 @@ public:
 	int32 SampleCount = 16;
 	/** @brief When true, data validation reports the parameters as invalid (editor builds). */
 	bool bInvalid = false;
+	/** @brief Algorithm class selected by these parameters. */
+	TSubclassOf<ULimenMapAlgorithm> AlgorithmClass = ULimenMapAlgorithm::StaticClass();
+
+	/** @brief Returns the configured algorithm class. */
+	virtual TSubclassOf<ULimenMapAlgorithm> GetGenerationAlgorithm() const override { return AlgorithmClass; }
 
 #if WITH_EDITOR
 	/** @brief Reports validity based on the bInvalid test flag. */
@@ -121,6 +126,17 @@ protected:
 		}
 		ThreadState->bFinished.Store(true);
 	}
+};
+
+/** @brief Test algorithm whose requests always fail inside CreateMap. */
+UCLASS(Transient, NotBlueprintable)
+class ULimenFailingMapAlgorithm : public ULimenMapAlgorithm
+{
+	GENERATED_BODY()
+
+public:
+	/** @brief Returns no map class so the request is rejected. */
+	virtual TSubclassOf<ULimenProceduralMap> GetGeneratedMapClass() const override { return nullptr; }
 };
 
 /** @brief Test builder recording lifecycle notifications and deferring build/destroy callbacks. */

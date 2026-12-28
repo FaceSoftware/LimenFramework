@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="LF_Logo.png" alt="Limen Framework Logo" width="512">
+  <img src="Branding/LF_Logo.png" alt="Limen Framework Logo" width="512">
 </div>
 
 Limen Framework is a comprehensive collection of plugins for Unreal Engine 5 designed to accelerate development and provide robust, scalable systems for your projects.
@@ -20,11 +20,10 @@ If you use Limen Framework in your project, you must include the following notic
 
 ## FMOD Integration
 
-This framework provides seamless integration with FMOD. 
 * **Note:** This repository does **not** include FMOD binaries.
 * **Requirement:** Users are responsible for obtaining a valid FMOD license and the necessary binaries for their project.
 * **Attribution:** Please ensure you also include the appropriate FMOD attribution in your project's credits as required by Firelight Technologies.
 
 ## Getting Started
 
-For full documentation, setup guides, and system details, please visit our [official documentation website](https://facesoftware.github.io/LimenFramework/).
+For full documentation, setup guides, and system details, please visit the [official documentation website](https://limenframework.face-software.com/).

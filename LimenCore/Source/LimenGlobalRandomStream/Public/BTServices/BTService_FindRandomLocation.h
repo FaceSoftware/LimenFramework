@@ -8,8 +8,9 @@
 
 /**
  * @brief Behavior-tree service that finds a random navigable point near an origin.
+ * @deprecated Use an EQS query instead.
  */
-UCLASS()
+UCLASS(meta=(DeprecatedNode, DeprecationMessage="Use an EQS query instead."))
 class LIMENGLOBALRANDOMSTREAM_API UBTService_FindRandomLocation : public UBTService
 {
 	GENERATED_BODY()
@@ -38,7 +39,4 @@ protected:
 	/** @brief Minimum search radius. */
 	UPROPERTY(EditAnywhere)
 	float MinRadius;
-	/** @brief Navigation acceptance radius for candidate locations. */
-	UPROPERTY(EditAnywhere)
-	float AcceptanceRadius;
 };

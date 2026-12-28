@@ -24,6 +24,19 @@ void ULimenAISense_Exposure::ReportCustomEvent(UObject* WorldContextObject, cons
 
 ULimenAISense_Exposure::ULimenAISense_Exposure()
 {
+	OnNewListenerDelegate.BindUObject(this, &ULimenAISense_Exposure::HandleListenerChanged);
+	OnListenerUpdateDelegate.BindUObject(this, &ULimenAISense_Exposure::HandleListenerChanged);
+	OnListenerRemovedDelegate.BindUObject(this, &ULimenAISense_Exposure::HandleListenerRemoved);
+}
+
+void ULimenAISense_Exposure::HandleListenerChanged(const FPerceptionListener& Listener)
+{
+	RequestImmediateUpdate();
+}
+
+void ULimenAISense_Exposure::HandleListenerRemoved(const FPerceptionListener& Listener)
+{
+	NextScanTimes.Remove(Listener.GetListenerID());
 }
 
 void ULimenAISense_Exposure::RegisterWrappedEvent(UAISenseEvent& PerceptionEvent)
@@ -48,10 +61,14 @@ void ULimenAISense_Exposure::RegisterEvent(const FExposureSenseEvent& Event)
 float ULimenAISense_Exposure::Update()
 {
 	// return Super::Update();
+	const bool bHasEvents = !RegisteredEvents.IsEmpty();
 	RegisteredEvents.Reset();
 	
     if (UWorld* World = GetWorld())
     {
+		const double CurrentTime = World->GetTimeSeconds();
+		float NextUpdateDelay = SuspendNextUpdate;
+
     	// Iterate through all AIs configured with this sense
 	    for (auto& [Id, Listener] : *GetListeners())
 	    {
@@ -64,6 +81,25 @@ float ULimenAISense_Exposure::Update()
 	        // Fetch this AI's sense config settings
 	        const auto* Config = Listener.Listener->GetSenseConfig<ULimenAISenseConfig_Exposure>();
 			if (!IsValid(Config)) continue;
+
+			const float ScanInterval = Config->GetScanInterval();
+			if (!bHasEvents)
+			{
+				// A non-positive interval means the listener is only scanned on events
+				if (ScanInterval <= 0.f) continue;
+
+				if (const double* NextScanTime = NextScanTimes.Find(Id); NextScanTime && *NextScanTime > CurrentTime)
+				{
+					NextUpdateDelay = FMath::Min(NextUpdateDelay, static_cast<float>(*NextScanTime - CurrentTime));
+					continue;
+				}
+			}
+
+			if (ScanInterval > 0.f)
+			{
+				NextScanTimes.Add(Id, CurrentTime + ScanInterval);
+				NextUpdateDelay = FMath::Min(NextUpdateDelay, ScanInterval);
+			}
 
 	        const float Radius = Config->GetScanRadius();
 	        const float MinDistance = Config->GetMinExposedDistance();
@@ -109,7 +145,7 @@ float ULimenAISense_Exposure::Update()
 	        }
 	    }
     	
-    	return SuspendNextUpdate;
+    	return NextUpdateDelay;
     }
 
     // Return time (in seconds) until the sense runs Update() again

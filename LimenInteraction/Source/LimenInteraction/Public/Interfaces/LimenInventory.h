@@ -85,7 +85,7 @@ public:
 	template <typename T> T* GetItem()
 	{
 		static_assert(TIsDerivedFrom<T, ABaseItemClass>::Value);
-		return GetItem(T::StaticClass());
+		return Cast<T>(GetItem(TSubclassOf<ABaseItemClass>(T::StaticClass())).GetObject());
 	}
 	/**
 	 * @brief Removes all the items from a specific class from the inventory.
@@ -120,7 +120,16 @@ public:
 	TArray<T*> GetItems()
 	{
 		static_assert(TIsDerivedFrom<T, ABaseItemClass>::Value);
-		return GetItems(T::StaticClass());
+		TArray<FItemScriptInterface> Items = GetItems(TSubclassOf<ABaseItemClass>(T::StaticClass()));
+		TArray<T*> Result;
+		for (const FItemScriptInterface& Item : Items)
+		{
+			if (T* Actor = Cast<T>(Item.GetObject()))
+			{
+				Result.Push(Actor);
+			}
+		}
+		return Result;
 	}
 	
 	/** Returns an item of the requested class without removing it. */

@@ -98,4 +98,128 @@ bool FLimenObjectiveResetTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenObjectiveProgressTest, "Limen.Objectives.Progress",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+/** @brief Verifies progress changes notify the hook and delegate, and that no-op changes stay silent. */
+bool FLimenObjectiveProgressTest::RunTest(const FString& Parameters)
+{
+	FObjectiveTestWorld Context;
+	ALimenTestObjective* Objective = Context.Objective;
+	ULimenObjectiveTestListener* Listener = NewObject<ULimenObjectiveTestListener>();
+	Objective->OnObjectiveUpdated.AddDynamic(Listener, &ULimenObjectiveTestListener::ObjectiveUpdated);
+
+	Objective->SetProgressForTest(2.f, 5.f);
+	TestEqual(TEXT("Change invokes the hook"), Objective->DataChangedCount, 1);
+	TestEqual(TEXT("Change is broadcast"), Listener->UpdatedCount, 1);
+	TestEqual(TEXT("Broadcast carries current progress"), Listener->UpdatedData.CurrentProgress, 2.f);
+	TestEqual(TEXT("Broadcast carries maximum progress"), Listener->UpdatedData.MaxProgress, 5.f);
+
+	Objective->SetProgressForTest(2.f, 5.f);
+	TestEqual(TEXT("Unchanged values skip the hook"), Objective->DataChangedCount, 1);
+	TestEqual(TEXT("Unchanged values are not broadcast"), Listener->UpdatedCount, 1);
+
+	Objective->SetProgressForTest(-1.f, 5.f);
+	TestEqual(TEXT("Negative progress is clamped"), Objective->GetData().CurrentProgress, 0.f);
+	Objective->SetProgressForTest(-3.f, 5.f);
+	TestEqual(TEXT("Values unchanged after clamping skip the hook"), Objective->DataChangedCount, 2);
+	TestEqual(TEXT("Values unchanged after clamping are not broadcast"), Listener->UpdatedCount, 2);
+
+	Objective->SetProgressForTest(5.f, 5.f);
+	TestFalse(TEXT("Reaching the maximum does not complete the objective"), Objective->IsCompleted());
+
+	Objective->CompleteForTest();
+	Objective->SetProgressForTest(1.f, 10.f);
+	TestEqual(TEXT("Completed objective keeps current progress"), Objective->GetData().CurrentProgress, 5.f);
+	TestEqual(TEXT("Completed objective keeps maximum progress"), Objective->GetData().MaxProgress, 5.f);
+	TestEqual(TEXT("Completed objective skips the hook"), Objective->DataChangedCount, 3);
+	TestEqual(TEXT("Completed objective is not broadcast"), Listener->UpdatedCount, 3);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenObjectiveLoadTrackingTest, "Limen.Objectives.LoadThenComplete",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+/** @brief Verifies loaded objectives are subscribed once, including when the tracked list is reloaded. */
+bool FLimenObjectiveLoadTrackingTest::RunTest(const FString& Parameters)
+{
+	FObjectiveTestWorld Context;
+	ALimenTestObjective* Objective = Context.Objective;
+	ULimenTestObjectiveComponent* Component = NewObject<ULimenTestObjectiveComponent>(Context.Pawn);
+	ULimenObjectiveTestListener* Listener = NewObject<ULimenObjectiveTestListener>();
+	Component->OnObjectiveUpdated.AddDynamic(Listener, &ULimenObjectiveTestListener::ComponentObjectiveUpdated);
+	Component->OnObjectiveCompleted.AddDynamic(Listener, &ULimenObjectiveTestListener::ComponentObjectiveCompleted);
+	Component->OnObjectivesLoaded.AddDynamic(Listener, &ULimenObjectiveTestListener::ComponentObjectivesLoaded);
+	Component->OnObjectivesUntracked.AddDynamic(Listener, &ULimenObjectiveTestListener::ComponentObjectiveUntracked);
+
+	Component->LoadObjectives({ Objective, nullptr, Objective });
+	TestEqual(TEXT("Nulls and duplicates are skipped"), Component->GetObjectives().Num(), 1);
+	Component->LoadObjectives(Component->GetObjectives());
+	TestEqual(TEXT("Reloading the tracked list preserves it"), Component->GetObjectives().Num(), 1);
+	TestEqual(TEXT("Each load is broadcast"), Listener->LoadedCount, 2);
+	TestEqual(TEXT("Replaced entry is reported untracked"), Listener->UntrackedCount, 1);
+
+	Objective->SetProgressForTest(1.f, 2.f);
+	TestEqual(TEXT("Loaded objective forwards updates"), Listener->ComponentUpdatedCount, 1);
+	Objective->CompleteForTest();
+	TestEqual(TEXT("Loaded objective forwards completion"), Listener->ComponentCompletedCount, 1);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenObjectiveUntrackTest, "Limen.Objectives.UntrackThenComplete",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+/** @brief Verifies untracked objectives are reported once and no longer reach the component. */
+bool FLimenObjectiveUntrackTest::RunTest(const FString& Parameters)
+{
+	FObjectiveTestWorld Context;
+	ALimenTestObjective* Objective = Context.Objective;
+	ULimenTestObjectiveComponent* Component = NewObject<ULimenTestObjectiveComponent>(Context.Pawn);
+	ULimenObjectiveTestListener* Listener = NewObject<ULimenObjectiveTestListener>();
+	Component->OnObjectiveUpdated.AddDynamic(Listener, &ULimenObjectiveTestListener::ComponentObjectiveUpdated);
+	Component->OnObjectiveCompleted.AddDynamic(Listener, &ULimenObjectiveTestListener::ComponentObjectiveCompleted);
+	Component->OnObjectivesUntracked.AddDynamic(Listener, &ULimenObjectiveTestListener::ComponentObjectiveUntracked);
+
+	Component->TrackObjective(Objective);
+	Component->UntrackForTest(nullptr);
+	Component->UntrackForTest(Objective);
+	Component->UntrackForTest(Objective);
+	TestEqual(TEXT("Only an actual removal is broadcast"), Listener->UntrackedCount, 1);
+
+	Component->LoadObjectives({ Objective });
+	Component->ResetForTest();
+	TestEqual(TEXT("Reset empties the tracked list"), Component->GetObjectives().Num(), 0);
+	TestEqual(TEXT("Reset reports each objective"), Listener->UntrackedCount, 2);
+
+	Objective->SetProgressForTest(1.f, 2.f);
+	Objective->CompleteForTest();
+	TestEqual(TEXT("Untracked objective does not forward updates"), Listener->ComponentUpdatedCount, 0);
+	TestEqual(TEXT("Untracked objective does not forward completion"), Listener->ComponentCompletedCount, 0);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenObjectiveCompleteOnStartTest, "Limen.Objectives.CompleteOnStart",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+/** @brief Verifies an objective completing in its start hook is added, and therefore tracked, first. */
+bool FLimenObjectiveCompleteOnStartTest::RunTest(const FString& Parameters)
+{
+	FObjectiveTestWorld Context;
+	ALimenTestObjective* Objective = Context.Objective;
+	ULimenTestObjectiveComponent* Component = NewObject<ULimenTestObjectiveComponent>(Context.Pawn);
+	ULimenObjectiveTestListener* Listener = NewObject<ULimenObjectiveTestListener>();
+	Listener->TrackingComponent = Component;
+	Objective->OnObjectiveAdded.AddDynamic(Listener, &ULimenObjectiveTestListener::ObjectiveAdded);
+	Objective->OnObjectiveCompleted.AddDynamic(Listener, &ULimenObjectiveTestListener::ObjectiveCompleted);
+	Component->OnObjectiveCompleted.AddDynamic(Listener, &ULimenObjectiveTestListener::ComponentObjectiveCompleted);
+
+	Objective->bCompleteOnStart = true;
+	Objective->BindToPlayer(Context.Controller, Context.Pawn);
+	TestTrue(TEXT("Added is delivered before Completed"),
+		Listener->Events == TArray<FName>({ TEXT("Added"), TEXT("Completed") }));
+	TestTrue(TEXT("Added carries the in-progress state"), Listener->AddedState == EObjectiveState::InProgress);
+	TestEqual(TEXT("Component forwards the completion"), Listener->ComponentCompletedCount, 1);
+	return true;
+}
+
 #endif

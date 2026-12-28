@@ -26,8 +26,8 @@ class ULimenBaseHudWidget;
 	} \
 
 
-/** Base HUD that manages gameplay and menu widgets and their visibility. */
-UCLASS(Blueprintable)
+/** Abstract base HUD that manages gameplay and menu widgets and their visibility. Subclass it to set up widgets and defaults. */
+UCLASS(Abstract, Blueprintable)
 class LIMENGAMEFRAMEWORK_API ALimenBaseHUD : public AHUD
 {
 	GENERATED_BODY()
@@ -65,7 +65,7 @@ public:
 	template<typename T = ULimenWidget>
 	T* GetCurrentGameplayWidget() const
 	{
-		static_assert(TIsDerivedFrom<ULimenWidget, T>::Value);
+		static_assert(TIsDerivedFrom<T, ULimenWidget>::IsDerived);
 		return Cast<T>(CurrentGameplayWidget.Get());
 	}
 	
@@ -76,7 +76,7 @@ protected:
 	/** Destroys managed widgets when the HUD ends play. */
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
-	/** Releases widget references owned by this HUD. */
+	/** Removes tracked widgets and releases references. Overrides should release their strong pointers with CleanupWidget, then call Super. */
 	virtual void DestroyWidgets();
 	/** Hook for constructing this HUD's widgets. */
 	virtual void InitializeWidgets();

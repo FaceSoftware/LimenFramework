@@ -52,6 +52,7 @@ private:
 	float SprintStaminaDrainRate;
 	
 	/** Stamina attribute consumed by sprinting. */
+	UPROPERTY(Transient)
 	TObjectPtr<ULimenStaminaAttribute> Stamina;
 
 	/** Whether input currently requests sprinting. */

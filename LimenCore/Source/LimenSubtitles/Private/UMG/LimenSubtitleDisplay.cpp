@@ -34,15 +34,23 @@ void ULimenSubtitleDisplay::AddSubtitle(ULimenSubtitle* InSubtitle)
 
 	AddToScreen(InSubtitle);
 	InSubtitle->HideWidget();
-	InSubtitle->StartDisplayingSubtitles();
-
 	ActiveSubtitles.Add(InSubtitle);
+	InSubtitle->StartDisplayingSubtitles();
 }
 
 void ULimenSubtitleDisplay::RemoveSubtitle(ULimenSubtitle* InSubtitle)
 {
+	if (InSubtitle == nullptr)
+	{
+		return;
+	}
+	
 	InSubtitle->StopDisplayingSubtitles();
 	RemoveFromScreen(InSubtitle);
+	InSubtitle->HideWidget();
+	InSubtitle->HideAndRemoveFromParent();
+	
+	ActiveSubtitles.Remove(InSubtitle);
 }
 
 void ULimenSubtitleDisplay::SubtitleDismissed(ULimenSubtitle* Subtitle)

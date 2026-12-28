@@ -39,6 +39,7 @@ public:
 		 * @brief Static storage expects all items belonging to the storage to be present at load time
 		 * A good example are settings: Video, audio & other settings should be present at load time
 		 * and are NOT dynamically added to the storage.
+		 * Items sharing a class need unique, non-empty DevelopmentName values to restore their own data.
 		 */
 		Static,
 		/**
@@ -92,7 +93,12 @@ public:
 
 	/** @brief Persists the current storage contents. */
 	virtual void Save();
-	/** @brief Loads storage contents from persisted data. */
+	/**
+	 * @brief Loads storage contents from persisted data.
+	 *
+	 * Dynamic storage reverts to the snapshot: saveable items added since it are dropped and the others are
+	 * replaced by new instances, so previously returned raw pointers no longer refer to stored items.
+	 */
 	virtual void Load();
 	/** @brief Returns whether persisted storage data exists. */
 	virtual bool HasSavedData() const;

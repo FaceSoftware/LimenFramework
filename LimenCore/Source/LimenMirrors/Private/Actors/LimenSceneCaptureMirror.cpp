@@ -55,11 +55,10 @@ void ALimenSceneCaptureMirror::Tick(const float DeltaTime)
 	{
 		GEngine->GameViewport->GetViewportSize(ViewportSize);
 	}
-	if (SceneCapture->TextureTarget && ViewportSize.X > 0. && ViewportSize.Y > 0. && ViewportSize != CachedViewportSize)
+	if (SceneCapture->TextureTarget && ViewportSize.X > 0. && ViewportSize.Y > 0.)
 	{
 		CachedViewportSize = ViewportSize;
-		SceneCapture->TextureTarget->SizeX = FMath::RoundToInt(CachedViewportSize.X);
-		SceneCapture->TextureTarget->SizeY = FMath::RoundToInt(CachedViewportSize.Y);
+		SceneCapture->TextureTarget->ResizeTarget(FMath::RoundToInt(ViewportSize.X), FMath::RoundToInt(ViewportSize.Y));
 	}
 
 	if (SceneCapture->bEnableClipPlane)
@@ -104,6 +103,7 @@ void ALimenSceneCaptureMirror::Tick(const float DeltaTime)
 		SceneCaptureRotation.Yaw *= -1.f;
 		SceneCaptureRotation.Roll *= -1.f;
 
-		SceneCapture->SetRelativeLocationAndRotation(SceneCaptureLocation, SceneCaptureRotation);
+		SceneCapture->SetWorldLocationAndRotation(MirrorRelevantTransform.TransformPosition(SceneCaptureLocation),
+			MirrorRelevantTransform.TransformRotation(SceneCaptureRotation.Quaternion()));
 	}
 }

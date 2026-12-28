@@ -5,6 +5,7 @@
 
 #include "Components/LimenCreditsComponent.h"
 #include "Net/UnrealNetwork.h"
+#include "Net/Core/PushModel/PushModel.h"
 #include "Subsystems/LimenGlobalRandomStreamSubsystem.h"
 #include "Upgrades/LimenUpgrade.h"
 
@@ -30,6 +31,8 @@ void ULimenUpgradeShopComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProp
 		FDoRepLifetimeParams(COND_None, REPNOTIFY_OnChanged, true))
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, Rerolls,
 		FDoRepLifetimeParams(COND_None, REPNOTIFY_OnChanged, true))
+	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, RerollCost,
+		FDoRepLifetimeParams(COND_None, REPNOTIFY_OnChanged, true))
 }
 
 const TArray<TSubclassOf<ULimenUpgrade>>& ULimenUpgradeShopComponent::GenerateAvailableUpgrades()
@@ -37,6 +40,7 @@ const TArray<TSubclassOf<ULimenUpgrade>>& ULimenUpgradeShopComponent::GenerateAv
 	check(GetOwner()->HasAuthority())
 
 	UpdateShopInternal();
+	ShopUpdated();
 	return LimitedAvailableUpgrades;
 }
 
@@ -53,8 +57,13 @@ bool ULimenUpgradeShopComponent::CanRerollShop(const ULimenCreditsComponent* Cre
 void ULimenUpgradeShopComponent::RerollShop(ULimenCreditsComponent* CreditsComponent)
 {
 	check(GetOwner()->HasAuthority())
-	check(CanRerollShop(CreditsComponent))
-	verify(CreditsComponent->WithdrawCredits(RerollCost))
+	if (!CanRerollShop(CreditsComponent) || !CreditsComponent->WithdrawCredits(RerollCost))
+	{
+		return;
+	}
+
+	++Rerolls;
+	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, Rerolls, this)
 
 	UpdateShopInternal();
 	ShopUpdated();

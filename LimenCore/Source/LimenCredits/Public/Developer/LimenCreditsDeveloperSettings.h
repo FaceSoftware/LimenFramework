@@ -25,7 +25,7 @@ struct FCreditSection
 	/**
 	 * @brief Project settings that provide the sections and entries for the Limen credits screen.
 	 */
-UCLASS(Config=Limen)
+UCLASS(Config=Limen, DefaultConfig)
 class LIMENCREDITS_API ULimenCreditsDeveloperSettings : public UDeveloperSettings
 {
 	GENERATED_BODY()

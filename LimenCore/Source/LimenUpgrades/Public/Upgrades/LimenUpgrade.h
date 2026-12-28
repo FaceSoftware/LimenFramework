@@ -14,7 +14,11 @@ class AController;
 /** Signals that an upgrade has been applied. */
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FUpgradeApplied, class ULimenUpgrade*, Upgrade);
 
-/** A network-aware, levelled upgrade whose cost and value may be curve-driven. */
+/**
+ * A network-aware, levelled upgrade whose cost and value may be curve-driven.
+ *
+ * @warning Work in progress: this class may be broken and/or partially implemented.
+ */
 UCLASS(BlueprintType, Blueprintable)
 class LIMENUPGRADES_API ULimenUpgrade : public UObject
 {

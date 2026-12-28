@@ -11,6 +11,7 @@ ULimenHint::ULimenHint()
 {
 	bIsEnabled = false;
 	bHasTriedToShowHint = false;
+	bHasBeenVisible = false;
 }
 
 void ULimenHint::SetHintWidgetClass(const TSubclassOf<ULimenHintWidget>& InClass)
@@ -62,9 +63,18 @@ void ULimenHint::Disable()
 	HideHintInternal(false);
 }
 
+void ULimenHint::ReleaseWidget()
+{
+	if (IsValid(HintWidgetInstance))
+	{
+		HintWidgetInstance->RemoveFromParent();
+		HintWidgetInstance = nullptr;
+	}
+}
+
 bool ULimenHint::HasEverBeenVisible() const
 {
-	return bHasTriedToShowHint;
+	return bHasBeenVisible;
 }
 
 ULimenHintWidget* ULimenHint::GetHintWidget() const
@@ -111,6 +121,7 @@ void ULimenHint::ShowHint()
 	SetHintText(Title, Body);
 	HintWidgetInstance->SetHintText(Title, Body);
 	HintWidgetInstance->ShowWidget();
+	bHasBeenVisible = true;
 }
 
 void ULimenHint::HideHint()

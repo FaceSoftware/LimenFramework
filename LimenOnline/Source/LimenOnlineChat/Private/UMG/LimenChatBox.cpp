@@ -8,7 +8,13 @@
 
 void ULimenChatBox::BindChatHandler(ALimenChatHandler* Handler)
 {
-	Handler->OnNewChatMessageReceived.AddLambda([this] (const FChatMessage& NewMessage)
+	if (!IsValid(Handler))
+	{
+		return;
+	}
+
+	Handler->OnNewChatMessageReceived.RemoveAll(this);
+	Handler->OnNewChatMessageReceived.AddWeakLambda(this, [this] (const FChatMessage& NewMessage)
 	{
 		MessageReceived(NewMessage);
 	});

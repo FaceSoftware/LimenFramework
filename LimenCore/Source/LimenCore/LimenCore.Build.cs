@@ -24,7 +24,6 @@ public class LimenCore : ModuleRules
 			new string[]
 			{
 				"CoreUObject",
-				"Engine",
 				"EngineSettings",
 				"Slate",
 				"SlateCore",

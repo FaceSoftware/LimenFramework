@@ -10,6 +10,8 @@ public class ProceduralMesh : ModuleRules
             new string[]
             {
                 "Core", 
+                "CoreUObject",
+                "Engine",
                 
                 "LimenCore", 
                 "LimenGlobalRandomStream",
@@ -19,8 +21,6 @@ public class ProceduralMesh : ModuleRules
         PrivateDependencyModuleNames.AddRange(
             new string[]
             {
-                "CoreUObject",
-                "Engine",
                 "Slate",
                 "SlateCore",
                 "LimenCore",

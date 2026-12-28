@@ -132,4 +132,27 @@ bool FLimenNotificationTeardownTest::RunTest(const FString& Parameters)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenNotificationRepeatedInstanceTest, "Limen.Core.Notifications.RepeatedInstanceCapacity",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+/** @brief Verifies that each activation of a repeated instance occupies its own slot and timer. */
+bool FLimenNotificationRepeatedInstanceTest::RunTest(const FString& Parameters)
+{
+	FNotificationRuntimeWorld Fixture;
+	FindFProperty<FBoolProperty>(Fixture.Component->GetClass(), TEXT("bIgnoreDuplicate"))->SetPropertyValue_InContainer(Fixture.Component, false);
+	FindFProperty<FIntProperty>(Fixture.Component->GetClass(), TEXT("MaxConsecutiveNotifications"))->SetPropertyValue_InContainer(Fixture.Component, 2);
+	const auto Repeated = Notification(TEXT("Repeated"));
+	Fixture.Component->QueueNotification(Repeated);
+	Fixture.Component->QueueNotification(Repeated);
+	Fixture.Component->QueueNotification(Notification(TEXT("Second"), 1.f));
+	Fixture.Component->QueueNotification(Notification(TEXT("Third"), 1.f));
+	Fixture.Component->QueueNotification(Notification(TEXT("Fourth"), 1.f));
+	TestEqual(TEXT("Both activations of one instance count toward the limit"), Fixture.Recorder->Titles.Num(), 2);
+	Fixture.Advance(0.21f);
+	TestEqual(TEXT("Limit still holds after both timers expire"), Fixture.Recorder->Titles.Num(), 4);
+	Fixture.Advance(1.01f);
+	TestEqual(TEXT("Remaining notification displays once a slot is free"), Fixture.Recorder->Titles.Num(), 5);
+	return true;
+}
+
 #endif

@@ -40,6 +40,7 @@ bool ULimenWorldSaveTestHandler::LoadDataTo(UWorld* World)
 #include "HAL/PlatformMisc.h"
 #include "HAL/PlatformTime.h"
 #include "Kismet/GameplayStatics.h"
+#include "LimenSaveTestFlags.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -198,7 +199,7 @@ private:
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWorldSaveWriteTest, "LimenIntegration.Persistence.World.Write",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_SAVES_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 bool FLimenWorldSaveWriteTest::RunTest(const FString& Parameters)
 {
@@ -210,7 +211,7 @@ bool FLimenWorldSaveWriteTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWorldSaveReadTest, "LimenIntegration.Persistence.World.Read",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_SAVES_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 bool FLimenWorldSaveReadTest::RunTest(const FString& Parameters)
 {
@@ -222,7 +223,7 @@ bool FLimenWorldSaveReadTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenWorldSaveDeleteTest, "LimenIntegration.Persistence.World.Delete",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_SAVES_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 bool FLimenWorldSaveDeleteTest::RunTest(const FString& Parameters)
 {

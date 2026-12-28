@@ -11,14 +11,14 @@ public class LimenGlobalRandomStream : ModuleRules
             {
                 "Core", 
                 "AIModule",
+                "CoreUObject",
+                "Engine",
             }
         );
 
         PrivateDependencyModuleNames.AddRange(
             new string[]
             {
-                "CoreUObject",
-                "Engine",
                 "Slate",
                 "SlateCore",
                 "NavigationSystem",

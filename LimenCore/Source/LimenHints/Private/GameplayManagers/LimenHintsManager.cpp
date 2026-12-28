@@ -16,6 +16,10 @@ void ALimenHintsManager::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	Super::EndPlay(EndPlayReason);
 
+	for (const TStrongObjectPtr<ULimenHint>& Hint : Hints)
+	{
+		Hint->ReleaseWidget();
+	}
 	Hints.Empty();
 }
 

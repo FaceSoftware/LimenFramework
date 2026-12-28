@@ -10,17 +10,18 @@ public class LimenGameSaves : ModuleRules
             new string[]
             {
                 "Core",
+                "CoreUObject",
+                "Engine",
                 "LimenSaveSystem",
                 "DeveloperSettings",
                 "LimenModals",
+                "LimenHints",
             }
         );
 
         PrivateDependencyModuleNames.AddRange(
             new string[]
             {
-                "CoreUObject",
-                "Engine",
                 "Slate",
                 "SlateCore",
                 "LimenCore", 
@@ -28,9 +29,7 @@ public class LimenGameSaves : ModuleRules
                 "LimenObjectives",
                 "LimenTools",
                 "LimenWeapons", 
-                "LimenHints", 
                 "LimenLevels", 
-                "LimenModals",
                 "LimenThreadPool",
             }
         );

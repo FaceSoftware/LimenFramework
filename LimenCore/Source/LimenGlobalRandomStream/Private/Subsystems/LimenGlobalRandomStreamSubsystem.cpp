@@ -42,6 +42,12 @@ FRandomStreamRef ULimenGlobalRandomStreamSubsystem::GetGlobalRandomStream()
 	return GlobalRandomStream.ToSharedRef();
 }
 
+void ULimenGlobalRandomStreamSubsystem::WithLockedStream(TFunctionRef<void(FRandomStream&)> Callback)
+{
+	FScopeLock Lock(&RandomStreamSection);
+	Callback(*GlobalRandomStream);
+}
+
 float ULimenGlobalRandomStreamSubsystem::RandomFloat()
 {
 	FScopeLock Lock(&RandomStreamSection);

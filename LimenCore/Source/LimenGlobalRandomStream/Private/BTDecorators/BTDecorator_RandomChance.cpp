@@ -6,7 +6,7 @@
 #include "Subsystems/LimenGlobalRandomStreamSubsystem.h"
 
 
-UBTDecorator_RandomChance::UBTDecorator_RandomChance(): MinRandomValueRange(0), MaxRandomValueRange(0)
+UBTDecorator_RandomChance::UBTDecorator_RandomChance(): MinRandomValueRange(0), MaxRandomValueRange(1.f)
 {
 	NodeName = "Random Chance";
 	

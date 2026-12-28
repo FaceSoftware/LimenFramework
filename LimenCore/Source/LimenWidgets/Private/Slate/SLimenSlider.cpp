@@ -20,7 +20,7 @@ BEGIN_SLATE_FUNCTION_BUILD_OPTIMIZATION
 
 SLimenSlider::SLimenSlider() : bIsFocusable(false), CurrentSanitizedSliderValue(0.f), CurrentActualSliderValue(0.f),
                                bIsDragging(false), bIsHovering(false),
-                               PreviousMouseCursor(),
+                               PreviousMouseCursor(EMouseCursor::Default),
                                bShouldRevertCursorIcon(false),
                                LastInputType(),
                                bIsBlinking(false),
@@ -58,25 +58,20 @@ void SLimenSlider::Construct(const FArguments& InArgs)
 	SliderDisplayMethod = InArgs._SliderDisplayMethod;
 	SliderOrientation = InArgs._SliderOrientation;
 	bInvertFillDirection = InArgs._bInvertFillDirection;
-	bSmoothInterpSliderToValue = InArgs._bSmoothInterpSliderToValue && !InArgs._bUserCanEditValue;
+	bSmoothInterpSliderToValue = InArgs._bSmoothInterpSliderToValue;
 	InterpSpeed = InArgs._InterpSpeed;
 	bClampValueToDecimals = InArgs._bClampValueToDecimals;
 	
 	
-	TSharedRef<SWidget> EditorOrSpacer = SNew(SSpacer);
-	if (InArgs._bUserCanEditValue)
-	{
-		InputDetector = SNew(SMouseDetector)
-			.OnMouseButtonDown(this, &SLimenSlider::OnPressed)
-			.OnMouseButtonUp(this, &SLimenSlider::OnReleased)
-			.OnMouseMove(this, &SLimenSlider::OnMoved)
-			.OnMouseHover(this, &SLimenSlider::OnHover)
-			.OnMouseUnHover(this, &SLimenSlider::OnUnHover)
-			.OnKeyDown(this, &SLimenSlider::OnKeyDown)
-			.bIsFocusable(false);
-		
-		EditorOrSpacer = InputDetector.ToSharedRef();
-	}
+	InputDetector = SNew(SMouseDetector)
+		.Visibility(InArgs._bUserCanEditValue ? EVisibility::Visible : EVisibility::HitTestInvisible)
+		.OnMouseButtonDown(this, &SLimenSlider::OnPressed)
+		.OnMouseButtonUp(this, &SLimenSlider::OnReleased)
+		.OnMouseMove(this, &SLimenSlider::OnMoved)
+		.OnMouseHover(this, &SLimenSlider::OnHover)
+		.OnMouseUnHover(this, &SLimenSlider::OnUnHover)
+		.OnKeyDown(this, &SLimenSlider::OnKeyDown)
+		.bIsFocusable(false);
 	
 	switch (InArgs._SliderDisplayMethod)
 	{
@@ -87,6 +82,7 @@ void SLimenSlider::Construct(const FArguments& InArgs)
 				.Justification(InArgs._NumberTextJustification.Get())
 				.Text(GetValueAsText())
 				.ColorAndOpacity(FSlateColor(FColor::White))
+				.IsReadOnly_Lambda([this] { return !bUserCanEditValue.Get(); })
 				.OnTextChanged(this, &SLimenSlider::TextValueChanged)
 				.OnTextCommitted(this, &SLimenSlider::TextValueCommited);
 			
@@ -151,7 +147,7 @@ void SLimenSlider::Construct(const FArguments& InArgs)
 			.VAlign(VAlign_Fill)
 			.Padding(0.f)
 			[
-				EditorOrSpacer
+				InputDetector.ToSharedRef()
 			];
 
 	TSharedPtr<SBoxPanel> OrientationContainer;
@@ -237,12 +233,13 @@ void SLimenSlider::Construct(const FArguments& InArgs)
 	];
 	
 	CurrentSanitizedSliderValue = InArgs._InitialSliderValue;
+	InterpSliderData.CurrentFillPercent = GetFillPercent(SanitizeValue(CurrentSanitizedSliderValue));
 	SetValueInternal(ELimenSliderInput::Code, CurrentSanitizedSliderValue, false, true);
 }
 
 FReply SLimenSlider::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
 {
-	if (!InKeyEvent.IsRepeat())
+	if (!InKeyEvent.IsRepeat() && bUserCanEditValue.Get())
 	{
 		const FKey NewKey = InKeyEvent.GetKey();
 	
@@ -377,6 +374,36 @@ void SLimenSlider::SetUserCanEditValue(bool bCanEdit)
 	if (bUserCanEditValue.Get() == bCanEdit) { return; }
 	
 	bUserCanEditValue = bCanEdit;
+	if (InputDetector.IsValid())
+	{
+		InputDetector->SetVisibility(bCanEdit ? EVisibility::Visible : EVisibility::HitTestInvisible);
+	}
+	
+	if (!bCanEdit)
+	{
+		// A held key stops repeating on its next tick
+		ValueChangeMultiplier = 0;
+		
+		if (bIsDragging)
+		{
+			bIsDragging = false;
+			if (InputDetector.IsValid() && InputDetector->HasMouseCapture())
+			{
+				FSlateApplication::Get().ReleaseAllPointerCapture();
+			}
+		}
+		
+		if (SliderBackground.IsValid()) { SliderBackground->SetImage(SliderBackgroundBrush); }
+		if (GetCursor().Get(EMouseCursor::Default) == GetResizeCursor()) { SetCursor(PreviousMouseCursor); }
+		
+		// Discard uncommitted text input
+		if (SliderTextDisplay.IsValid())
+		{
+			SliderTextDisplay->SetText(GetValueAsText());
+			if (!bIsBlinking) { SetColorBasedOnValue(GetValue()); }
+		}
+	}
+	
 	Invalidate(EInvalidateWidgetReason::ChildOrder);
 }
 
@@ -397,15 +424,19 @@ void SLimenSlider::SetSmoothInterpSliderToValue(bool bValue)
 
 bool SLimenSlider::SmoothInterpSliderToValue() const
 {
-	return bSmoothInterpSliderToValue;
+	return bSmoothInterpSliderToValue && !bUserCanEditValue.Get();
 }
 
 void SLimenSlider::OnHover(const FGeometry& InGeometry, const FPointerEvent& Event)
 {
 	bIsHovering = true;
-	PreviousMouseCursor = GetCursor().Get(EMouseCursor::Default);
+	// The resize cursor stays applied after unhovering, so do not record it as the previous one
+	if (const EMouseCursor::Type CurrentCursor = GetCursor().Get(EMouseCursor::Default); CurrentCursor != GetResizeCursor())
+	{
+		PreviousMouseCursor = CurrentCursor;
+	}
 	bShouldRevertCursorIcon = false;
-	SetCursor(EMouseCursor::ResizeLeftRight);
+	SetCursor(GetResizeCursor());
 	
 	if (!bIsDragging) { SliderBackground->SetImage(SliderBackgroundHoveredBrush); }
 }
@@ -425,6 +456,7 @@ FReply SLimenSlider::OnPressed(const FGeometry& InGeometry, const FPointerEvent&
 	if (Event.GetEffectingButton() == EKeys::LeftMouseButton)
 	{
 		bIsDragging = true;
+		LastMousePosition = Event.GetScreenSpacePosition();
 
 		switch (SliderInputMethod.Get())
 		{
@@ -471,8 +503,18 @@ FReply SLimenSlider::OnMoved(const FGeometry& InGeometry, const FPointerEvent& E
 		{
 		case ELimenSliderInputMethod::Drag:
 			{
-				LastMousePosition = Event.GetScreenSpacePosition();
-				UpdateSliderPositionWithDelta(InGeometry, (Event.GetScreenSpacePosition() - LastMousePosition));
+				const FVector2D MouseScreenPosition = Event.GetScreenSpacePosition();
+				const FVector2D CurrentLocalPosition = InGeometry.AbsoluteToLocal(MouseScreenPosition);
+				const FVector2D LastLocalPosition = InGeometry.AbsoluteToLocal(LastMousePosition);
+				
+				const float PreviousValue = CurrentSanitizedSliderValue;
+				UpdateSliderPositionWithDelta(InGeometry, CurrentLocalPosition - LastLocalPosition);
+				
+				// Accumulate small moves until they are large enough to change the value
+				if (CurrentSanitizedSliderValue != PreviousValue)
+				{
+					LastMousePosition = MouseScreenPosition;
+				}
 			}
 			break;
 
@@ -512,6 +554,8 @@ void SLimenSlider::TextValueChanged(const FText& InText)
 
 void SLimenSlider::TextValueCommited(const FText& InText, const ETextCommit::Type CommitType)
 {
+	if (!bUserCanEditValue.Get()) { return; }
+	
 	if (!InText.IsNumeric())
 	{
 		SetValueInternal(ELimenSliderInput::Typed, CurrentActualSliderValue, false);
@@ -570,21 +614,22 @@ FText SLimenSlider::GetValueAsText() const
 
 void SLimenSlider::UpdateSliderPositionWithDelta(const FGeometry& MyGeometry, const FVector2D& Delta)
 {
-	const float SliderWidth = MyGeometry.GetLocalSize().X;
-	if (FMath::IsNearlyZero(SliderWidth)) { return; } // Prevent division by zero
+	const FVector2D LocalSize = MyGeometry.GetLocalSize();
 
 	float SliderDelta = 0;
 	switch (SliderOrientation)
 	{
 	case EOrientation::Horizontal:
 		{
-			SliderDelta = ((bInvertFillDirection ? 1.f : 0.f) - Delta.X) / SliderWidth;
+			if (FMath::IsNearlyZero(LocalSize.X)) { return; } // Prevent division by zero
+			SliderDelta = (bInvertFillDirection ? -Delta.X : Delta.X) / LocalSize.X;
 		}
 		break;
 		
 	case EOrientation::Vertical:
 		{
-			SliderDelta = ((bInvertFillDirection ? 1.f : 0.f) - Delta.Y) / SliderWidth;
+			if (FMath::IsNearlyZero(LocalSize.Y)) { return; } // Prevent division by zero
+			SliderDelta = (bInvertFillDirection ? Delta.Y : -Delta.Y) / LocalSize.Y;
 		}
 		break;
 		
@@ -647,17 +692,8 @@ void SLimenSlider::UpdateSliderPositionWithCursorPosition(const FGeometry& MyGeo
 
 void SLimenSlider::SetValueInternal(const ELimenSliderInput InputType, const float Value, const bool bShouldBroadcast, const bool bForceUpdate)
 {
-	const float Min = SliderMinValue.Get();
-	const float Max = SliderMaxValue.Get();
-	
 	const float PreviousValue = CurrentSanitizedSliderValue;
-	const float SanitizedValue = [&]
-	{
-		const float NewClampedValue = FMath::Clamp(Value, Min, Max);
-		return bClampValueToDecimals
-			       ? Limen::Math::RoundToNearestDecimal(NewClampedValue, DecimalDigits.Get())
-			       : NewClampedValue;
-	}();
+	const float SanitizedValue = SanitizeValue(Value);
 	
 	if (bForceUpdate || SanitizedValue != PreviousValue)
 	{
@@ -679,12 +715,12 @@ void SLimenSlider::SetValueInternal(const ELimenSliderInput InputType, const flo
 		}
 	}
 		
-	if (SliderImage.IsValid())
+	// A running interpolation timer picks up the new target by itself
+	if (SliderImage.IsValid() && !InterpTimerHandle.IsValid())
 	{
-		InterpSliderData.CurrentFillPercent = PreviousValue;
 		if (TickSmoothInterpSliderValue(0.f, 0.f) == EActiveTimerReturnType::Continue)
 		{
-			RegisterActiveTimer(0.f, FWidgetActiveTimerDelegate::CreateSP(this, &SLimenSlider::TickSmoothInterpSliderValue));
+			InterpTimerHandle = RegisterActiveTimer(0.f, FWidgetActiveTimerDelegate::CreateSP(this, &SLimenSlider::TickSmoothInterpSliderValue));
 		}
 	}
 	
@@ -720,6 +756,12 @@ EActiveTimerReturnType SLimenSlider::SetBlink(double InCurrentTime, float InDelt
 
 void SLimenSlider::SetColorBasedOnValue(const float Value)
 {
+	// Restore the default colors in case no range matches
+	if (SliderImage.IsValid()) SliderImage->SetColorAndOpacity(FSlateColor(FColor::White));
+	if (SliderBackground.IsValid()) SliderBackground->SetColorAndOpacity(FSlateColor(FColor::White));
+	if (SliderTextDisplay.IsValid()) SliderTextDisplay->SetColorAndOpacity(TextColor);
+	if (SliderImageDisplay.IsValid()) SliderImageDisplay->SetColorAndOpacity(FSlateColor(FColor::White));
+	
 	for (const auto& [Color, Range] : ValueColors.Get())
 	{
 		if (!Range.Contains(Value)) continue;
@@ -759,7 +801,7 @@ EActiveTimerReturnType SLimenSlider::TickChangeSliderValue(double InCurrentTime,
 	}
 	
 	const float NewValue = CurrentSanitizedSliderValue + (GetStepSize() * static_cast<float>(ValueChangeMultiplier));
-	SetValueInternal(ELimenSliderInput::MouseDrag, NewValue, true);
+	SetValueInternal(ELimenSliderInput::Keyboard, NewValue, true);
 	
 	InputTimerTickCount++;
 	
@@ -781,10 +823,8 @@ EActiveTimerReturnType SLimenSlider::SafeBroadcastValueSet(double InCurrentTime,
 
 EActiveTimerReturnType SLimenSlider::TickSmoothInterpSliderValue(double InCurrentTime, float InDeltaTime)
 {
-	const float Min = SliderMinValue.Get();
-	const float Max = SliderMaxValue.Get();
-	const float Target = (CurrentSanitizedSliderValue - Min) / (Max - Min);
-	const float FillPercent = bSmoothInterpSliderToValue ? FMath::FInterpTo(InterpSliderData.CurrentFillPercent, Target, InDeltaTime, InterpSpeed) : Target;
+	const float Target = GetFillPercent(CurrentSanitizedSliderValue);
+	const float FillPercent = SmoothInterpSliderToValue() ? FMath::FInterpTo(InterpSliderData.CurrentFillPercent, Target, InDeltaTime, InterpSpeed) : Target;
 		
 	switch (SliderOrientation)
 	{
@@ -793,6 +833,8 @@ EActiveTimerReturnType SLimenSlider::TickSmoothInterpSliderValue(double InCurren
 			if (FMath::IsNearlyEqual(Target, FillPercent, UE_KINDA_SMALL_NUMBER))
 			{
 				SliderImage->SetRenderTransform(FSlateRenderTransform(FScale2D(Target, 1.0f)));
+				InterpSliderData.CurrentFillPercent = Target;
+				InterpTimerHandle.Reset();
 				return EActiveTimerReturnType::Stop;
 			}
 			
@@ -805,6 +847,8 @@ EActiveTimerReturnType SLimenSlider::TickSmoothInterpSliderValue(double InCurren
 			if (FMath::IsNearlyEqual(Target, FillPercent, UE_KINDA_SMALL_NUMBER))
 			{
 				SliderImage->SetRenderTransform(FSlateRenderTransform(FScale2D(1.f, Target)));
+				InterpSliderData.CurrentFillPercent = Target;
+				InterpTimerHandle.Reset();
 				return EActiveTimerReturnType::Stop;
 			}
 			
@@ -818,6 +862,26 @@ EActiveTimerReturnType SLimenSlider::TickSmoothInterpSliderValue(double InCurren
 	
 	InterpSliderData.CurrentFillPercent = FillPercent;
 	return EActiveTimerReturnType::Continue;
+}
+
+float SLimenSlider::SanitizeValue(const float Value) const
+{
+	const float ClampedValue = FMath::Clamp(Value, SliderMinValue.Get(), SliderMaxValue.Get());
+	return bClampValueToDecimals
+		       ? Limen::Math::RoundToNearestDecimal(ClampedValue, DecimalDigits.Get())
+		       : ClampedValue;
+}
+
+float SLimenSlider::GetFillPercent(const float Value) const
+{
+	const float Min = SliderMinValue.Get();
+	const float Range = SliderMaxValue.Get() - Min;
+	return FMath::IsNearlyZero(Range) ? 0.f : (Value - Min) / Range;
+}
+
+EMouseCursor::Type SLimenSlider::GetResizeCursor() const
+{
+	return SliderOrientation == EOrientation::Vertical ? EMouseCursor::ResizeUpDown : EMouseCursor::ResizeLeftRight;
 }
 
 END_SLATE_FUNCTION_BUILD_OPTIMIZATION

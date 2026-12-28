@@ -10,17 +10,17 @@ public class LimenOnlineManager : ModuleRules
             new string[]
             {
                 "Core",
+                "CoreUObject",
+                "Engine",
+                "Steamworks",
             }
         );
 
         PrivateDependencyModuleNames.AddRange(
             new string[]
             {
-                "CoreUObject",
-                "Engine",
                 "Slate",
                 "SlateCore", 
-                "Steamworks",
                 "OnlineSubsystem",
                 "OnlineSubsystemUtils",
                 "OnlineSubsystemSteam",

@@ -29,6 +29,9 @@ public:
 	/** @brief Initializes the ability's default cooldown and activation state. */
 	ULimenActiveAbility();
 
+	/** @brief Registers the replicated active state. */
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
 	/** @brief Initializes this ability for its owning actor. */
 	virtual void Initialize(AActor* InOwner) override;
 	/** @brief Clears this ability's owner and any pending timers. */
@@ -120,6 +123,7 @@ private:
 	/** Whether the ability may be activated without waiting for cooldown. */
 	bool bIsCooldownOver;
 	/** Whether this ability is currently active. */
+	UPROPERTY(Replicated, Transient)
 	bool bIsActive;
 	/** Whether activation is currently permitted. */
 	bool bIsEnabled;
@@ -128,6 +132,10 @@ private:
 	void AbilityActivated_Wrapper(AController* Controller, APawn* Pawn);
 	/** Starts the cooldown timer, if the configured duration is positive. */
 	void StartCooldownTimer();
+	/** Sets the active state and marks it for replication. */
+	void SetActiveState(const bool bNewIsActive);
+	/** Deactivates the ability without consulting CanDeactivateAbility. */
+	void PerformDeactivation(AController* Controller, APawn* Pawn);
 
 	/** Replicates activation notification to all clients. */
 	UFUNCTION(NetMulticast, Reliable)

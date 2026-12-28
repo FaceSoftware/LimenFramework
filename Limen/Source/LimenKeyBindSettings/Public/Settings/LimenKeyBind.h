@@ -37,7 +37,7 @@ public:
 	ULimenKeyBind();
 	/** Serializes the setting and its saved mapping. */
 	virtual void Serialize(FArchive& Ar) override;
-	/** Resolves the original mapping used as this setting's default. */
+	/** Logs an error if no default mapping with an input action has been assigned. */
 	virtual void SetDefaults() override;
 	/** Returns whether this binding can currently be edited. */
 	virtual bool CanEdit() const override;

@@ -15,8 +15,10 @@ class LIMENAI_API UChasePlayer : public UBTTaskNode
 public:
 	/** Sets the task's display name. */
 	UChasePlayer();
-	/** Requests movement toward the configured player and remains in progress while distant. */
+	/** Requests movement toward the configured player and remains in progress until the move finishes. */
 	virtual EBTNodeResult::Type ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) override;
+	/** Stops the AI owner's movement when the task is aborted. */
+	virtual EBTNodeResult::Type AbortTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) override;
 
 private:
 	/** Player index passed to the gameplay statics player-pawn lookup. */

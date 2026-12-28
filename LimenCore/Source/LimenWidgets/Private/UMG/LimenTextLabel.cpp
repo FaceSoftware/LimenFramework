@@ -4,6 +4,8 @@
 #include "UMG/LimenTextLabel.h"
 
 #include "Blueprint/UserWidget.h"
+#include "Widgets/SBoxPanel.h"
+#include "Widgets/Layout/SSpacer.h"
 
 
 ULimenTextLabel::ULimenTextLabel()
@@ -43,9 +45,9 @@ void ULimenTextLabel::SetLabelTitleFont(const FSlateFontInfo& InTitleFont)
 void ULimenTextLabel::SetLabelTitlePadding(const FMargin& InPadding)
 {
 	LabelTitlePadding = InPadding;
-	if (const TSharedPtr<SWidget> SafeWidget = GetCachedWidget())
+	if (RootBox.IsValid())
 	{
-		SafeWidget->Invalidate(EInvalidateWidgetReason::Layout);
+		RootBox->GetSlot(0).SetPadding(LabelTitlePadding);
 	}
 }
 
@@ -81,7 +83,7 @@ void ULimenTextLabel::SetLabelValueFont(const FSlateFontInfo& InValueFont)
 	LabelValueFont = InValueFont;
 	if (ValueTextBlock.IsValid())
 	{
-		ValueTextBlock->SetFont(LabelTitleFont);
+		ValueTextBlock->SetFont(LabelValueFont);
 	}
 	
 	if (const TSharedPtr<SWidget> SafeWidget = GetCachedWidget())
@@ -92,10 +94,10 @@ void ULimenTextLabel::SetLabelValueFont(const FSlateFontInfo& InValueFont)
 
 void ULimenTextLabel::SetLabelValuePadding(const FMargin& InPadding)
 {
-	LabelTitlePadding = InPadding;
-	if (const TSharedPtr<SWidget> SafeWidget = GetCachedWidget())
+	LabelValuePadding = InPadding;
+	if (RootBox.IsValid())
 	{
-		SafeWidget->Invalidate(EInvalidateWidgetReason::Layout);
+		RootBox->GetSlot(1).SetPadding(LabelValuePadding);
 	}
 }
 
@@ -118,6 +120,7 @@ void ULimenTextLabel::ReleaseSlateResources(bool bReleaseChildren)
 	
 	TitleTextBlock.Reset();
 	ValueTextBlock.Reset();
+	RootBox.Reset();
 }
 
 TSharedRef<SWidget> ULimenTextLabel::RebuildWidget()
@@ -150,6 +153,7 @@ TSharedRef<SWidget> ULimenTextLabel::RebuildWidget()
 			ValueTextBlock.ToSharedRef()
 		];
 	
+	RootBox = Root;
 	return Root;
 }
 
@@ -165,19 +169,38 @@ ULimenLabel::ULimenLabel()
 
 void ULimenLabel::SetLabelTitle(const FText& InTitle)
 {
+	LabelTitle = InTitle;
+	if (TitleTextBlock.IsValid())
+	{
+		TitleTextBlock->SetText(LabelTitle);
+	}
 }
 
 void ULimenLabel::SetLabelTitleFont(const FSlateFontInfo& InTitleFont)
 {
+	LabelTitleFont = InTitleFont;
+	if (TitleTextBlock.IsValid())
+	{
+		TitleTextBlock->SetFont(LabelTitleFont);
+	}
 }
 
 void ULimenLabel::SetLabelTitlePadding(const FMargin& InPadding)
 {
+	LabelTitlePadding = InPadding;
+	if (RootBox.IsValid())
+	{
+		RootBox->GetSlot(0).SetPadding(LabelTitlePadding);
+	}
 }
 
 void ULimenLabel::SetLabelValue(UUserWidget* InWidget)
 {
 	LabelValueWidget = TStrongObjectPtr(InWidget);
+	if (RootBox.IsValid())
+	{
+		RootBox->GetSlot(1).AttachWidget(LabelValueWidget.IsValid() ? LabelValueWidget->TakeWidget() : SNew(SSpacer));
+	}
 	InvalidateLayoutAndVolatility();
 }
 
@@ -188,20 +211,28 @@ UUserWidget* ULimenLabel::GetLabelValue() const
 
 UUserWidget* ULimenLabel::GetLabelValue(TSubclassOf<UUserWidget> Class) const
 {
-	return LabelValueWidget.Get();
+	UUserWidget* Instance = LabelValueWidget.Get();
+	return Instance && (!Class || Instance->IsA(Class)) ? Instance : nullptr;
 }
 
 void ULimenLabel::ReleaseSlateResources(bool bReleaseChildren)
 {
 	Super::ReleaseSlateResources(bReleaseChildren);
 	TitleTextBlock.Reset();
+	RootBox.Reset();
 }
 
 TSharedRef<SWidget> ULimenLabel::RebuildWidget()
 {
 	// return Super::RebuildWidget();
 
-	if (LabelValue)
+	// The designer preview follows the class picker; at runtime an assigned instance is kept
+	if (IsDesignTime() && LabelValueWidget.IsValid() && LabelValueWidget->GetClass() != LabelValue.Get())
+	{
+		LabelValueWidget.Reset();
+	}
+	
+	if (LabelValue && !LabelValueWidget.IsValid())
 	{
 		auto* ValueWidget = UUserWidget::CreateWidgetInstance(*this, LabelValue, NAME_None);
 		LabelValueWidget = TStrongObjectPtr(ValueWidget);
@@ -215,7 +246,7 @@ TSharedRef<SWidget> ULimenLabel::RebuildWidget()
 		+SHorizontalBox::Slot()
 		.Padding(LabelTitlePadding)
 		.VAlign(LabelTitleVerticalAlignment)
-		.HAlign(LabelValueHorizontalAlignment)
+		.HAlign(LabelTitleHorizontalAlignment)
 		[
 			TitleTextBlock.ToSharedRef()
 		]
@@ -227,5 +258,6 @@ TSharedRef<SWidget> ULimenLabel::RebuildWidget()
 			LabelValueWidget.IsValid() ? LabelValueWidget->TakeWidget() : SNew(SSpacer)
 		];
 	
+	RootBox = Root;
 	return Root;
 }

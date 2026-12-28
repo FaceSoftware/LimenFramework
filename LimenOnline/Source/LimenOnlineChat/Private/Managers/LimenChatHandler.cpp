@@ -3,6 +3,7 @@
 
 #include "LimenOnlineChat/Public/Actors/LimenChatHandler.h"
 
+#include "Algo/Reverse.h"
 #include "TimerManager.h"
 #include "Net/UnrealNetwork.h"
 #include "GameFramework/PlayerController.h"
@@ -10,10 +11,66 @@
 #include "UMG/LimenChatBox.h"
 
 
+namespace
+{
+	void SortChatMessagesByTimestamp(TArray<FChatMessage>& Messages)
+	{
+		Messages.StableSort([](const FChatMessage& A, const FChatMessage& B)
+		{
+			return A.Timestamp < B.Timestamp;
+		});
+	}
+}
+
+void FMessageArrayContainer::PreReplicatedRemove(const TArrayView<int32>& RemovedIndices, int32 FinalSize)
+{
+	if (!Owner)
+	{
+		return;
+	}
+
+	for (const int32 Index : RemovedIndices)
+	{
+		FChatMessage Message = Items[Index];
+		Owner->OnChatMessageRemoved.Broadcast(Message);
+	}
+}
+
+void FMessageArrayContainer::PostReplicatedAdd(const TArrayView<int32>& AddedIndices, int32 FinalSize)
+{
+	for (const int32 Index : AddedIndices)
+	{
+		PendingAddedIds.Add(Items[Index].Id);
+	}
+}
+
+void FMessageArrayContainer::PostReplicatedChange(const TArrayView<int32>& ChangedIndices, int32 FinalSize)
+{
+	if (!Owner)
+	{
+		return;
+	}
+
+	for (const int32 Index : ChangedIndices)
+	{
+		FChatMessage Message = Items[Index];
+		Owner->OnChatMessageChanged.Broadcast(Message);
+	}
+}
+
+
 ALimenChatHandler::ALimenChatHandler(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
 {
 	bReplicates = true;
 	bAlwaysRelevant = true;
+}
+
+void ALimenChatHandler::PostInitProperties()
+{
+	Super::PostInitProperties();
+
+	// Assigned after property initialization, which may copy the container from an archetype.
+	ChatMessages.Owner = this;
 }
 
 void ALimenChatHandler::BeginPlay()
@@ -40,24 +97,41 @@ void ALimenChatHandler::RegisterMessage(const FChatMessage& InMessage)
 	}
 }
 
-/** @brief Returns a copy of the current chat history. */
+/** @brief Returns a copy of the current chat history, oldest first. */
 TArray<FChatMessage> ALimenChatHandler::GetChatMessages() const
 {
-	return ChatMessages.Items;
+	TArray<FChatMessage> Messages = ChatMessages.Items;
+	SortChatMessagesByTimestamp(Messages);
+	return Messages;
 }
 
-/** @brief Sorts replicated history and notifies listeners of its latest message. */
+/** @brief Notifies listeners of each message added by replication, oldest first. */
 void ALimenChatHandler::OnRep_ChatMessages()
 {
-	if (ChatMessages.Items.IsEmpty())
+	// Counted so that messages sharing an Id are still notified once per addition.
+	TMap<FGuid, int32> PendingCounts;
+	for (const FGuid& Id : ChatMessages.PendingAddedIds)
 	{
-		return;
+		++PendingCounts.FindOrAdd(Id);
 	}
+	ChatMessages.PendingAddedIds.Reset();
 
-	ChatMessages.Items.Sort([](const FChatMessage& A, const FChatMessage& B)
+	// Copies stay valid if a listener appends a message.
+	TArray<FChatMessage> AddedMessages;
+	for (int32 Index = ChatMessages.Items.Num() - 1; Index >= 0; --Index)
 	{
-		return A.Timestamp < B.Timestamp;
-	});
-	
-	OnNewChatMessageReceived.Broadcast(ChatMessages.Items.Last());
+		int32* Remaining = PendingCounts.Find(ChatMessages.Items[Index].Id);
+		if (Remaining && *Remaining > 0)
+		{
+			--*Remaining;
+			AddedMessages.Add(ChatMessages.Items[Index]);
+		}
+	}
+	Algo::Reverse(AddedMessages);
+	SortChatMessagesByTimestamp(AddedMessages);
+
+	for (FChatMessage& Message : AddedMessages)
+	{
+		OnNewChatMessageReceived.Broadcast(Message);
+	}
 }

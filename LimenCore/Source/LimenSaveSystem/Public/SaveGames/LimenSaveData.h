@@ -31,6 +31,8 @@ public:
 	bool LoadData(UObject* OutObject);
 	/** @brief Returns the saved object's class path. */
 	const FSoftClassPath& GetObjectClass() const;
+	/** @brief Returns the stable identifier of the saved object. */
+	FName GetDeterministicId() const;
 	
 private:
 	/** @brief Serialized bytes representing the object's SaveGame properties. */
@@ -67,10 +69,13 @@ public:
 	FName GetDeterministicId() const;
 	
 	/**
-	 * @brief Applies this record's data to an actor.
+	 * @brief Applies this record's data and transform to an actor.
 	 * @param Actor Actor that receives the saved data.
+	 * @return True if loading succeeded, false if the actor is null or deserialization failed.
+	 * On failure the actor may already be partially deserialized.
+	 * The transform may not be applied to actors with a static or missing root component; this is not a failure.
 	 */
-	void LoadData(AActor* Actor);
+	bool LoadData(AActor* Actor);
 
 	/** @brief Compares this record with another actor save record. */
 	bool operator==(const FActorSaveData& Other) const;
@@ -97,7 +102,10 @@ protected:
 
 	/** @brief Captures saveable properties from an actor. */
 	void SaveActorData(AActor* InActor);
-	/** @brief Applies saved properties to an actor. @return True if loading succeeded. */
+	/**
+	 * @brief Applies saved properties and transform to an actor.
+	 * @return True if loading succeeded. On failure the actor may already be partially deserialized.
+	 */
 	bool LoadActorData(AActor* InActor);
 
 private:

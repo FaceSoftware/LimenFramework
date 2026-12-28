@@ -12,20 +12,20 @@ public class LimenTools : ModuleRules
 			new string[]
 			{
 				"Core",
+				"CoreUObject",
+				"Engine",
 				"LimenInteraction",
+				"LimenAbilitySystem",
 			}
 		);
 
 		PrivateDependencyModuleNames.AddRange(
 			new string[]
 			{
-				"CoreUObject",
-				"Engine",
 				"Slate",
 				"SlateCore", 
 				
 				"LimenCore",
-				"LimenAbilitySystem",
 				"LimenStorage",
 				"LimenSaveSystem",
 			}

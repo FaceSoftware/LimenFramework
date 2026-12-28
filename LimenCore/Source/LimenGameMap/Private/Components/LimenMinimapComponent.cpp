@@ -10,6 +10,9 @@
 #include "Materials/MaterialInstanceDynamic.h"
 
 
+DEFINE_LOG_CATEGORY_STATIC(LogLimenMinimap, Log, All);
+
+
 ULimenMinimapComponent::ULimenMinimapComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
@@ -18,16 +21,19 @@ ULimenMinimapComponent::ULimenMinimapComponent()
 	bWantsInitializeComponent = true;
 	MiniMapRootOffset = FVector(0.f, 0.f, 500.f);
 
-	SceneCaptureComponent =	TStrongObjectPtr(CreateDefaultSubobject<USceneCaptureComponent2D>(TEXT("SceneCaptureComponent")));
+	SceneCaptureComponent = CreateDefaultSubobject<USceneCaptureComponent2D>(TEXT("SceneCaptureComponent"));
 }
 
 void ULimenMinimapComponent::InitializeComponent()
 {
 	Super::InitializeComponent();
 
-	if (!SceneCaptureComponent.IsValid())
+	UE_LOG(LogLimenMinimap, Display, TEXT("%s: ULimenMinimapComponent is a work in progress and may be broken and/or partially implemented."),
+		*GetPathName());
+
+	if (!IsValid(SceneCaptureComponent))
 	{
-		SceneCaptureComponent = TStrongObjectPtr(NewObject<USceneCaptureComponent2D>(this));
+		SceneCaptureComponent = NewObject<USceneCaptureComponent2D>(this);
 	}
 	OwnerHalfHeight = 0.f;
 
@@ -40,6 +46,7 @@ void ULimenMinimapComponent::InitializeComponent()
 		if (USceneComponent* Root = GetOwner()->GetRootComponent())
 		{
 			SceneCaptureComponent->AttachToComponent(Root, FAttachmentTransformRules::KeepRelativeTransform);
+			SceneCaptureComponent->SetRelativeLocation(MiniMapRootOffset);
 		}
 	}
 	SceneCaptureComponent->SetRelativeRotation(FVector::DownVector.Rotation());
@@ -47,14 +54,18 @@ void ULimenMinimapComponent::InitializeComponent()
 	SceneCaptureComponent->CaptureSource = SCS_BaseColor;
 	SceneCaptureComponent->TextureTarget = MiniMapRenderTarget.Get();
 	SceneCaptureComponent->ClipPlaneNormal = FVector::DownVector;
-	SceneCaptureComponent->ClipPlaneBase = FVector::ZeroVector;
-	SceneCaptureComponent->ClipPlaneBase.Z = MiniMapRootOffset.Z - OwnerHalfHeight;
+	SceneCaptureComponent->bEnableClipPlane = true;
+	UpdateClipPlaneBase();
+	if (GetOwner() && GetWorld() && !SceneCaptureComponent->IsRegistered())
+	{
+		SceneCaptureComponent->RegisterComponent();
+	}
 
-	RenderTargetMaterialInstance.Reset();
+	RenderTargetMaterialInstance = nullptr;
 	if (UMaterialInterface* Material = RenderTargetMaterial.LoadSynchronous())
 	{
 		auto* Instance = UMaterialInstanceDynamic::Create(Material, this, TEXT("MiniMapMaterial"));
-		RenderTargetMaterialInstance = TStrongObjectPtr(Instance);
+		RenderTargetMaterialInstance = Instance;
 		if (Instance)
 		{
 			Instance->SetTextureParameterValue(MaterialParameter, SceneCaptureComponent->TextureTarget.Get());
@@ -66,12 +77,12 @@ void ULimenMinimapComponent::UninitializeComponent()
 {
 	Super::UninitializeComponent();
 
-	RenderTargetMaterialInstance.Reset();
-	if (SceneCaptureComponent.IsValid())
+	RenderTargetMaterialInstance = nullptr;
+	if (IsValid(SceneCaptureComponent))
 	{
 		SceneCaptureComponent->DestroyComponent();
 	}
-	SceneCaptureComponent.Reset();
+	SceneCaptureComponent = nullptr;
 }
 
 void ULimenMinimapComponent::BeginPlay()
@@ -83,14 +94,25 @@ void ULimenMinimapComponent::TickComponent(float DeltaTime, enum ELevelTick Tick
 	FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+
+	UpdateClipPlaneBase();
 }
 
 UMaterialInstanceDynamic* ULimenMinimapComponent::GetMiniMapMaterial() const
 {
-	return RenderTargetMaterialInstance.Get();
+	return RenderTargetMaterialInstance;
 }
 
 USceneCaptureComponent2D* ULimenMinimapComponent::GetSceneCapture() const
 {
-	return SceneCaptureComponent.Get();
+	return SceneCaptureComponent;
+}
+
+void ULimenMinimapComponent::UpdateClipPlaneBase()
+{
+	if (GetOwner() && IsValid(SceneCaptureComponent))
+	{
+		SceneCaptureComponent->ClipPlaneBase = GetOwner()->GetActorLocation()
+			+ FVector(0.f, 0.f, MiniMapRootOffset.Z - OwnerHalfHeight);
+	}
 }

@@ -3,6 +3,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "LimenSaveFailureTestTypes.h"
+#include "LimenSaveTestFlags.h"
 #include "Engine/GameInstance.h"
 #include "HAL/PlatformTime.h"
 #include "Kismet/GameplayStatics.h"
@@ -133,7 +134,7 @@ private:
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSaveScalingTest, "LimenPerformance.GameSaves.HandlerPayloadScaling",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::PerfFilter)
+	LIMEN_SAVES_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::PerfFilter)
 
 bool FLimenSaveScalingTest::RunTest(const FString& Parameters)
 {
@@ -188,7 +189,7 @@ bool FLimenSaveScalingTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSaveAsyncStressTest, "LimenStress.GameSaves.AsyncCyclesAndDeinitialize",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::StressFilter)
+	LIMEN_SAVES_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::StressFilter)
 
 bool FLimenSaveAsyncStressTest::RunTest(const FString& Parameters)
 {

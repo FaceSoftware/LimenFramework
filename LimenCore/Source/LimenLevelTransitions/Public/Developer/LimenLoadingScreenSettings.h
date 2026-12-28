@@ -4,10 +4,10 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DeveloperSettings.h"
+#include "Objects/LimenLoadingScreenLiaison.h"
 #include "Subsystems/LimenGlobalRandomStreamSubsystem.h"
 #include "LimenLoadingScreenSettings.generated.h"
 
-class ULimenLoadingScreenLiaison;
 class ULimenLoadingScreenParameters;
 /**
  * @brief Project settings configuring the loading screen system.

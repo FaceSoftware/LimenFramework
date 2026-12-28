@@ -8,7 +8,9 @@
 
 struct FChatMessage;
 class ALimenChatHandler;
-/** @brief Widget that displays chat messages received from a chat handler. */
+/** @brief Widget that displays chat messages received from a chat handler.
+ * @warning Work in progress: this class may be broken and/or partially implemented.
+ */
 UCLASS()
 class LIMENONLINECHAT_API ULimenChatBox : public ULimenMenuWidget
 {

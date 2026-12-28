@@ -71,15 +71,31 @@ void ULimenSelectionSetting::PostDataLoaded()
 	if (UNLIKELY(!ValuePtr))
 	{
 		LimenLog(this, FString::Printf(TEXT("Unable to find value with id '%s'"),
-			*DefaultSelectionId.ToString()), ELogType::Error);
+			*AppliedSelection.ToString()), ELogType::Error);
 		
 		SetDefaultValue();
 	}
 	else
 	{
-		SetNewValue(*ValuePtr);
+		// Restoring a saved choice bypasses CanEdit(), otherwise it would be lost.
+		CurrentSelection = ValuePtr->Id;
+		MarkUnapplied();
+		GetOnSettingUpdated().Broadcast(this);
 	}
-	ApplySetting();
+	
+	if (CanEdit())
+	{
+		ApplySetting();
+	}
+}
+
+/** @brief Reapplies the applied selection, restoring the pending selection afterwards. */
+void ULimenSelectionSetting::ReapplySetting()
+{
+	// A saved id kept for a non-editable setting may not be a possible selection.
+	TGuardValue<FName> CurrentSelectionGuard(CurrentSelection,
+		PossibleSelections.FindByKey(AppliedSelection) ? AppliedSelection : DefaultSelectionId);
+	Super::ReapplySetting();
 }
 
 /** @brief Copies the current selection into the applied-value state. */
@@ -124,24 +140,41 @@ bool ULimenToggleSetting::SetNewToggleValue(const bool bNewValue)
 void ULimenToggleSetting::SetEnabledEntryDescription(const FText& InText)
 {
 	EnabledEntry.SettingEntryDescriptionText = InText;
+	
+	if (FSelectionSettingEntry* Entry = PossibleSelections.FindByKey(EnabledEntry.Id))
+	{
+		Entry->SettingEntryDescriptionText = InText;
+		OnSettingPossibleValuesUpdated.Broadcast(this);
+	}
 }
 
 /** @brief Sets the enabled choice description from a string. */
 void ULimenToggleSetting::SetEnabledEntryDescription(const FString& InTextString)
 {
-	EnabledEntry.SettingEntryDescriptionText = FText::FromString(InTextString);
+	SetEnabledEntryDescription(FText::FromString(InTextString));
 }
 
 /** @brief Sets the disabled choice description from localized text. */
 void ULimenToggleSetting::SetDisabledEntryDescription(const FText& InText)
 {
 	DisabledEntry.SettingEntryDescriptionText = InText;
+	
+	if (FSelectionSettingEntry* Entry = PossibleSelections.FindByKey(DisabledEntry.Id))
+	{
+		Entry->SettingEntryDescriptionText = InText;
+		OnSettingPossibleValuesUpdated.Broadcast(this);
+	}
 }
 
 /** @brief Sets the disabled choice description from a string. */
 void ULimenToggleSetting::SetDisabledEntryDescription(const FString& InTextString)
 {
-	DisabledEntry.SettingEntryDescriptionText = FText::FromString(InTextString);
+	SetDisabledEntryDescription(FText::FromString(InTextString));
+}
+
+/** @brief Leaves the stored flag without external side effects. */
+void ULimenToggleSetting::ApplySettingImplementation(const bool bUserRequest)
+{
 }
 
 

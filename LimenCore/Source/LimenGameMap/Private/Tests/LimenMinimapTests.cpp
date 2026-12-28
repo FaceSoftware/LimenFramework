@@ -11,14 +11,19 @@
 #include "Misc/CommandLine.h"
 #include "RenderingThread.h"
 #include "RHICommandList.h"
+#include "UObject/GarbageCollection.h"
+#include "UObject/Package.h"
+#include "UObject/UObjectGlobals.h"
+#include "UObject/WeakObjectPtrTemplates.h"
 
 struct FLimenMinimapTestAccess
 {
 	/** @brief Installs the render target and root offset needed by the lifecycle test. */
-	static void Configure(ULimenMinimapComponent* Component, UTextureRenderTarget2D* Target)
+	static void Configure(ULimenMinimapComponent* Component, UTextureRenderTarget2D* Target,
+		const FVector& RootOffset = FVector(0., 0., 700.))
 	{
 		Component->MiniMapRenderTarget = Target;
-		Component->MiniMapRootOffset = FVector(0., 0., 700.);
+		Component->MiniMapRootOffset = RootOffset;
 	}
 };
 
@@ -37,9 +42,11 @@ bool FLimenMinimapLifecycleTest::RunTest(const FString& Parameters)
 	USceneComponent* Root = NewObject<USceneComponent>(Owner);
 	Owner->SetRootComponent(Root);
 	Root->RegisterComponent();
+	Owner->SetActorLocation(FVector(1000., 2000., 300.));
 	ULimenMinimapComponent* Component = NewObject<ULimenMinimapComponent>(Owner);
 	UTextureRenderTarget2D* Target = NewObject<UTextureRenderTarget2D>(Component);
-	FLimenMinimapTestAccess::Configure(Component, Target);
+	const FVector RootOffset(100., 200., 700.);
+	FLimenMinimapTestAccess::Configure(Component, Target, RootOffset);
 	Component->GetSceneCapture()->bCaptureEveryFrame = false;
 	Component->GetSceneCapture()->bCaptureOnMovement = false;
 	Component->RegisterComponent();
@@ -52,8 +59,16 @@ bool FLimenMinimapLifecycleTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("Orthographic projection"), Capture->ProjectionType == ECameraProjectionMode::Orthographic);
 		TestTrue(TEXT("Base color capture"), Capture->CaptureSource == SCS_BaseColor);
 		TestTrue(TEXT("Capture faces down"), Capture->GetForwardVector().Equals(FVector::DownVector));
+		TestTrue(TEXT("Capture registered"), Capture->IsRegistered());
+		TestTrue(TEXT("Root offset applied"), Capture->GetRelativeLocation().Equals(RootOffset));
+		TestTrue(TEXT("Clip plane enabled"), Capture->bEnableClipPlane);
 		TestTrue(TEXT("Clip normal faces down"), Capture->ClipPlaneNormal.Equals(FVector::DownVector));
-		TestEqual(TEXT("Clip offset configured"), Capture->ClipPlaneBase.Z, 700.);
+		TestTrue(TEXT("Clip base in world space"),
+			Capture->ClipPlaneBase.Equals(Owner->GetActorLocation() + FVector(0., 0., RootOffset.Z)));
+		Owner->SetActorLocation(FVector(-500., 800., 900.));
+		Component->TickComponent(1.f / 60.f, LEVELTICK_All, &Component->PrimaryComponentTick);
+		TestTrue(TEXT("Clip base follows owner"),
+			Capture->ClipPlaneBase.Equals(Owner->GetActorLocation() + FVector(0., 0., RootOffset.Z)));
 	}
 	TestNull(TEXT("No material configured"), Component->GetMiniMapMaterial());
 	Component->UninitializeComponent();
@@ -64,10 +79,23 @@ bool FLimenMinimapLifecycleTest::RunTest(const FString& Parameters)
 	{
 		TestTrue(TEXT("Reinitialized target retained"), Component->GetSceneCapture()->TextureTarget == Target);
 		TestTrue(TEXT("Reinitialized attachment"), Component->GetSceneCapture()->GetAttachParent() == Root);
+		TestTrue(TEXT("Reinitialized registration"), Component->GetSceneCapture()->IsRegistered());
 	}
 	Component->UninitializeComponent();
 	World->DestroyWorld(false);
 	if (GEngine) { GEngine->DestroyWorldContext(World); }
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenMinimapUninitializedCollectionTest, "Limen.GameMap.Minimap.UninitializedCollection",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FLimenMinimapUninitializedCollectionTest::RunTest(const FString& Parameters)
+{
+	const TWeakObjectPtr<ULimenMinimapComponent> Component = NewObject<ULimenMinimapComponent>(GetTransientPackage());
+	if (!TestTrue(TEXT("Component created"), Component.IsValid())) { return false; }
+	CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
+	TestFalse(TEXT("Uninitialized component collected"), Component.IsValid());
 	return true;
 }
 
@@ -126,7 +154,6 @@ namespace LimenMinimapRenderTests
 			if (!Component->HasBeenInitialized()) { Component->InitializeComponent(); }
 			USceneCaptureComponent2D* Capture = Component->GetSceneCapture();
 			Capture->OrthoWidth = 512;
-			Capture->RegisterComponent();
 			AActor* Geometry = World->SpawnActor<AActor>();
 			UStaticMeshComponent* Mesh = NewObject<UStaticMeshComponent>(Geometry);
 			Geometry->SetRootComponent(Mesh);

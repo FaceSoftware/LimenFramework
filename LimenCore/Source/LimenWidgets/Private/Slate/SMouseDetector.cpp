@@ -103,7 +103,7 @@ FReply SMouseDetector::OnDrop(const FGeometry& MyGeometry, const FDragDropEvent&
 	{
 		HandlerReply = DropHandler.Execute(MyGeometry, DragDropEvent);
 	}
-	return HandlerReply.IsEventHandled() ? HandlerReply : SCompoundWidget::OnDragOver(MyGeometry, DragDropEvent);
+	return HandlerReply.IsEventHandled() ? HandlerReply : SCompoundWidget::OnDrop(MyGeometry, DragDropEvent);
 }
 
 /** Routes key-down events to the bound handler, falling back to the base widget. */

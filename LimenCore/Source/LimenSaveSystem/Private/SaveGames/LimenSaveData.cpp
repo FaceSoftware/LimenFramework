@@ -59,6 +59,11 @@ const FSoftClassPath& FObjectSaveData::GetObjectClass() const
 	return ObjectClass;
 }
 
+FName FObjectSaveData::GetDeterministicId() const
+{
+	return DeterministicId;
+}
+
 FActorSaveData::FActorSaveData(AActor* SaveActor)
 {	
 	SaveActorData(SaveActor);
@@ -99,11 +104,11 @@ FName FActorSaveData::GetDeterministicId() const
 	return DeterministicId;
 }
 
-void FActorSaveData::LoadData(AActor* Actor)
+bool FActorSaveData::LoadData(AActor* Actor)
 {
-	if (!Actor) return;
+	if (!Actor) return false;
 
-	LoadActorData(Actor);
+	return LoadActorData(Actor);
 }
 
 bool FActorSaveData::operator==(const FActorSaveData& Other) const
@@ -173,6 +178,9 @@ bool FActorSaveData::LoadActorData(AActor* InActor)
 
 	ObjectSaveInterface->PreDataLoaded();
 	InActor->Serialize(Archive);
+	if (Archive.IsError()) { return false; }
+	// The result is ignored: actors with a static or missing root component may not move, which is not a load failure.
+	InActor->SetActorTransform(ActorTransform, false, nullptr, ETeleportType::TeleportPhysics);
 	ObjectSaveInterface->PostDataLoaded();
 	return true;
 }

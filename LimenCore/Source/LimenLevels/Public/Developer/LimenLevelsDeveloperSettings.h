@@ -11,7 +11,7 @@
  * Holds the initialization, main menu, game end and ordered game levels,
  * plus a toggle for whether the level manager subsystem should be created.
  */
-UCLASS(Config="Limen")
+UCLASS(Config="Limen", DefaultConfig)
 class LIMENLEVELS_API ULimenLevelsDeveloperSettings : public UDeveloperSettings
 {
 	GENERATED_BODY()

@@ -71,7 +71,7 @@ public:
 	/** Registers shop state for replication. */
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
-	/** Generates and returns the current available offers. */
+	/** Generates and returns the current available offers. OnShopUpdated listeners must not call this from the callback. */
 	const TArray<TSubclassOf<ULimenUpgrade>>& GenerateAvailableUpgrades();
 	/** Returns the configured upgrade catalog. */
 	const TArray<TSubclassOf<ULimenUpgrade>>& GetAllUpgrades() const;
@@ -96,8 +96,8 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category="Upgrades", BlueprintReadOnly, meta=(ClampMin="1", EditCondition="bOnlyAllowSpecificQuantity"))
 	int32 QuantityAvailable;
 
-	/** Credit charge applied for each reroll. */
-	UPROPERTY(Replicated, EditDefaultsOnly, Category="Upgrades", BlueprintReadOnly, meta=(ClampMin="0", EditCondition="bOnlyAllowSpecificQuantity"))
+	/** Credit charge applied for each reroll. Push-based: runtime changes must mark the property dirty. */
+	UPROPERTY(Replicated, EditDefaultsOnly, Category="Upgrades", BlueprintReadOnly, meta=(ClampMin="0"))
 	int32 RerollCost;
 
 	/** Upgrade classes eligible to appear in the shop. */

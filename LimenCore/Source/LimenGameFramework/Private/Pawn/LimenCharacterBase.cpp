@@ -4,12 +4,13 @@
 #include "Pawn/LimenCharacterBase.h"
 
 #include "AIController.h"
-#include "EnhancedInputComponent.h"
+#include "Components/InputComponent.h"
 #include "Components/LimenMovementComponent.h"
 #include "Components/LimenNotificationComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "CppClasses/LimenNotification.h"
 #include "GameFramework/HUD.h"
+#include "HUD/LimenBaseHUD.h"
 #include "Components/LimenAbilityComponent.h"
 #include "LogMacros/LimenLogMacros.h"
 #include "PlayerController/LimenPlayerControllerBase.h"
@@ -76,7 +77,10 @@ void ALimenCharacterBase::EnableInput(APlayerController* InPlayerController)
 
 	if (InPlayerController == PlayerController)
 	{
-		GetComponentByClass<UEnhancedInputComponent>()->Activate();
+		UInputComponent* Input = GetComponentByClass<UInputComponent>();
+		if (!Input) { return; }
+		
+		Input->Activate();
 	}
 }
 
@@ -86,7 +90,10 @@ void ALimenCharacterBase::DisableInput(APlayerController* InPlayerController)
 
 	if (InPlayerController == PlayerController)
 	{
-		GetComponentByClass<UEnhancedInputComponent>()->Deactivate();
+		UInputComponent* Input = GetComponentByClass<UInputComponent>();
+		if (!Input) { return; }
+		
+		Input->Deactivate();
 	}
 }
 
@@ -108,18 +115,36 @@ void ALimenCharacterBase::SetCinematicMode(bool bInCinematicMode, bool bHidePlay
 {
 	check(HasAuthority())
 
+	if (APlayerController* OwningPlayerController = Cast<APlayerController>(GetController()))
+	{
+		OwningPlayerController->SetCinematicMode(bInCinematicMode, bHidePlayer, bAffectsHUD, bAffectsMovement, bAffectsTurning);
+	}
+
 	Multicast_SetCinematicMode(bInCinematicMode, bAffectsHUD, bAffectsMovement, bAffectsTurning);
 }
 
 bool ALimenCharacterBase::QueueNotification(const FNotificationParams& InParams)
 {
+	if (!Controller)
+	{
+		return false;
+	}
+	
 	if (Controller->IsA<AAIController>())
 	{
 		LIMEN_LOG(LogLimen, Error, this, TEXT("Cannot queue notifications to AI controlled characters"))
 		return false;
 	}
 
-	ULimenNotificationComponent* NotificationComponent = PlayerController->GetHUD()->GetComponentByClass<ULimenNotificationComponent>();
+	const APlayerController* OwningPlayerController = PlayerController.Get();
+	const AHUD* HUD = OwningPlayerController ? OwningPlayerController->GetHUD() : nullptr;
+	if (HUD == nullptr)
+	{
+		LIMEN_LOG(LogLimen, Error, this, TEXT("Cannot queue notifications without a player controller and HUD"))
+		return false;
+	}
+
+	ULimenNotificationComponent* NotificationComponent = HUD->GetComponentByClass<ULimenNotificationComponent>();
 	if (NotificationComponent == nullptr)
 	{
 		LIMEN_LOG(LogLimen, Error, this, TEXT("Could not find a notification component in the player's HUD class"))
@@ -180,6 +205,15 @@ void ALimenCharacterBase::SetupAbilityComponent(ULimenAbilityComponent* InAbilit
 void ALimenCharacterBase::Multicast_SetCinematicMode_Implementation(bool bInCinematicMode, bool bAffectsHUD,
 	bool bAffectsMovement, bool bAffectsTurning)
 {
+	// The engine's HUD flag does not cover the Limen UMG widgets
+	const APlayerController* OwningPlayerController = Cast<APlayerController>(GetController());
+	if (!bAffectsHUD || !OwningPlayerController || !OwningPlayerController->IsLocalController()) { return; }
+
+	if (ALimenBaseHUD* HUD = OwningPlayerController->GetHUD<ALimenBaseHUD>())
+	{
+		if (bInCinematicMode) { HUD->HideHUD(); }
+		else { HUD->ShowHUD(); }
+	}
 }
 
 void ALimenCharacterBase::SetupAbilityComponentInternal(ULimenAbilityComponent* InAbilityComponent)

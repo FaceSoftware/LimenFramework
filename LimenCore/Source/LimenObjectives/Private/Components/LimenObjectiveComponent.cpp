@@ -23,10 +23,7 @@ bool ULimenObjectiveComponent::TrackObjective(ALimenObjective* NewObjective)
 	}
 
 	ObjectivesList.Push(NewObjective);
-
-	NewObjective->OnObjectiveUpdated.AddUniqueDynamic(this, &ThisClass::ObjectiveUpdated);
-	NewObjective->OnObjectiveCompleted.AddUniqueDynamic(this, &ThisClass::ObjectiveCompleted);
-
+	BindObjectiveDelegates(NewObjective);
 
 	OnNewObjectiveAdded.Broadcast(NewObjective);
 
@@ -41,13 +38,21 @@ bool ULimenObjectiveComponent::IsTrackingObjective(ALimenObjective* Test) const
 
 void ULimenObjectiveComponent::LoadObjectives(const TArray<ALimenObjective*>& InObjectives)
 {
+	// Copy first: InObjectives may alias ObjectivesList, which ResetObjectives empties
+	const TArray<ALimenObjective*> NewObjectives = InObjectives;
 	ResetObjectives();
 	
-	ObjectivesList.Reserve(InObjectives.Num());
+	ObjectivesList.Reserve(NewObjectives.Num());
 	
-	for (ALimenObjective* Objective : InObjectives)
-	{		
-		ObjectivesList.Push(Objective);
+	for (ALimenObjective* Objective : NewObjectives)
+	{
+		if (Objective == nullptr)
+		{
+			continue;
+		}
+
+		ObjectivesList.AddUnique(Objective);
+		BindObjectiveDelegates(Objective);
 	}
 	
 	OnObjectivesLoaded.Broadcast(this);
@@ -60,18 +65,31 @@ const TArray<ALimenObjective*>& ULimenObjectiveComponent::GetObjectives() const
 
 void ULimenObjectiveComponent::UntrackObjective(ALimenObjective* NewObjective)
 {
-	ObjectivesList.Remove(NewObjective);
-	NewObjective->Reset();
+	if (NewObjective == nullptr)
+	{
+		return;
+	}
+
+	if (ObjectivesList.Remove(NewObjective) > 0)
+	{
+		UnbindObjectiveDelegates(NewObjective);
+		OnObjectivesUntracked.Broadcast(NewObjective);
+	}
 }
 
 void ULimenObjectiveComponent::ResetObjectives()
 {
-	for (ALimenObjective* Objective : ObjectivesList)
-	{
-		Objective->Reset();
-	}
+	// Empty the list before broadcasting so listeners observe the objectives as untracked
+	const TArray<ALimenObjective*> UntrackedObjectives = MoveTemp(ObjectivesList);
 
-	ObjectivesList.Empty(0);
+	for (ALimenObjective* Objective : UntrackedObjectives)
+	{
+		if (IsValid(Objective))
+		{
+			UnbindObjectiveDelegates(Objective);
+			OnObjectivesUntracked.Broadcast(Objective);
+		}
+	}
 }
 
 bool ULimenObjectiveComponent::ObjectiveAlreadyExist(const ALimenObjective* InTest) const
@@ -85,6 +103,18 @@ bool ULimenObjectiveComponent::ObjectiveAlreadyExist(const ALimenObjective* InTe
 	}
 
 	return false;
+}
+
+void ULimenObjectiveComponent::BindObjectiveDelegates(ALimenObjective* Objective)
+{
+	Objective->OnObjectiveUpdated.AddUniqueDynamic(this, &ThisClass::ObjectiveUpdated);
+	Objective->OnObjectiveCompleted.AddUniqueDynamic(this, &ThisClass::ObjectiveCompleted);
+}
+
+void ULimenObjectiveComponent::UnbindObjectiveDelegates(ALimenObjective* Objective)
+{
+	Objective->OnObjectiveUpdated.RemoveDynamic(this, &ThisClass::ObjectiveUpdated);
+	Objective->OnObjectiveCompleted.RemoveDynamic(this, &ThisClass::ObjectiveCompleted);
 }
 
 void ULimenObjectiveComponent::ObjectiveUpdated(ALimenObjective* InObjective, const FObjectiveData& NewData)

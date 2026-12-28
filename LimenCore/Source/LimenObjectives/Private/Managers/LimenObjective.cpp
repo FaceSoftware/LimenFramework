@@ -40,11 +40,10 @@ void ALimenObjective::BindToPlayer(APlayerController* PlayerController, APawn* P
 	BoundPlayerController = PlayerController;
 	BoundPawn = Pawn;
 	
-	FObjectiveData NewData = GetObjectiveData();
-	NewData.State = EObjectiveState::InProgress;
-	ObjectiveData = NewData;
+	ObjectiveData.State = EObjectiveState::InProgress;
+	// Listeners must be able to subscribe before the started hook can complete the objective
+	OnObjectiveAdded.Broadcast(this, ObjectiveData);
 	ObjectiveStarted(PlayerController, Pawn);
-	OnObjectiveAdded.Broadcast(this, NewData);
 }
 
 void ALimenObjective::BindToCurrentPlayer()
@@ -145,6 +144,26 @@ void ALimenObjective::CompleteObjective()
 	ObjectiveData.State = EObjectiveState::Completed;
 	ObjectiveCompleted(BoundPlayerController.Get(), BoundPawn.Get());
 	OnObjectiveCompleted.Broadcast(this, ObjectiveData);
+}
+
+void ALimenObjective::SetObjectiveProgress(float NewCurrentProgress, float NewMaxProgress)
+{
+	if (IsCompleted())
+	{
+		return;
+	}
+
+	NewCurrentProgress = FMath::Max(NewCurrentProgress, 0.f);
+	NewMaxProgress = FMath::Max(NewMaxProgress, 0.f);
+	if (ObjectiveData.CurrentProgress == NewCurrentProgress && ObjectiveData.MaxProgress == NewMaxProgress)
+	{
+		return;
+	}
+
+	ObjectiveData.CurrentProgress = NewCurrentProgress;
+	ObjectiveData.MaxProgress = NewMaxProgress;
+	ObjectiveDataChanged(ObjectiveData);
+	OnObjectiveUpdated.Broadcast(this, ObjectiveData);
 }
 
 void ALimenObjective::Start()

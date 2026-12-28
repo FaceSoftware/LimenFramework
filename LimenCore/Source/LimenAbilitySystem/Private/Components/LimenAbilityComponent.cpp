@@ -8,6 +8,7 @@
 #include "Engine/Engine.h"
 #include "GameFramework/Actor.h"
 #include "Net/UnrealNetwork.h"
+#include "Net/Core/PushModel/PushModel.h"
 
 
 ULimenAbilityComponent::ULimenAbilityComponent(const FObjectInitializer& InObjectInitializer) : Super(InObjectInitializer)
@@ -99,14 +100,23 @@ void ULimenAbilityComponent::AddAttributeClass(const TSubclassOf<ULimenAttribute
 ULimenAbilityBase* ULimenAbilityComponent::AddAbility(const TSubclassOf<ULimenAbilityBase>& AbilityClass)
 {
 	check(AbilityClass != nullptr);
+	if (!GetOwner()->HasAuthority()) { return nullptr; }
 	
 	AbilityClasses.Push(TSoftClassPtr<ULimenAbilityBase>(AbilityClass));
 
 	ULimenAbilityBase* Ability = NewObject<ULimenAbilityBase>(this, AbilityClass);
 	Ability->Initialize(GetOwner());
+	AddReplicatedSubObject(Ability);
 
 	const int32 Index = Abilities->Add(FAbilityArrayItem(Ability));
 	Abilities.MarkItemDirty(Abilities[Index]);
+
+	// A negative count means abilities were never instantiated, so there is nothing to keep in sync yet.
+	if (AuthAbilityCount >= 0)
+	{
+		AuthAbilityCount = Abilities->Num();
+		MARK_PROPERTY_DIRTY_FROM_NAME(ULimenAbilityComponent, AuthAbilityCount, this);
+	}
 
 	return Ability;
 }
@@ -114,14 +124,23 @@ ULimenAbilityBase* ULimenAbilityComponent::AddAbility(const TSubclassOf<ULimenAb
 ULimenAttributeBase* ULimenAbilityComponent::AddAttribute(const TSubclassOf<ULimenAttributeBase>& AttributeClass)
 {
 	check(AttributeClass != nullptr);
+	if (!GetOwner()->HasAuthority()) { return nullptr; }
 	
 	AttributeClasses.Push(TSoftClassPtr<ULimenAttributeBase>(AttributeClass));
 
 	ULimenAttributeBase* Attribute = NewObject<ULimenAttributeBase>(this, AttributeClass);
 	Attribute->Initialize(GetOwner());
+	AddReplicatedSubObject(Attribute);
 
 	const int32 Index = Attributes->Add(FAttributeArrayItem(Attribute));
 	Attributes.MarkItemDirty(Attributes[Index]);
+
+	// A negative count means attributes were never instantiated, so there is nothing to keep in sync yet.
+	if (AuthAttributeCount >= 0)
+	{
+		AuthAttributeCount = Attributes->Num();
+		MARK_PROPERTY_DIRTY_FROM_NAME(ULimenAbilityComponent, AuthAttributeCount, this);
+	}
 
 	return Attribute;
 }
@@ -160,6 +179,11 @@ void ULimenAbilityComponent::DestroyAllAbilities()
 	Abilities.Items.Empty();
 	Abilities.MarkArrayDirty();
 	bAbilitiesInstantiated = false;
+	if (AuthAbilityCount >= 0)
+	{
+		AuthAbilityCount = Abilities->Num();
+		MARK_PROPERTY_DIRTY_FROM_NAME(ULimenAbilityComponent, AuthAbilityCount, this);
+	}
 }
 
 void ULimenAbilityComponent::DeactivateAllAttributes()
@@ -168,7 +192,6 @@ void ULimenAbilityComponent::DeactivateAllAttributes()
 	for (const FAttributeArrayItem& Attribute : Attributes.Items)
 	{
 		if (!Attribute.Item) { continue; }
-		Attribute->FreezeAttribute(true);
 		Attribute->Deinitialize(GetOwner());
 	}
 }
@@ -179,7 +202,6 @@ void ULimenAbilityComponent::DestroyAllAttributes()
 	for (FAttributeArrayItem& Attribute : Attributes.Items)
 	{
 		if (!Attribute.Item) { continue; }
-		Attribute->FreezeAttribute(true);
 		Attribute->Deinitialize(GetOwner());
 
 		RemoveReplicatedSubObject(*Attribute);
@@ -191,6 +213,11 @@ void ULimenAbilityComponent::DestroyAllAttributes()
 	Attributes.Items.Empty();
 	Attributes.MarkArrayDirty();
 	bAttributesInstantiated = false;
+	if (AuthAttributeCount >= 0)
+	{
+		AuthAttributeCount = Attributes->Num();
+		MARK_PROPERTY_DIRTY_FROM_NAME(ULimenAbilityComponent, AuthAttributeCount, this);
+	}
 }
 
 ULimenAbilityBase* ULimenAbilityComponent::GetAbility(const TSubclassOf<ULimenAbilityBase> AbilityClass, const FName& DevelopmentName) const
@@ -247,20 +274,21 @@ TArray<ULimenAttributeBase*> ULimenAbilityComponent::GetAttributes() const
 
 void ULimenAbilityComponent::OnRep_ServerAbilityCount()
 {
-	bAbilitiesLoaded = Abilities->Num() == AuthAbilityCount;
-	if (IsNoAuthComponentGameplayReady()) { OnAbilityComponentReady.ExecuteIfBound(this); }
+	UpdateNoAuthReadiness();
 }
 
 void ULimenAbilityComponent::OnRep_ServerAttributeCount()
 {
-	bAttributesLoaded = Attributes->Num() == AuthAttributeCount;
-	if (IsNoAuthComponentGameplayReady()) { OnAbilityComponentReady.ExecuteIfBound(this); }
+	UpdateNoAuthReadiness();
 }
 
-bool ULimenAbilityComponent::IsNoAuthComponentGameplayReady()
+void ULimenAbilityComponent::UpdateNoAuthReadiness()
 {
 	check(!GetOwner()->HasAuthority())
-	return Abilities->Num() == AuthAbilityCount && Attributes->Num() == AuthAttributeCount;
+	const bool bWasReady = IsReadyForGameplay();
+	bAbilitiesLoaded = Abilities->Num() == AuthAbilityCount;
+	bAttributesLoaded = Attributes->Num() == AuthAttributeCount;
+	if (!bWasReady && IsReadyForGameplay()) { OnAbilityComponentReady.ExecuteIfBound(this); }
 }
 
 void ULimenAbilityComponent::InitializeAbilities()
@@ -300,6 +328,7 @@ void ULimenAbilityComponent::InstantiateAbilities()
 	}
 	bAbilitiesInstantiated = true;
 	AuthAbilityCount = Abilities->Num();
+	MARK_PROPERTY_DIRTY_FROM_NAME(ULimenAbilityComponent, AuthAbilityCount, this);
 }
 
 void ULimenAbilityComponent::InstantiateAttributes()
@@ -322,4 +351,5 @@ void ULimenAbilityComponent::InstantiateAttributes()
 	}
 	bAttributesInstantiated = true;
 	AuthAttributeCount = Attributes->Num();
+	MARK_PROPERTY_DIRTY_FROM_NAME(ULimenAbilityComponent, AuthAttributeCount, this);
 }

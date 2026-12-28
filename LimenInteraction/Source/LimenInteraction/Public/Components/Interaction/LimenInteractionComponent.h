@@ -127,14 +127,14 @@ public:
 	 *
 	 * @return The interaction range as a floating-point value.
 	 */
-	FORCEINLINE float GetInteractionRange() const;
+	float GetInteractionRange() const;
 	/** Sets the maximum distance used to find interactable targets. */
-	FORCEINLINE void SetInteractionRange(const float NewValue);
+	void SetInteractionRange(const float NewValue);
 	/**
 	 * @brief Reports whether editor debug visualization is enabled.
 	 * @return True when interaction debug mode is enabled.
 	 */
-	FORCEINLINE bool DebugMode() const;
+	bool DebugMode() const;
 
 	/**
 	 * @brief Virtual function to restart interaction logic.
@@ -194,7 +194,7 @@ public:
 	/** Returns the pawn associated with the current interaction parameters. */
 	APawn* GetInteractionPawn() const;
 	/** Returns the interactable component currently targeted by this component. */
-	FORCEINLINE ULimenInteractableComponent* GetCurrentInteractableComponent() const;
+	ULimenInteractableComponent* GetCurrentInteractableComponent() const;
 
 protected:
 #if WITH_EDITORONLY_DATA

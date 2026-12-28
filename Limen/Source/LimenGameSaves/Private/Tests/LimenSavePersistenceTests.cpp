@@ -3,6 +3,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "LimenSaveFailureTestTypes.h"
+#include "LimenSaveTestFlags.h"
 #include "Engine/GameInstance.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformTime.h"
@@ -63,7 +64,7 @@ struct FLimenSaveCompletionProbe
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSaveDiskTest, "Limen.GameSaves.Persistence.DiskRoundTrip",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_SAVES_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 bool FLimenSaveDiskTest::RunTest(const FString& Parameters)
 {
@@ -97,7 +98,7 @@ bool FLimenSaveDiskTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSaveAsyncValidationTest, "Limen.GameSaves.Async.InvalidRequests",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::EngineFilter)
+	LIMEN_SAVES_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::EngineFilter)
 
 bool FLimenSaveAsyncValidationTest::RunTest(const FString& Parameters)
 {
@@ -113,7 +114,7 @@ bool FLimenSaveAsyncValidationTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSaveAsyncRoundTripTest, "Limen.GameSaves.Async.RoundTripAndOverlap",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_SAVES_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 bool FLimenSaveAsyncRoundTripTest::RunTest(const FString& Parameters)
 {
@@ -159,7 +160,7 @@ bool FLimenSaveAsyncRoundTripTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSaveAsyncMissingTest, "Limen.GameSaves.Async.MissingSlot",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_SAVES_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 bool FLimenSaveAsyncMissingTest::RunTest(const FString& Parameters)
 {
@@ -178,7 +179,7 @@ bool FLimenSaveAsyncMissingTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSaveAsyncTeardownTest, "Limen.GameSaves.Async.DeinitializeWhilePending",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_SAVES_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 bool FLimenSaveAsyncTeardownTest::RunTest(const FString& Parameters)
 {
@@ -196,7 +197,7 @@ bool FLimenSaveAsyncTeardownTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSaveAsyncWriteFailureTest, "Limen.GameSaves.Async.WriteFailure",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_SAVES_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 bool FLimenSaveAsyncWriteFailureTest::RunTest(const FString& Parameters)
 {
@@ -220,7 +221,7 @@ bool FLimenSaveAsyncWriteFailureTest::RunTest(const FString& Parameters)
 }
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FLimenSaveRejectedOverwriteTest, "Limen.GameSaves.Async.RejectedOverwritePreservesPrevious",
-	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+	LIMEN_SAVES_APPLICATION_CONTEXT_MASK | EAutomationTestFlags::ProductFilter)
 
 bool FLimenSaveRejectedOverwriteTest::RunTest(const FString& Parameters)
 {

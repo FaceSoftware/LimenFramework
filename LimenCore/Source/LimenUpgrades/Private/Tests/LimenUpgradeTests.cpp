@@ -60,6 +60,11 @@ bool FLimenCreditsTransactionsTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Rejected withdrawal preserves balance"), Credits->GetCredits(), int64(104));
 	TestTrue(TEXT("Exact balance can be withdrawn"), Credits->WithdrawCredits(104));
 	TestEqual(TEXT("Exact withdrawal empties balance"), Credits->GetCredits(), int64(0));
+	Credits->DepositCredits(-100);
+	TestEqual(TEXT("Negative deposit leaves balance unchanged"), Credits->GetCredits(), int64(0));
+	Credits->SetCreditsMultiplier(-1.f);
+	Credits->DepositCredits(100);
+	TestEqual(TEXT("Negative multiplier cannot remove credits"), Credits->GetCredits(), int64(0));
 	Credits->AllowNegativeBalance();
 	TestFalse(TEXT("Negative withdrawal cannot mint credits"), Credits->WithdrawCredits(-1));
 	TestEqual(TEXT("Invalid withdrawal leaves balance unchanged"), Credits->GetCredits(), int64(0));
@@ -75,6 +80,8 @@ bool FLimenUpgradeMultiplierHistoryTest::RunTest(const FString& Parameters)
 {
 	ULimenUpgradeTestUpgrade* Upgrade = NewObject<ULimenUpgradeTestUpgrade>();
 	Upgrade->Configure(MakeUpgradeCurve(10.f, 20.f, 30.f), MakeUpgradeCurve(5.f, 10.f, 15.f));
+	TestEqual(TEXT("Level zero uses current cost multiplier before any change"), Upgrade->GetCost(0), 10);
+	TestEqual(TEXT("Level zero uses current value multiplier before any change"), Upgrade->GetUpgradeValue(0), 5.f);
 	Upgrade->SetCostMultiplier(2.f);
 	TestEqual(TEXT("Current level retains previous cost multiplier"), Upgrade->GetCost(0), 10);
 	TestEqual(TEXT("Next level uses new cost multiplier"), Upgrade->GetCost(1), 40);

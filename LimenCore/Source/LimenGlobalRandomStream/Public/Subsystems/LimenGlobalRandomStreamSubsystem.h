@@ -42,7 +42,11 @@ public:
 	void SetSeedWithCurrentTime();
 	
 	/** @brief Returns a shared reference to the underlying stream. */
+	UE_DEPRECATED(5.5, "GetGlobalRandomStream() lets the stream escape its lock. Use WithLockedStream() instead.")
 	FRandomStreamRef GetGlobalRandomStream();
+
+	/** @brief Invokes the callback while holding the stream lock. The stream reference must not outlive the call. */
+	void WithLockedStream(TFunctionRef<void(FRandomStream&)> Callback);
 	
 	/** @brief Generates a random floating-point value in the stream's default range. */
 	float RandomFloat();

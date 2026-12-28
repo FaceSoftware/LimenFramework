@@ -40,8 +40,8 @@ void ULimenLoadingScreenWidget::NativeConstruct()
 		{
 			LevelTransition->OnPSOProgressUpdated.RemoveAll(this);
 			LevelTransition->OnLoadingCompleted.RemoveAll(this);
-			LevelTransition->OnPSOProgressUpdated.AddUObject(this, &ThisClass::PSOBatchingUpdated);
-			LevelTransition->OnLoadingCompleted.AddUObject(this, &ThisClass::LoadingCompleted);
+			LevelTransition->OnPSOProgressUpdated.AddUObject(this, &ThisClass::HandlePSOBatchingUpdated);
+			LevelTransition->OnLoadingCompleted.AddUObject(this, &ThisClass::HandleLoadingCompleted);
 		}
 	}
 }
@@ -66,6 +66,18 @@ void ULimenLoadingScreenWidget::PSOBatchingUpdated(const int32 Total, const int3
 
 void ULimenLoadingScreenWidget::LoadingCompleted()
 {
+}
+
+void ULimenLoadingScreenWidget::HandlePSOBatchingUpdated(int32 Total, int32 Left)
+{
+	PSOBatchingUpdated(Total, Left);
+	K2_OnPSOBatchingUpdated(Total, Left);
+}
+
+void ULimenLoadingScreenWidget::HandleLoadingCompleted()
+{
+	LoadingCompleted();
+	K2_OnLoadingCompleted();
 }
 
 void ULimenLoadingScreenWidget::ShowWidgetMethod()

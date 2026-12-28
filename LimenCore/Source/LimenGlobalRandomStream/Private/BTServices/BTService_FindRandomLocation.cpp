@@ -12,7 +12,6 @@ UBTService_FindRandomLocation::UBTService_FindRandomLocation()
 	MaxAttempts = 16;
 	MaxRadius = 10000;
 	MinRadius = 5000;
-	AcceptanceRadius = 100;
 
 #if WITH_EDITOR
 	bCanTickOnSearchStartBeExposed = true;
@@ -39,14 +38,15 @@ void UBTService_FindRandomLocation::TickNode(UBehaviorTreeComponent& OwnerComp, 
 	if (SearchOrigin.IsNone()) return;
 
 	const FName KeyName = SearchOrigin.SelectedKeyName;
-	const AActor* KeyAsActor = CastChecked<AActor>(OwnerComp.GetBlackboardComponent()->GetValueAsObject(KeyName));
+	const AActor* KeyAsActor = Cast<AActor>(OwnerComp.GetBlackboardComponent()->GetValueAsObject(KeyName));
+	if (KeyAsActor == nullptr) return;
 	const FVector SearchOriginVector = KeyAsActor->GetActorLocation();
 
 	FNavLocation Location;
 	bool bLocationFound = false;
 	for (int i = 0; i < MaxAttempts; ++i)
 	{
-		NavData->GetRandomReachablePointInRadius(SearchOriginVector, MaxRadius, Location);
+		if (!NavData->GetRandomReachablePointInRadius(SearchOriginVector, MaxRadius, Location)) continue;
 		if (FVector::DistSquared(SearchOriginVector, Location.Location) >= FMath::Square(MinRadius))
 		{
 			bLocationFound = true;

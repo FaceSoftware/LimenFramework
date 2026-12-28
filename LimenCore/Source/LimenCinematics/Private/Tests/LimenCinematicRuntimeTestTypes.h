@@ -47,8 +47,8 @@ class ALimenSequenceRuntimeTrigger : public ALimenLevelSequenceTrigger
 public:
 	/** Number of recorded trigger callbacks. */
 	int32 Triggers = 0;
-	/** Sets the sequence and disables level-start loading for the test. */
-	void Configure(ULevelSequence* Sequence) { LevelSequenceToPlay = Sequence; bLoadSequenceOnLevelStart = false; }
+	/** Sets the sequence and level-start loading, which is disabled unless requested. */
+	void Configure(ULevelSequence* Sequence, bool bLoadOnStart = false) { LevelSequenceToPlay = Sequence; bLoadSequenceOnLevelStart = bLoadOnStart; }
 	/** Returns the trigger's overlap box. */
 	UBoxComponent* GetBox() const { return TriggerBox; }
 	/** Invokes the sequence-finished path. */

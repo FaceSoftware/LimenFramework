@@ -46,6 +46,9 @@ public:
 	
 #pragma endregion
 	
+	/** Reapplies the applied value while keeping the pending value. */
+	virtual void ReapplySetting() override final;
+	
 #pragma region ILimenSaveObjectInterface
 	
 	/** Restores runtime values and validates the loaded value after deserialization. */

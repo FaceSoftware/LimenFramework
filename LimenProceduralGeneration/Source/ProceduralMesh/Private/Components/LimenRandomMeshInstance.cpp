@@ -9,6 +9,8 @@
 
 #include "Subsystems/LimenGlobalRandomStreamSubsystem.h"
 
+DEFINE_LOG_CATEGORY_STATIC(LogLimenRandomMeshInstance, Log, All);
+
 
 /** @brief Initializes defaults for random mesh instance generation. */
 ULimenRandomMeshInstance::ULimenRandomMeshInstance()
@@ -32,7 +34,14 @@ void ULimenRandomMeshInstance::StartSpawningInstances()
 	check(GlobalRandomStream)
 	
 	const uint32 RandomIndex = GlobalRandomStream->GetGlobalRandomStream()->RandRange(0, StaticMeshes.Num() - 1);
-	SetStaticMesh(StaticMeshes[RandomIndex].LoadSynchronous());
+	UStaticMesh* Mesh = StaticMeshes[RandomIndex].LoadSynchronous();
+	if (!Mesh)
+	{
+		UE_LOG(LogLimenRandomMeshInstance, Warning, TEXT("%s: StaticMeshes[%u] is unset or failed to load; keeping the current mesh and instances."),
+			*GetPathName(), RandomIndex);
+		return;
+	}
+	SetStaticMesh(Mesh);
 
 	InstanceAreaBoundingBox = FBox(GenerationParams.Origin, GenerationParams.Length);
 	

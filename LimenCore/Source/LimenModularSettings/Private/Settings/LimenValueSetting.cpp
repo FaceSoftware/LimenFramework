@@ -77,11 +77,39 @@ void ULimenValueSetting::SetDefaults()
 	MinValuePerChange = FMath::Pow(10.f, -DecimalsDisplayed);
 }
 
-/** @brief Restores the persisted numeric value after loading. */
+/** @brief Restores, validates and applies the persisted numeric value after loading. */
 void ULimenValueSetting::PostDataLoaded()
 {
-	CurrentSettingValue = AppliedSettingValue = FCString::Atof(*StringValue);
 	Super::PostDataLoaded();
+	
+	const float LoadedValue = FCString::Atof(*StringValue);
+	if (UNLIKELY(!IsValueValid(LoadedValue)))
+	{
+		ULimenCoreStatics::LimenLog(
+			this, FString::Printf(TEXT("Invalid saved value '%s' for '%s'"), *StringValue, *GetDisplayName().ToString()),
+			ELogType::Error);
+		
+		SetDefaultValue();
+	}
+	else
+	{
+		// The saved value counts as applied even if the setting can't be edited right now.
+		CurrentSettingValue = AppliedSettingValue = LoadedValue;
+		MarkUnapplied();
+		OnSettingUpdated.Broadcast(this);
+	}
+	
+	if (CanEdit())
+	{
+		ApplySetting();
+	}
+}
+
+/** @brief Reapplies the applied numeric value, restoring the pending value afterwards. */
+void ULimenValueSetting::ReapplySetting()
+{
+	TGuardValue<float> CurrentValueGuard(CurrentSettingValue, AppliedSettingValue);
+	Super::ReapplySetting();
 }
 
 /** @brief Persists the current value as the applied value. */

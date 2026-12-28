@@ -3,11 +3,25 @@
 
 #include "Widgets/LimenMenuWrapperWidget.h"
 
+#include "GameFramework/PlayerController.h"
+
 
 /** Initializes the prerequisite callback counter. */
 ULimenMenuWrapperWidget::ULimenMenuWrapperWidget()
 {
 	NumChecks = 0;
+}
+
+/** Hides the menu and restores game-only input. */
+void ULimenMenuWrapperWidget::ReturnToGame()
+{
+	HideWidget();
+	
+	if (APlayerController* PlayerController = GetOwningPlayer())
+	{
+		PlayerController->SetInputMode(FInputModeGameOnly());
+		PlayerController->SetShowMouseCursor(false);
+	}
 }
 
 /** Checks initialization after the player controller is bound. */
@@ -27,7 +41,8 @@ void ULimenMenuWrapperWidget::PawnBoundUpdated_Implementation(APawn* NewPawn)
 /** Signals initialization once both required binding callbacks have occurred. */
 void ULimenMenuWrapperWidget::CheckInitialization_Internal()
 {
-	if (++NumChecks == 2)
+	// Stop counting at the threshold so the uint8 cannot wrap around
+	if (NumChecks < 2 && ++NumChecks == 2)
 	{
 		OnWidgetInitialized();
 	}

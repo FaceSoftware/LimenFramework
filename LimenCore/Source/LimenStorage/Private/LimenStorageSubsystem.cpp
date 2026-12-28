@@ -7,6 +7,9 @@
 #include "LimenStorageSaveData.h"
 #include "BlueprintLibraries/LimenString.h"
 #include "Engine/GameInstance.h"
+#include "Engine/LocalPlayer.h"
+#include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
+#include "Kismet/GameplayStatics.h"
 #include "Subsystems/LimenSaveSubsystem.h"
 #include "UObject/Package.h"
 
@@ -14,20 +17,66 @@
 DEFINE_LOG_CATEGORY_STATIC(LogLimenStorage, Log, All);
 
 
+namespace
+{
+	/** @brief Builds the default save slot name from the context object's class path. */
+	FString MakeDefaultStorageSlotName(const UObject* Context)
+	{
+		FString SlotName = TEXT("LimenStorage") + Context->GetClass()->GetPathName();
+		SlotName.ReplaceInline(TEXT("/"), TEXT("_"));
+		SlotName.ReplaceInline(TEXT("."), TEXT("_"));
+		SlotName.ReplaceInline(TEXT(":"), TEXT("_"));
+		return SlotName;
+	}
+
+	/** @brief Builds the default slot name of a local player. Only secondary players get a suffix. */
+	FString MakeLocalPlayerStorageSlotName(const ULocalPlayer* LocalPlayer, const UObject* Context)
+	{
+		FString SlotName = MakeDefaultStorageSlotName(Context);
+		const FPlatformUserId UserId = LocalPlayer->GetPlatformUserId();
+		if (!UserId.IsValid())
+		{
+			// Without a platform user, the player index is the only way to tell players apart
+			const int32 PlayerIndex = LocalPlayer->GetGameInstance()->GetLocalPlayers().IndexOfByKey(LocalPlayer);
+			if (PlayerIndex > 0)
+			{
+				SlotName += FString::Printf(TEXT("_Player%d"), PlayerIndex);
+			}
+		}
+		else if (UserId != IPlatformInputDeviceMapper::Get().GetPrimaryPlatformUser())
+		{
+			SlotName += FString::Printf(TEXT("_User%d"), UserId.GetInternalId());
+		}
+		return SlotName;
+	}
+}
+
+
 FLimenStorageSubsystem::FLimenStorageSubsystem()
 	: StorageType(EStorageType::Static), bHasSavedData(false)
 {
 	LoadFunctorMap.Add(EStorageType::Static, [&] (const UClass* Class, FObjectSaveData& Data)
 		{
-			const TStrongObjectPtr<ULimenStorageItem>* ItemPtr = StorageItems.FindByPredicate(
-				[this, &Class] (const TStrongObjectPtr<ULimenStorageItem>& Test)
+			TArray<ULimenStorageItem*> Candidates;
+			for (const TStrongObjectPtr<ULimenStorageItem>& Item : StorageItems)
+			{
+				if (IsValid(Item.Get()) && Item->GetClass() == Class && Item->ShouldLoadData())
 				{
-					return IsValid(Test.Get()) && Test->GetClass() == Class && Test->ShouldLoadData();
+					Candidates.Add(Item.Get());
+				}
+			}
+			
+			// A lone candidate takes the record; items sharing a class are matched by identifier
+			ULimenStorageItem* const* ItemPtr = Candidates.Num() == 1
+				? Candidates.GetData()
+				: Candidates.FindByPredicate([&Data] (const ULimenStorageItem* Test)
+				{
+					return Test->GetUniqueDeterministicId() == Data.GetDeterministicId();
 				});
 			
 			if (ItemPtr)
 			{
-				Data.LoadData(ItemPtr->Get());
+				Data.LoadData(*ItemPtr);
 			}
 		});
 	
@@ -59,10 +108,7 @@ void FLimenStorageSubsystem::InitializeStorage(ULimenSaveSubsystem* InSaveSubsys
 	bHasSavedData = false;
 	if (SaveDataName.IsEmpty() && IsValid(InContextObject))
 	{
-		SaveDataName = TEXT("LimenStorage") + InContextObject->GetClass()->GetPathName();
-		SaveDataName.ReplaceInline(TEXT("/"), TEXT("_"));
-		SaveDataName.ReplaceInline(TEXT("."), TEXT("_"));
-		SaveDataName.ReplaceInline(TEXT(":"), TEXT("_"));
+		SaveDataName = MakeDefaultStorageSlotName(InContextObject);
 	}
 	if (SaveDataName.IsEmpty())
 	{
@@ -80,6 +126,14 @@ void FLimenStorageSubsystem::InitializeStorage(ULimenSaveSubsystem* InSaveSubsys
 	bHasSavedData = CurrentSaveData.IsValid();
 	if (!bHasSavedData)
 	{
+		// ULimenSaveSubsystem stores slots under user index 0
+		if (UGameplayStatics::DoesSaveGameExist(SaveDataName, 0))
+		{
+			UE_LOG(LogLimenStorage, Error, TEXT("Slot '%s' exists but cannot be loaded as storage data; persistence is disabled."), *SaveDataName);
+			// Without a save subsystem, neither Save() nor teardown can overwrite the slot
+			SaveSubsystemWeakPtr.Reset();
+			return;
+		}
 		// No previous save, create an initial save
 		Save_Internal();
 	}
@@ -282,6 +336,19 @@ void FLimenStorageSubsystem::Load_Internal()
 	if (!CurrentSaveData.IsValid()) { return; }
 	const FLoadFunctor& LoadFunctor = GetLoadFunctor();
 	if (!LoadFunctor) { return; }
+	
+	if (GetStorageType() == EStorageType::Dynamic)
+	{
+		// The snapshot replaces all saveable items; iterate a copy because RemoveItem mutates the registry
+		const TArray<TStrongObjectPtr<ULimenStorageItem>> PreviousItems = StorageItems;
+		for (const TStrongObjectPtr<ULimenStorageItem>& Item : PreviousItems)
+		{
+			if (IsValid(Item.Get()) && Item->ShouldSaveData())
+			{
+				RemoveItem(Item.Get());
+			}
+		}
+	}
 		
 	const uint32 NumberOfItems = CurrentSaveData->GetObjectSaveDataCount();
 	for (uint32 i = 0; i < NumberOfItems; ++i)
@@ -336,6 +403,11 @@ void ULimenLocalPlayerStorageSubsystem::Initialize(FSubsystemCollectionBase& Col
 	check(GameInst)
 	ULimenSaveSubsystem* SaveSubsystem = GameInst->GetSubsystem<ULimenSaveSubsystem>();
 	check(SaveSubsystem)
+	
+	if (SaveDataName.IsEmpty())
+	{
+		SaveDataName = MakeLocalPlayerStorageSlotName(LocalPlayer, this);
+	}
 	
 	InitializeStorage(SaveSubsystem, this);
 }

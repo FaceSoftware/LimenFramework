@@ -30,8 +30,11 @@ void ULimenCreditsComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-	CurrentCredits = StartingCredits;
-	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, CurrentCredits, this)
+	if (GetOwner() && GetOwner()->HasAuthority())
+	{
+		CurrentCredits = static_cast<int64>(StartingCredits);
+		MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, CurrentCredits, this)
+	}
 }
 
 void ULimenCreditsComponent::DepositCredits(const int64 NewCredits)
@@ -39,7 +42,12 @@ void ULimenCreditsComponent::DepositCredits(const int64 NewCredits)
 	check(GetOwner() && GetOwner()->HasAuthority())
 
 	const int64 FlooredCredits = FMath::FloorToInt64(static_cast<double>(Multiplier) * static_cast<double>(NewCredits));
-	CurrentCredits += static_cast<uint64>(FlooredCredits);
+	if (FlooredCredits <= 0)
+	{
+		return;
+	}
+
+	CurrentCredits += FlooredCredits;
 	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, CurrentCredits, this)
 
 	CreditsUpdated();
@@ -54,7 +62,7 @@ bool ULimenCreditsComponent::WithdrawCredits(const int64 OutCredits)
 		return false;
 	}
 
-	if (!bAllowNegativeBalance && CurrentCredits < static_cast<uint64>(OutCredits))
+	if (!bAllowNegativeBalance && CurrentCredits < OutCredits)
 	{
 		return false;
 	}
@@ -67,7 +75,7 @@ bool ULimenCreditsComponent::WithdrawCredits(const int64 OutCredits)
 
 FString ULimenCreditsComponent::GetCreditsString() const
 {
-	return FString::Printf(TEXT("%llu"), CurrentCredits);
+	return FString::Printf(TEXT("%lld"), CurrentCredits);
 }
 
 int64 ULimenCreditsComponent::GetCredits() const
@@ -78,13 +86,13 @@ int64 ULimenCreditsComponent::GetCredits() const
 void ULimenCreditsComponent::SetStartingCredits(const int32 NewStartingCredits)
 {
 	check(GetOwner() && GetOwner()->HasAuthority())
-	StartingCredits = NewStartingCredits;
+	StartingCredits = static_cast<uint64>(FMath::Max(NewStartingCredits, 0));
 }
 
 void ULimenCreditsComponent::SetCreditsMultiplier(const float NewMultiplier)
 {
 	check(GetOwner() && GetOwner()->HasAuthority())
-	Multiplier = NewMultiplier;
+	Multiplier = FMath::Max(NewMultiplier, 0.f);
 }
 
 void ULimenCreditsComponent::CreditsUpdated()
