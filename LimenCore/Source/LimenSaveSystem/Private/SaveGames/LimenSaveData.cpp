@@ -10,6 +10,55 @@
 #include "Serialization/ObjectAndNameAsStringProxyArchive.h"
 
 
+FObjectSaveData::FObjectSaveData(UObject* InObject)
+{
+	SaveObjectData(InObject);
+}
+
+void FObjectSaveData::SaveObjectData(UObject* InObject)
+{
+	ByteData.Empty();
+
+	ILimenSaveObjectInterface* SaveObjectInterface = Cast<ILimenSaveObjectInterface>(InObject);
+	check(SaveObjectInterface != nullptr);
+
+	SaveObjectInterface->PreDataSaved();
+		
+	FMemoryWriter Writer(ByteData);
+	FObjectAndNameAsStringProxyArchive Archive(Writer, true);
+	Archive.ArIsSaveGame = true;
+	InObject->Serialize(Archive);
+	ObjectClass = FSoftClassPath(InObject->GetClass());
+	DeterministicId = SaveObjectInterface->GetUniqueDeterministicId();
+
+	SaveObjectInterface->PostDataSaved();
+}
+
+bool FObjectSaveData::LoadData(UObject* OutObject)
+{
+	ILimenSaveObjectInterface* ObjectSaveInterface = Cast<ILimenSaveObjectInterface>(OutObject);
+	UClass* SavedClass = ObjectClass.TryLoadClass<UObject>();
+	if (!ObjectSaveInterface || !SavedClass || !OutObject->IsA(SavedClass) || ByteData.IsEmpty())
+	{
+		return false;
+	}
+		
+	FMemoryReader Reader(ByteData);
+	FObjectAndNameAsStringProxyArchive Archive(Reader, true);
+	Archive.ArIsSaveGame = true;
+	
+	ObjectSaveInterface->PreDataLoaded();
+	OutObject->Serialize(Archive);
+	if (Archive.IsError()) { return false; }
+	ObjectSaveInterface->PostDataLoaded();
+	return true;
+}
+
+const FSoftClassPath& FObjectSaveData::GetObjectClass() const
+{
+	return ObjectClass;
+}
+
 FActorSaveData::FActorSaveData(AActor* SaveActor)
 {	
 	SaveActorData(SaveActor);
@@ -50,7 +99,7 @@ FName FActorSaveData::GetDeterministicId() const
 	return DeterministicId;
 }
 
-void FActorSaveData::LoadData(AActor* Actor) const
+void FActorSaveData::LoadData(AActor* Actor)
 {
 	if (!Actor) return;
 
@@ -94,28 +143,26 @@ void FActorSaveData::SetActorName(const FName& InActorName)
 
 void FActorSaveData::SaveActorData(AActor* InActor)
 {
-	ILimenSaveObjectInterface* SaveObjectInterface = Cast<ILimenSaveObjectInterface>(InActor);
+	TScriptInterface<ILimenSaveObjectInterface> SaveObjectInterface(InActor);
 	check(SaveObjectInterface != nullptr);
-
-	SaveObjectInterface->PreDataSaved();
-
+	
 	TArray<uint8> NewByteData;
 	FMemoryWriter Writer(NewByteData);
 
 	FObjectAndNameAsStringProxyArchive Archive(Writer, true);
 	Archive.ArIsSaveGame = true;
 
+	SaveObjectInterface->PreDataSaved();
 	InActor->Serialize(Archive);
 	SetByteData(NewByteData);
 	SetActorTransform(InActor->GetTransform());
 	SetActorName(InActor->GetFName());
 	ActorClass = InActor->GetClass(); 
 	DeterministicId = SaveObjectInterface->GetUniqueDeterministicId();
-
 	SaveObjectInterface->PostDataSaved();
 }
 
-void FActorSaveData::LoadActorData(AActor* InActor) const
+bool FActorSaveData::LoadActorData(AActor* InActor)
 {
 	ILimenSaveObjectInterface* ObjectSaveInterface = Cast<ILimenSaveObjectInterface>(InActor);
 	check(ObjectSaveInterface != nullptr);
@@ -127,6 +174,7 @@ void FActorSaveData::LoadActorData(AActor* InActor) const
 	ObjectSaveInterface->PreDataLoaded();
 	InActor->Serialize(Archive);
 	ObjectSaveInterface->PostDataLoaded();
+	return true;
 }
 
 int ULimenSaveData::AddActorSaveData(const FActorSaveData& ActorSaveData)

@@ -34,6 +34,7 @@ public class LimenCore : ModuleRules
 				"RHI",
 				"InputCore",
 				"NetCore",
+				"CinematicCamera",
 			}
 		);
 		

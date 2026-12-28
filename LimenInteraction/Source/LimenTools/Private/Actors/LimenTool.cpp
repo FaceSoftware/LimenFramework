@@ -26,14 +26,16 @@ void ALimenTool::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (bStartActive)
-	{
-		ToolActivated();
-	}
-	else
+	if (!bStartActive || !ActivateTool())
 	{
 		ToolDeactivated();
 	}
+}
+
+void ALimenTool::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	DeactivateTool();
+	Super::EndPlay(EndPlayReason);
 }
 
 bool ALimenTool::ActivateTool()

@@ -7,151 +7,154 @@
 #include "Interfaces/LimenSaveObjectInterface.h"
 #include "Serialization/MemoryReader.h"
 #include "Serialization/MemoryWriter.h"
-#include "Serialization/ObjectAndNameAsStringProxyArchive.h"
 #include "LimenSaveData.generated.h"
 
 
+/** @brief Serialized object payload and identity stored in a save game. */
 USTRUCT()
 struct LIMENSAVESYSTEM_API FObjectSaveData
 {
 	GENERATED_BODY()
 	
-public:
+public:	
+	/** @brief Creates an empty object save record. */
 	FObjectSaveData() = default;
+	/** @brief Destroys this object save record. */
 	~FObjectSaveData() = default;
 
-	explicit FObjectSaveData(UObject* InObject)
-	{
-		SaveObjectData(InObject);
-	}
+	/** @brief Captures saveable data and identity from an object. */
+	explicit FObjectSaveData(UObject* InObject);
 	
-	void SaveObjectData(UObject* InObject)
-	{
-		ByteData.Empty();
-
-		ILimenSaveObjectInterface* SaveObjectInterface = Cast<ILimenSaveObjectInterface>(InObject);
-		check(SaveObjectInterface != nullptr);
-
-		SaveObjectInterface->PreDataSaved();
-		
-		FMemoryWriter Writer(ByteData);
-		FObjectAndNameAsStringProxyArchive Archive(Writer, true);
-		Archive.ArIsSaveGame = true;
-		InObject->Serialize(Archive);
-		ObjectClass = FSoftClassPath(InObject->GetClass());
-		DeterministicId = SaveObjectInterface->GetUniqueDeterministicId();
-
-		SaveObjectInterface->PostDataSaved();
-	}
+	/** @brief Serializes saveable data from the specified object. */
+	void SaveObjectData(UObject* InObject);	
+	/** @brief Applies this record to an object. @return True if data was loaded. */
+	bool LoadData(UObject* OutObject);
+	/** @brief Returns the saved object's class path. */
+	const FSoftClassPath& GetObjectClass() const;
 	
-	void LoadData(UObject* OutObject) const
-	{
-		ILimenSaveObjectInterface* ObjectSaveInterface = Cast<ILimenSaveObjectInterface>(OutObject);
-		check(ObjectSaveInterface != nullptr);
-		// Do not empty byte data! Big mistake...
-
-		ObjectSaveInterface->PreDataLoaded();
-		
-		FMemoryReader Reader(ByteData);
-		FObjectAndNameAsStringProxyArchive Archive(Reader, true);
-		Archive.ArIsSaveGame = true;
-		OutObject->Serialize(Archive);
-		
-		ObjectSaveInterface->PostDataLoaded();
-	}
-
-	const FSoftClassPath& GetObjectClass() const
-	{
-		return ObjectClass;
-	}
-
-
 private:
+	/** @brief Serialized bytes representing the object's SaveGame properties. */
 	UPROPERTY(SaveGame)
 	TArray<uint8> ByteData;
+	/** @brief Class path of the object represented by this record. */
 	UPROPERTY(SaveGame)
 	FSoftClassPath ObjectClass;
+	/** @brief Stable identifier of the saved object. */
 	UPROPERTY(SaveGame)
 	FName DeterministicId;
 };
 
+/** @brief Serialized actor state, transform, class, name, and identity. */
 USTRUCT()
 struct LIMENSAVESYSTEM_API FActorSaveData
 {
 	GENERATED_BODY()
 	
 public:
+	/** @brief Creates an empty actor save record. */
 	FActorSaveData() = default;
+	/** @brief Destroys this actor save record. */
 	~FActorSaveData() = default;
+	/** @brief Captures the actor's saveable state and metadata. */
 	explicit FActorSaveData(AActor* SaveActor);
+	/** @brief Returns the actor transform captured in this record. */
 	FTransform GetActorTransform() const;
+	/** @brief Returns the saved actor name. */
 	FName GetActorName() const;
+	/** @brief Returns the saved actor class. */
 	UClass* GetActorClass() const;
+	/** @brief Returns the stable identifier of the saved actor. */
 	FName GetDeterministicId() const;
 	
 	/**
-	 * 
-	 * @param Actor Actor to load the data to
+	 * @brief Applies this record's data to an actor.
+	 * @param Actor Actor that receives the saved data.
 	 */
-	void LoadData(AActor* Actor) const;
+	void LoadData(AActor* Actor);
 
+	/** @brief Compares this record with another actor save record. */
 	bool operator==(const FActorSaveData& Other) const;
+	/** @brief Tests whether this record represents the specified actor. */
 	bool operator==(AActor* Other) const;
+	/** @brief Returns whether this record contains a valid actor entry. */
 	bool IsValid() const;
+	/** @brief Converts this record to its validity state. */
 	explicit operator bool() const;
+	/** @brief Returns whether this record is invalid. */
 	bool operator!() const;
 
 protected:
+	/** @brief Returns the serialized actor property bytes. */
 	const TArray<uint8>& GetByteData() const;
+	/** @brief Replaces the serialized actor property bytes. */
 	void SetByteData(const TArray<uint8>& NewData);
 
+	/** @brief Sets the saved actor transform. */
 	void SetActorTransform(const FTransform& InActorTransform);
 
+	/** @brief Sets the saved actor name. */
 	void SetActorName(const FName& InActorName);
 
+	/** @brief Captures saveable properties from an actor. */
 	void SaveActorData(AActor* InActor);
-	void LoadActorData(AActor* InActor) const;
+	/** @brief Applies saved properties to an actor. @return True if loading succeeded. */
+	bool LoadActorData(AActor* InActor);
 
 private:
+	/** @brief Serialized bytes representing the actor's SaveGame properties. */
 	UPROPERTY(SaveGame)
 	TArray<uint8> ByteData;
+	/** @brief Transform captured for the actor. */
 	UPROPERTY(SaveGame)
 	FTransform ActorTransform;
+	/** @brief Name captured for the actor. */
 	UPROPERTY(SaveGame)
 	FName ActorName;
+	/** @brief Class captured for the actor. */
 	UPROPERTY(SaveGame)
 	TObjectPtr<UClass> ActorClass;
+	/** @brief Stable identifier used to match the actor to saved data. */
 	UPROPERTY(SaveGame)
 	FName DeterministicId;
 };
 
 
+/** @brief Save-game object containing actor and object save records. */
 UCLASS()
 class LIMENSAVESYSTEM_API ULimenSaveData : public USaveGame
 {
 	GENERATED_BODY()
 
 public:
+	/** @brief Finds actor data by actor name. */
 	bool GetActorSaveData(const FName& ActorName, FActorSaveData& OutSaveData) const;
+	/** @brief Finds actor data by array index. */
 	bool GetActorSaveData(const int Index, FActorSaveData& OutSaveData) const;
+	/** @brief Returns the number of actor records. */
 	uint32 GetActorSaveDataCount() const;
 	
+	/** @brief Finds object data by array index. */
 	bool GetObjectSaveData(const int32 Index, FObjectSaveData& OutSaveData) const;
+	/** @brief Returns the number of object records. */
 	uint32 GetObjectSaveDataCount() const;
-
-	int AddActorSaveData(const FActorSaveData& ActorSaveData);
-	int AddActorSaveData(AActor* ActorSaveData);
-
-	int AddObjectSaveData(const FObjectSaveData& ObjectSaveData);
-	int AddObjectSaveData(UObject* ObjectSaveData);
 	
+	/** @brief Adds an actor save record and returns its index. */
+	int32 AddActorSaveData(const FActorSaveData& ActorSaveData);
+	/** @brief Captures an actor and adds its save record. */
+	int32 AddActorSaveData(AActor* ActorSaveData);
+	
+	/** @brief Adds an object save record and returns its index. */
+	int32 AddObjectSaveData(const FObjectSaveData& ObjectSaveData);
+	/** @brief Captures an object and adds its save record. */
+	int32 AddObjectSaveData(UObject* ObjectSaveData);
 	
 protected:
-	
-private:
+	/** @brief Actor records contained in this save game. */
 	UPROPERTY()
 	TArray<FActorSaveData> ActorSaveDataList;
+	/** @brief Object records contained in this save game. */
 	UPROPERTY()
 	TArray<FObjectSaveData> ObjectSaveDataList;
 	
+private:
 };

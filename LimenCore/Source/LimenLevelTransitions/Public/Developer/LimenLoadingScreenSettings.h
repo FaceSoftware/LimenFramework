@@ -7,9 +7,11 @@
 #include "Subsystems/LimenGlobalRandomStreamSubsystem.h"
 #include "LimenLoadingScreenSettings.generated.h"
 
+class ULimenLoadingScreenLiaison;
 class ULimenLoadingScreenParameters;
 /**
- * 
+ * @brief Project settings configuring the loading screen system.
+ * Selects the liaison backend class and maps worlds to their loading screen parameters.
  */
 UCLASS(Config="Limen")
 class LIMENLEVELTRANSITIONS_API ULimenLoadingScreenSettings : public UDeveloperSettings
@@ -17,58 +19,46 @@ class LIMENLEVELTRANSITIONS_API ULimenLoadingScreenSettings : public UDeveloperS
 	GENERATED_BODY()
 
 public:	
+	/** @brief Liaison backend class that drives loading screens; defaults to the movie player implementation. */
+	UPROPERTY(EditAnywhere, Config)
+	TSoftClassPtr<ULimenLoadingScreenLiaison> LoadingScreenLiaison = ULimenMoviePlayerLoadingScreenLiaison::StaticClass();
+	/** @brief Per-world loading screen parameters; worlds not listed use DefaultLoadingScreen. */
 	UPROPERTY(EditAnywhere, Config)
 	TMap<TSoftObjectPtr<UWorld>, TSoftObjectPtr<ULimenLoadingScreenParameters>> LoadingScreens;
+	/** @brief Fallback loading screen parameters used when a world has no specific entry. */
 	UPROPERTY(EditAnywhere, Config)
 	TSoftObjectPtr<ULimenLoadingScreenParameters> DefaultLoadingScreen;
+
+#if WITH_EDITORONLY_DATA
 	
+	/** @brief Whether the transition subsystem (and loading screens) should be created in the editor. */
 	UPROPERTY(EditAnywhere, Config)
-	FVector SilentLocation;
+	bool bDisplayLoadingScreenInEditor;
+	
+#endif
 
-	UPROPERTY(EditAnywhere, Config)
-	TArray<FText> Hints;
-
+	/** @brief Sets the settings category and defaults. */
 	ULimenLoadingScreenSettings()
 	{
 		CategoryName = TEXT("Game");
 		SectionName = TEXT("Limen - Loading Screens");
-		SilentLocation = FVector(1000000.0);
-	}
-	
-	UFUNCTION(BlueprintCallable, Category="Limen|Level Transitions|Hints", meta=(ExpandBoolAsExecs="ReturnValue"))
-	static UPARAM(DisplayName="Success") bool GetRandomHint(FText& OutHint)
-	{
-		const auto* HintsSettings = GetDefault<ULimenLoadingScreenSettings>();
-		if (HintsSettings->Hints.IsEmpty())
-		{
-			return false;
-		}
-		
-		if (!OutHint.IsEmpty())
-		{
-			OutHint = FText::FromString(TEXT(""));
-		}
-		
-		auto* RandomInstanceSubsystem = ULimenGlobalRandomStreamSubsystem::Get();
-		if (RandomInstanceSubsystem == nullptr)
-		{
-			return false;
-		}
-		const uint32 Max = HintsSettings->Hints.Num() - 1;
-		const uint32 RandomIndex = RandomInstanceSubsystem->RandomIntRange(Max, 0);
-		OutHint = HintsSettings->Hints[RandomIndex];
-		return true;
+#if WITH_EDITOR
+		bDisplayLoadingScreenInEditor = true;
+#endif
 	}
 
 #if WITH_EDITOR
+	/** @brief Returns the section display text for the settings UI. */
 	virtual FText GetSectionText() const override
 	{
 		return FText::FromName(SectionName);
 	}
 	
+	/** @brief Returns the section description shown in the settings UI. */
 	virtual FText GetSectionDescription() const override
 	{
 		return FText::FromString(TEXT("Configure loading screens when loading specific maps"));
 	}
 #endif
 };
+

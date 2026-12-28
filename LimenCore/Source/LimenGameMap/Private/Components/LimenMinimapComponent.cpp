@@ -25,15 +25,11 @@ void ULimenMinimapComponent::InitializeComponent()
 {
 	Super::InitializeComponent();
 
-	if (!RenderTargetMaterial.IsNull())
+	if (!SceneCaptureComponent.IsValid())
 	{
-		auto* Instance = UMaterialInstanceDynamic::Create(RenderTargetMaterial.LoadSynchronous(),
-										 				  this,
-										 				  TEXT("MiniMapMaterial"));
-
-		RenderTargetMaterialInstance = TStrongObjectPtr(Instance);
-		RenderTargetMaterialInstance->SetTextureParameterValue(MaterialParameter, SceneCaptureComponent->TextureTarget.Get());
+		SceneCaptureComponent = TStrongObjectPtr(NewObject<USceneCaptureComponent2D>(this));
 	}
+	OwnerHalfHeight = 0.f;
 
 	if (GetOwner())
 	{
@@ -41,7 +37,10 @@ void ULimenMinimapComponent::InitializeComponent()
 		GetOwner()->GetActorBounds(true, Origin, Extent, false);
 		OwnerHalfHeight = Extent.Z;
 
-		SceneCaptureComponent->AttachToComponent(GetOwner()->GetRootComponent(), FAttachmentTransformRules::KeepRelativeTransform);
+		if (USceneComponent* Root = GetOwner()->GetRootComponent())
+		{
+			SceneCaptureComponent->AttachToComponent(Root, FAttachmentTransformRules::KeepRelativeTransform);
+		}
 	}
 	SceneCaptureComponent->SetRelativeRotation(FVector::DownVector.Rotation());
 	SceneCaptureComponent->ProjectionType = ECameraProjectionMode::Orthographic;
@@ -50,6 +49,17 @@ void ULimenMinimapComponent::InitializeComponent()
 	SceneCaptureComponent->ClipPlaneNormal = FVector::DownVector;
 	SceneCaptureComponent->ClipPlaneBase = FVector::ZeroVector;
 	SceneCaptureComponent->ClipPlaneBase.Z = MiniMapRootOffset.Z - OwnerHalfHeight;
+
+	RenderTargetMaterialInstance.Reset();
+	if (UMaterialInterface* Material = RenderTargetMaterial.LoadSynchronous())
+	{
+		auto* Instance = UMaterialInstanceDynamic::Create(Material, this, TEXT("MiniMapMaterial"));
+		RenderTargetMaterialInstance = TStrongObjectPtr(Instance);
+		if (Instance)
+		{
+			Instance->SetTextureParameterValue(MaterialParameter, SceneCaptureComponent->TextureTarget.Get());
+		}
+	}
 }
 
 void ULimenMinimapComponent::UninitializeComponent()
@@ -57,6 +67,10 @@ void ULimenMinimapComponent::UninitializeComponent()
 	Super::UninitializeComponent();
 
 	RenderTargetMaterialInstance.Reset();
+	if (SceneCaptureComponent.IsValid())
+	{
+		SceneCaptureComponent->DestroyComponent();
+	}
 	SceneCaptureComponent.Reset();
 }
 

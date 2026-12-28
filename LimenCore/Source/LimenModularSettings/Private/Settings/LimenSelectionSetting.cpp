@@ -5,96 +5,166 @@
 
 #include "BlueprintLibraries/LimenCoreStatics.h"
 
+#define LOCTEXT_NAMESPACE "Settings"
 
-const FString ULimenSelectionSetting::EnabledString = TEXT("Enabled");
-const FString ULimenSelectionSetting::DisabledString = TEXT("Disabled");
 
+/** @brief Initializes the default selection identifier. */
 ULimenSelectionSetting::ULimenSelectionSetting()
-{
-	DefaultSelection = TEXT("DefaultSelection");
+{	
+	DefaultSelectionId = TEXT("DefaultSelection");
 }
 
-const TArray<FString>& ULimenSelectionSetting::GetSettingValues() const
+/** @brief Selects a value by its identifier. */
+bool ULimenSelectionSetting::SetNewValue(const FName& ValueId)
+{
+	FSelectionSettingEntry Entry;
+	Entry.Id = ValueId;
+	return SetNewValue(Entry);
+}
+
+/** @brief Returns all available selection entries. */
+const TArray<FSelectionSettingEntry>& ULimenSelectionSetting::GetSettingValues() const &
 {
 	return PossibleSelections;
 }
 
-FString ULimenSelectionSetting::GetCurrentValue() const
+/** @brief Returns the current, potentially unapplied, selection. */
+FSelectionSettingEntry ULimenSelectionSetting::GetCurrentValue() const
 {
-	return CurrentSelection;
+	return FSelectionSettingEntry(CurrentSelection);
 }
 
-FString ULimenSelectionSetting::GetPreviousValue() const
+/** @brief Returns the selection most recently applied. */
+FSelectionSettingEntry ULimenSelectionSetting::GetAppliedValue() const
 {
-	return PreviousSelection;
+	return FSelectionSettingEntry(AppliedSelection);
 }
 
-FString ULimenSelectionSetting::GetAppliedValue() const
+/** @brief Checks whether an entry is one of the configured selections. */
+bool ULimenSelectionSetting::IsValueValid(const FSelectionSettingEntry& Test)
 {
-	return AppliedSelection;
+	return PossibleSelections.Contains(Test);
 }
 
-bool ULimenSelectionSetting::IsValueValid(const FString& Test)
+/** @brief Validates and stores a new selection, notifying listeners on success. */
+bool ULimenSelectionSetting::SetNewValue(const FSelectionSettingEntry& NewValue)
 {
-	for (const auto& Selection : PossibleSelections)
+	if (UNLIKELY(!CanEdit() || !IsValueValid(NewValue)))
 	{
-		if (Selection.Equals(Test))
-		{
-			return true;
-		}
-	}
-	return false;
-}
-
-bool ULimenSelectionSetting::CanEdit() const
-{
-	return true;
-}
-
-bool ULimenSelectionSetting::SetNewValue(const FString& NewSelection)
-{
-	if (!TLimenEditableSetting<FString>::SetNewValue(NewSelection))
-	{
-		ULimenCoreStatics::LimenLog(this, FString::Printf(TEXT("Error setting '%s' to '%s'"), *GetDisplayName().ToString(), *NewSelection), ELogType::Error);
+		ULimenCoreStatics::LimenLog(this, FString::Printf(TEXT("Error setting '%s' to '%s'"),
+			*GetDisplayName().ToString(), *NewValue.DisplayTextToString()), ELogType::Error);
 		return false;
 	}
 	
-	SetIsApplied(false);
-	PreviousSelection = CurrentSelection;
-	CurrentSelection = NewSelection;
-	OnSettingUpdated.Broadcast(this);
+	CurrentSelection = NewValue.Id;
+	MarkUnapplied();
+	GetOnSettingUpdated().Broadcast(this);
 	return true;
 }
 
-void ULimenSelectionSetting::SetDefaults()
-{
-	Super::SetDefaults();
-	
-	PreviousSelection = CurrentSelection;
-}
-
-void ULimenSelectionSetting::SetDefaultValue()
-{
-	PreviousSelection = CurrentSelection;
-	CurrentSelection = DefaultSelection;
-
-	Super::SetDefaultValue();
-}
-
+/** @brief Restores and applies the saved selection after data is loaded. */
 void ULimenSelectionSetting::PostDataLoaded()
 {
-	PreviousSelection = CurrentSelection = AppliedSelection;	
 	Super::PostDataLoaded();
-}
-
-bool ULimenSelectionSetting::IsEnabled() const
-{
-	return CurrentSelection == EnabledString;
-}
-
-void ULimenSelectionSetting::ApplyCurrentSetting(bool bUserRequest)
-{
-	Super::ApplyCurrentSetting(bUserRequest);
 	
-	AppliedSelection = GetCurrentValue();
+	const FSelectionSettingEntry* ValuePtr = PossibleSelections.FindByKey(AppliedSelection);
+	if (UNLIKELY(!ValuePtr))
+	{
+		LimenLog(this, FString::Printf(TEXT("Unable to find value with id '%s'"),
+			*DefaultSelectionId.ToString()), ELogType::Error);
+		
+		SetDefaultValue();
+	}
+	else
+	{
+		SetNewValue(*ValuePtr);
+	}
+	ApplySetting();
 }
+
+/** @brief Copies the current selection into the applied-value state. */
+void ULimenSelectionSetting::StoreAppliedValueFromCurrentValue()
+{
+	// Super::StoreAppliedValueFromCurrentValue();
+	AppliedSelection = CurrentSelection;
+}
+
+/** @brief Sets the current selection identifier to its configured default. */
+void ULimenSelectionSetting::SetDefaultValueImplementation()
+{
+	// Super::SetDefaultValueImplementation();
+	CurrentSelection = DefaultSelectionId;
+}
+
+/** @brief Creates a toggle setting with enabled and disabled choices. */
+ULimenToggleSetting::ULimenToggleSetting()
+{
+	EnabledEntry = FSelectionSettingEntry(LOCTEXT("ToggleSettingEnabled", "Enabled"), LOCTEXT("ToggleSettingEnabledDescription", "Enables this setting."));
+	PossibleSelections.Push(EnabledEntry);
+	
+	DisabledEntry = FSelectionSettingEntry(LOCTEXT("ToggleSettingDisabled", "Disabled"), LOCTEXT("ToggleSettingDisabledDescription", "Disables this setting."));
+	PossibleSelections.Push(DisabledEntry);
+	
+	DefaultSelectionId = EnabledEntry.Id;
+}
+
+/** @brief Returns whether the applied toggle value is enabled. */
+bool ULimenToggleSetting::IsEnabled() const
+{
+	return GetAppliedValue() == EnabledEntry;
+}
+
+/** @brief Sets the pending toggle value. */
+bool ULimenToggleSetting::SetNewToggleValue(const bool bNewValue)
+{
+	return SetNewValue(bNewValue ? EnabledEntry.Id : DisabledEntry.Id);
+}
+
+/** @brief Sets the enabled choice description from localized text. */
+void ULimenToggleSetting::SetEnabledEntryDescription(const FText& InText)
+{
+	EnabledEntry.SettingEntryDescriptionText = InText;
+}
+
+/** @brief Sets the enabled choice description from a string. */
+void ULimenToggleSetting::SetEnabledEntryDescription(const FString& InTextString)
+{
+	EnabledEntry.SettingEntryDescriptionText = FText::FromString(InTextString);
+}
+
+/** @brief Sets the disabled choice description from localized text. */
+void ULimenToggleSetting::SetDisabledEntryDescription(const FText& InText)
+{
+	DisabledEntry.SettingEntryDescriptionText = InText;
+}
+
+/** @brief Sets the disabled choice description from a string. */
+void ULimenToggleSetting::SetDisabledEntryDescription(const FString& InTextString)
+{
+	DisabledEntry.SettingEntryDescriptionText = FText::FromString(InTextString);
+}
+
+
+///
+///
+///
+
+
+
+/** @brief Converts a boolean state to its corresponding selection entry. */
+FSelectionSettingEntry ULimenToggleSetting::FormatSetting(const bool bEnabled) const
+{
+	check(PossibleSelections.Contains(EnabledEntry))
+	check(PossibleSelections.Contains(DisabledEntry))
+	return bEnabled ? EnabledEntry : DisabledEntry;
+}
+
+/** @brief Converts a selection entry to its boolean state. */
+bool ULimenToggleSetting::UnFormatSetting(const FSelectionSettingEntry& Selection) const
+{
+	check(PossibleSelections.FindByKey(Selection.Id) != nullptr)
+	return Selection == EnabledEntry;
+}
+
+
+#undef LOCTEXT_NAMESPACE

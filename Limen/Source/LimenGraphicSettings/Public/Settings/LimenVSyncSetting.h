@@ -6,25 +6,19 @@
 #include "Settings/LimenSelectionSetting.h"
 #include "LimenVSyncSetting.generated.h"
 
-/**
- * 
- */
+/** Toggles vertical synchronization. */
 UCLASS()
-class LIMENGRAPHICSETTINGS_API ULimenVSyncSetting : public ULimenSelectionSetting
+class LIMENGRAPHICSETTINGS_API ULimenVSyncSetting : public ULimenToggleSetting
 {
 	GENERATED_BODY()
 
 public:
+	/** Creates the vertical-synchronization setting. */
 	ULimenVSyncSetting();
 
 protected:
-	virtual void ApplyCurrentSetting(bool bUserRequest) override;
-	virtual void SetDefaults() override;
+	/** Applies the current vertical-synchronization state. */
+	virtual void ApplySettingImplementation(bool bUserRequest) override;
 
 private:
-	static FString FormatVSyncSetting(const bool bIsEnabled);
-	static bool UnFormatVSyncSetting(const FString& Selection);
-
-	inline static const FString Enabled = TEXT("Enabled");
-	inline static const FString Disabled = TEXT("Disabled");
 };

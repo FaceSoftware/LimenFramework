@@ -19,7 +19,9 @@ public class LimenGameMap : ModuleRules
                 "CoreUObject",
                 "Engine",
                 "Slate",
-                "SlateCore"
+                "SlateCore",
+                "RenderCore",
+                "RHI"
             }
         );
     }

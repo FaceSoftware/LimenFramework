@@ -3,19 +3,54 @@
 
 #include "Components/Interaction/LimenProximityInteractionComponent.h"
 
+#include "DrawDebugHelpers.h"
 #include "EngineUtils.h"
+#include "BlueprintLibraries/LimenMath.h"
 #include "Components/SphereComponent.h"
 #include "Components/Interactable/LimenInteractableComponent.h"
 
 
-const TArray<ULimenInteractableComponent*>& ULimenProximityInteractionComponent::GetAllInteractablesInRange() const
+TSet<ULimenInteractableComponent*> ULimenProximityInteractionComponent::GetAllInteractablesInRange() const
 {
-	return ComponentsInSphere;
+	TSet<ULimenInteractableComponent*> Out;
+	for (const auto& Component : ComponentsInSphere)
+	{
+		if (Component.IsValid() && Component->IsActive() && Component->IsRegistered() && Component->IsQueryCollisionEnabled() &&
+			IsValid(Component->GetOwner()) && !Component->GetOwner()->IsActorBeingDestroyed() && Component->GetOwner() != GetOwner() && IsInsideSphere(Component.Get()))
+		{
+			Out.Add(Component.Get());
+		}
+	}
+	return Out;
 }
 
-const TArray<AActor*>& ULimenProximityInteractionComponent::GetAllInteractableActorsInRange() const
+TSet<AActor*> ULimenProximityInteractionComponent::GetAllInteractableActorsInRange() const
 {
-	return ActorsInSphere;
+	TSet<AActor*> Out;
+	for (const auto* Component : GetAllInteractablesInRange())
+	{
+		Out.Add(Component->GetOwner());
+	}
+	return Out;
+}
+
+void ULimenProximityInteractionComponent::BeginDestroy()
+{
+	Super::BeginDestroy();
+	
+	InteractionSphere.Reset();
+}
+
+void ULimenProximityInteractionComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	Super::EndPlay(EndPlayReason);
+	if (InteractionSphere.IsValid())
+	{
+		InteractionSphere->DestroyComponent();
+		InteractionSphere.Reset();
+	}
+	ComponentsInSphere.Empty();
+	ActorsInSphere.Empty();
 }
 
 void ULimenProximityInteractionComponent::RestartInteraction()
@@ -25,13 +60,14 @@ void ULimenProximityInteractionComponent::RestartInteraction()
 
 void ULimenProximityInteractionComponent::SetupInteraction()
 {
-	if (InteractionSphere)
+	if (!IsValid(GetOwner()) || !GetWorld() || !GetOwner()->GetRootComponent()) { return; }
+	if (InteractionSphere.IsValid())
 	{
-		InteractionSphere->DestroyComponent();
-		InteractionSphere = nullptr;
+		InteractionSphere->DestroyComponent(true);
+		InteractionSphere.Reset();
 	}
 	
-	InteractionSphere = NewObject<USphereComponent>(this);
+	InteractionSphere = TStrongObjectPtr(NewObject<USphereComponent>(GetOwner()));
 	check(InteractionSphere)
 	
 	InteractionSphere->SetupAttachment(GetOwner()->GetRootComponent());
@@ -52,32 +88,15 @@ void ULimenProximityInteractionComponent::SetupInteraction()
 
 void ULimenProximityInteractionComponent::UpdateInteraction(const float DeltaTime)
 {
-	FVector Start, End;
-	if (!GetOwnerViewPoint(Start, End))
+	SetCurrentInteractable(nullptr);
+	if (!IsValid(GetOwner()) || !GetWorld()) { return; }
+	if (FVector Start, End; GetOwnerViewPoint(Start, End))
 	{
-		return;
+		auto* ClosestComponent = ULimenMath::GetClosestComponentTo<ULimenInteractableComponent>(bScanInteractionFromViewEnd ? End : Start, GetAllInteractablesInRange().Array());
+		SetCurrentInteractable(ClosestComponent);
 	}
-
-	ULimenInteractableComponent* ClosestComponent = nullptr;
-	float ClosestDistance = TNumericLimits<double>::Max();
-	for (auto* Component : ComponentsInSphere)
-	{
-		auto* TempComponent = Cast<ULimenInteractableComponent>(Component);
-		if (TempComponent == nullptr) { continue; }
-		
-		const float CurrentDistance = FVector::DistSquared(End, TempComponent->GetComponentLocation());
-		if (CurrentDistance > ClosestDistance)
-		{
-			continue;
-		}
-
-		ClosestComponent = TempComponent;
-		ClosestDistance = CurrentDistance;
-	}
-
-	SetCurrentInteractable(ClosestComponent);
-
-	if (DebugMode())
+	
+	if (DebugMode() && GetOwner()->GetRootComponent())
 	{
 		DrawDebugSphere(GetWorld(), GetOwner()->GetRootComponent()->GetComponentLocation(),
 						GetInteractionRange(), 16, FColor::Green, false, DeltaTime);
@@ -89,13 +108,10 @@ void ULimenProximityInteractionComponent::OnInteractionSphereBeginOverlap(UPrimi
 	const FHitResult& SweepResult)
 {
 	auto* Interactable = Cast<ULimenInteractableComponent>(OtherComp);
-	if (!Interactable) { return; }
+	if (!IsValid(Interactable) || !Interactable->IsActive() || OtherActor == GetOwner()) { return; }
 
-	if (!IsInsideSphere(Interactable))
-	{
-		ComponentsInSphere.AddUnique(Interactable);
-		ActorsInSphere.AddUnique(Interactable->GetOwner());
-	}
+	ComponentsInSphere.Add(Interactable);
+	ActorsInSphere.Add(Interactable->GetOwner());
 }
 
 void ULimenProximityInteractionComponent::OnInteractionSphereEndOverlap(UPrimitiveComponent* OverlappedComponent,
@@ -104,15 +120,16 @@ void ULimenProximityInteractionComponent::OnInteractionSphereEndOverlap(UPrimiti
 	auto* Interactable = Cast<ULimenInteractableComponent>(OtherComp);
 	if (!Interactable) { return; }
 
-	if (!IsInsideSphere(Interactable))
+	ComponentsInSphere.Remove(Interactable);
+	if (!GetAllInteractableActorsInRange().Contains(Interactable->GetOwner()))
 	{
-		ComponentsInSphere.Remove(Interactable);
 		ActorsInSphere.Remove(Interactable->GetOwner());
 	}
 }
 
 bool ULimenProximityInteractionComponent::IsInsideSphere(const UPrimitiveComponent* InteractableComponent) const
 {
+	if (!IsValid(InteractableComponent) || !IsValid(GetOwner())) { return false; }
 	const float Distance = FVector::DistSquared(InteractableComponent->GetComponentLocation(), GetOwner()->GetActorLocation());
 	return Distance <= FMath::Square(GetInteractionRange());
 }
@@ -121,13 +138,10 @@ void ULimenProximityInteractionComponent::CheckActorsInInsideRadius()
 {
 	ActorsInSphere.Empty();
 	ComponentsInSphere.Empty();
-	
-	const float SquaredInteractionRange = FMath::Square(GetInteractionRange());
-	float CurrentActorDistance = 0.f;
+	if (!GetWorld() || !IsValid(GetOwner())) { return; }
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
-		CurrentActorDistance = FVector::DistSquared(It->GetActorLocation(), GetOwner()->GetActorLocation());
-		if (CurrentActorDistance > SquaredInteractionRange)
+		if (*It == GetOwner() || It->IsActorBeingDestroyed())
 		{
 			continue;
 		}
@@ -136,11 +150,11 @@ void ULimenProximityInteractionComponent::CheckActorsInInsideRadius()
 		It->GetComponents<UPrimitiveComponent>(PrimitiveComponents);
 		for (auto* Component : PrimitiveComponents)
 		{
-			if (auto* Interactable = Cast<ULimenInteractableComponent>(Component))
+			if (auto* Interactable = Cast<ULimenInteractableComponent>(Component);
+				IsValid(Interactable) && Interactable->IsActive() && Interactable->IsRegistered() && Interactable->IsQueryCollisionEnabled() && IsInsideSphere(Interactable))
 			{
-				ComponentsInSphere.Push(Interactable);
-				ActorsInSphere.Push(Interactable->GetOwner());
-				break;
+				ComponentsInSphere.Add(Interactable);
+				ActorsInSphere.Add(Interactable->GetOwner());
 			}	
 		}
 	}

@@ -29,6 +29,7 @@ bool FReplicatedPlayerArray::NetDeltaSerialize(FNetDeltaSerializeInfo& DeltaParm
 
 void ALimenGameStateBase::AddPlayerToPlayerList(APlayerState* NewPlayer)
 {
+	if (!IsValid(NewPlayer)) return;
 	if (ReplicatedPlayerList.Items.Contains(FReplicatedPlayerArrayItem(NewPlayer))) return;
 	
 	FReplicatedPlayerArrayItem Item;
@@ -51,6 +52,7 @@ void ALimenGameStateBase::RemovePlayerFromPlayerList(APlayerState* Player)
 
 	ReplicatedPlayerList.Items.RemoveAt(Index);
 	ReplicatedPlayerList.MarkArrayDirty();
+	PlayersListChanged();
 }
 
 const TArray<APlayerState*>& ALimenGameStateBase::GetPlayerList() const

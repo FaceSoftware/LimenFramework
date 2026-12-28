@@ -10,12 +10,19 @@ class ULimenObjectiveComponent;
 class ULimenCollectableComponent;
 
 
+/**
+ * @brief Lifecycle states of an actor within the gameplay layer.
+ */
 UENUM(BlueprintType)
 enum class ELimenGameplayActorState : uint8
 {
+	/** @brief State has not been determined yet. */
 	Undefined,
+	/** @brief Actor is active in gameplay with collision enabled. */
 	InGameplayCollisionEnabled,
+	/** @brief Actor is active in gameplay but collision is disabled. */
 	InGameplayCollisionDisabled,
+	/** @brief Actor has been removed from gameplay (hidden, no collision). */
 	OutOfGameplay,
 };
 
@@ -38,7 +45,9 @@ class LIMENCORE_API ALimenGameplayActor : public AActor
 	GENERATED_BODY()
 	
 public:
+	/** @brief Constructor; enables ticking and replication by default. */
 	explicit ALimenGameplayActor(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
+	/** @brief Registers the replicated GameplayState property. */
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 	/**
@@ -76,6 +85,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Limen|Gameplay Actor")
 	bool IsRemovedFromGameplay() const;
+	/** @brief Returns the current gameplay state of the actor. */
 	UFUNCTION(BlueprintCallable, Category="Limen|Gameplay Actor")
 	ELimenGameplayActorState GetGameplayState() const;
 
@@ -86,16 +96,22 @@ protected:
 	virtual void GameplayStateChanged();
 	
 private:
+	/** @brief Replicated gameplay state; drives visibility and collision via GameplayStateChanged(). */
 	UPROPERTY(ReplicatedUsing=OnRep_GameplayState)
 	ELimenGameplayActorState GameplayState;
 
+	/** @brief RepNotify callback that applies the new gameplay state. */
 	UFUNCTION()
 	void OnRep_GameplayState();
+	/** @brief Server RPC that removes this actor from gameplay. */
 	UFUNCTION(Server, Reliable)
 	void Server_RemoveFromGameplay();
+	/** @brief Server RPC that adds this actor back to gameplay. */
 	UFUNCTION(Server, Reliable)
 	void Server_AddToGameplay(const bool bEnableCollision);
 
+	/** @brief Local implementation of RemoveFromGameplay; updates state and applies it. */
 	void RemoveFromGameplayInternal();
+	/** @brief Local implementation of AddToGameplay; updates state and applies it. */
 	void AddToGameplayInternal(const bool bEnableCollision);
 };

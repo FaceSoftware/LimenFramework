@@ -36,7 +36,8 @@ ULimenSnapAnchorComponent::ULimenSnapAnchorComponent() : Super()
 
 void ULimenSnapAnchorComponent::AnchorTo(ULimenAnchorPointComponent* InTarget, const bool bAttachToAnchor)
 {
-	if (!InTarget || InTarget->GetOwner() == GetOwner()) return;
+	if (!IsValid(InTarget) || !GetOwner() || !InTarget->GetOwner() || InTarget->GetOwner() == GetOwner() ||
+		InTarget->GetWorld() != GetWorld() || CurrentAnchor.Get() == InTarget) return;
 
 	RemoveCurrentAnchor();
 	if (InTarget->Anchor(this, bAttachToAnchor))
@@ -63,7 +64,15 @@ void ULimenSnapAnchorComponent::RemoveCurrentAnchor(const bool bDetachFromAnchor
 {
 	if (!CurrentAnchor.IsValid()) return;
 
-	CurrentAnchor->RemoveAnchor(this, bDetachFromAnchor);
+	ULimenAnchorPointComponent* PreviousAnchor = CurrentAnchor.Get();
+	CurrentAnchor.Reset();
+	PreviousAnchor->RemoveAnchor(this, bDetachFromAnchor);
+}
+
+void ULimenSnapAnchorComponent::OnComponentDestroyed(bool bDestroyingHierarchy)
+{
+	RemoveCurrentAnchor(false);
+	Super::OnComponentDestroyed(bDestroyingHierarchy);
 }
 
 const FName& ULimenSnapAnchorComponent::GetTargetAnchorId() const
@@ -98,7 +107,10 @@ ULimenAnchorPointComponent::ULimenAnchorPointComponent()
 
 bool ULimenAnchorPointComponent::Anchor(ULimenSnapAnchorComponent* InRequestor, const bool bAttachToAnchor)
 {
-	if (!InRequestor || !InRequestor->GetOwner()) return false;
+	if (!IsValid(InRequestor) || !IsValid(InRequestor->GetOwner()) || !GetOwner() ||
+		InRequestor->GetOwner() == GetOwner() || InRequestor->GetWorld() != GetWorld()) return false;
+	if (AnchoredComponents.Contains(InRequestor)) { return true; }
+	InRequestor->RemoveCurrentAnchor();
 
 	const FTransform TargetTransform = GetComponentTransform();
 	const FTransform RequestorAnchorTransform = InRequestor->GetComponentTransform();
@@ -114,6 +126,7 @@ bool ULimenAnchorPointComponent::Anchor(ULimenSnapAnchorComponent* InRequestor, 
 	}
 
 	AnchoredComponents.AddUnique(InRequestor);
+	InRequestor->CurrentAnchor = this;
 	OnNewAnchoredActor.Broadcast(InRequestor);
 
 	LIMEN_LOG(LogLimen, Log, this, TEXT("Snapped %s to anchor %s."), *InRequestor->GetOwner()->GetName(), *GetName());
@@ -122,16 +135,23 @@ bool ULimenAnchorPointComponent::Anchor(ULimenSnapAnchorComponent* InRequestor, 
 
 void ULimenAnchorPointComponent::RemoveAnchor(ULimenSnapAnchorComponent* InRequestor, const bool bDetachFromAnchor)
 {
-	if (bDetachFromAnchor && InRequestor && InRequestor->GetOwner())
+	const int32 Index = AnchoredComponents.IndexOfByKey(InRequestor);
+	if (Index == INDEX_NONE) { return; }
+	AnchoredComponents.RemoveAt(Index);
+	if (IsValid(InRequestor) && InRequestor->CurrentAnchor.Get() == this) { InRequestor->CurrentAnchor.Reset(); }
+	if (bDetachFromAnchor && IsValid(InRequestor) && IsValid(InRequestor->GetOwner()))
 	{
 		InRequestor->GetOwner()->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
 	}
 
-	if (const int32 Index = AnchoredComponents.IndexOfByKey(InRequestor); Index != INDEX_NONE)
-	{
-		AnchoredComponents.RemoveAt(Index);
-		OnActorAnchorRemoved.Broadcast(InRequestor);
-	}
+	OnActorAnchorRemoved.Broadcast(InRequestor);
+}
+
+void ULimenAnchorPointComponent::OnComponentDestroyed(bool bDestroyingHierarchy)
+{
+	const auto Components = AnchoredComponents;
+	for (ULimenSnapAnchorComponent* Component : Components) { RemoveAnchor(Component, !bDestroyingHierarchy); }
+	Super::OnComponentDestroyed(bDestroyingHierarchy);
 }
 
 bool ULimenAnchorPointComponent::HasAnyAnchoredComponents() const

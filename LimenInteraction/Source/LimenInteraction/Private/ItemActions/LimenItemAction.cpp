@@ -3,6 +3,8 @@
 
 #include "ItemActions/LimenItemAction.h"
 
+#include "Items/LimenItemBase.h"
+
 
 ULimenItemAction::ULimenItemAction()
 {
@@ -16,7 +18,11 @@ void ULimenItemAction::SetupAction(ALimenItemBase* InItem)
 	BoundItem = InItem;
 }
 
-void ULimenItemAction::ActivateAction()
+void ULimenItemAction::ActivateAction(AController* InController, APawn* InPawn)
+{
+}
+
+void ULimenItemAction::DeactivateAction(AController* InController, APawn* InPawn)
 {
 }
 

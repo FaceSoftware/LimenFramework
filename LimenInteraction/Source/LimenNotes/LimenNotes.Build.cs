@@ -10,6 +10,7 @@ public class LimenNotes : ModuleRules
             new string[]
             {
                 "Core",
+                "LimenInteraction",
             }
         );
 
@@ -21,7 +22,6 @@ public class LimenNotes : ModuleRules
                 "Slate",
                 "SlateCore",
                 "LimenCore",
-                "LimenInteraction",
                 
                 "LimenSaveSystem",
             }

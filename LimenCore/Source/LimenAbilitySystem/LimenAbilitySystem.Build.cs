@@ -27,8 +27,7 @@ public class LimenAbilitySystem : ModuleRules
                 "SlateCore",
                 "NetCore",
 
-                "LimenLocomotion", 
-                "LimenCore",
+                "LimenLocomotion",
             }
         );
     }

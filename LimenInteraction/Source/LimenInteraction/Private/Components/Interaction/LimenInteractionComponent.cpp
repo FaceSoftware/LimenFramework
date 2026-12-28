@@ -5,6 +5,7 @@
 
 #include "BlueprintLibraries/LimenCoreStatics.h"
 #include "Components/Interactable/LimenInteractableComponent.h"
+#include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "LogMacros/LimenInteractionLogMacros.h"
 #include "LogMacros/LimenLogMacros.h"
@@ -16,7 +17,7 @@
 
 bool ULimenInteractionComponent::IsInteractableActor(const AActor* InActor)
 {
-	return InActor && !InActor->GetComponentsByInterface(ULimenInteractableComponent::StaticClass()).IsEmpty();
+	return IsValid(InActor) && !InActor->IsActorBeingDestroyed() && InActor->FindComponentByClass<ULimenInteractableComponent>() != nullptr;
 }
 
 ULimenInteractionComponent::ULimenInteractionComponent(const FObjectInitializer& InObjectInitializer) : Super(InObjectInitializer)
@@ -64,6 +65,18 @@ void ULimenInteractionComponent::BeginPlay()
 	}
 }
 
+void ULimenInteractionComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	StopInteractInternal();
+	if (PreviousInteractable.IsValid())
+	{
+		PreviousInteractable->NotifyUnHover(InteractionParams.Controller.Get(), InteractionParams.Pawn.Get());
+	}
+	CurrentInteractable.Reset();
+	PreviousInteractable.Reset();
+	Super::EndPlay(EndPlayReason);
+}
+
 void ULimenInteractionComponent::TickComponent(float DeltaTime, ELevelTick TickType,
 	FActorComponentTickFunction* ThisTickFunction)
 {
@@ -73,6 +86,10 @@ void ULimenInteractionComponent::TickComponent(float DeltaTime, ELevelTick TickT
 
 	CurrentInteractable.Reset();
 	UpdateInteraction(DeltaTime);
+	if (bIsInteracting && (!ActiveInteractable.IsValid() || ActiveInteractable != CurrentInteractable))
+	{
+		StopInteraction();
+	}
 
 	if (CurrentInteractable != PreviousInteractable)
 	{
@@ -82,8 +99,6 @@ void ULimenInteractionComponent::TickComponent(float DeltaTime, ELevelTick TickT
 			TempOwner = CurrentInteractable->GetOwner();
 			check(TempOwner)
 		}
-		
-		if (UNLIKELY(bIsInteracting)) { StopInteraction(); }
 		
 		/// Replicate the state to the client, this way the state will rollback in case it detects anything not matching properly
 		/// Change this on both client and server, so the OnRep is only called on the client if the value is different from the server
@@ -95,13 +110,13 @@ void ULimenInteractionComponent::TickComponent(float DeltaTime, ELevelTick TickT
 		
 		APawn* Pawn = InteractionParams.Pawn.Get();
 		AController* Controller = InteractionParams.Controller.Get();
-		if (CurrentInteractable.IsValid())
-		{
-			CurrentInteractable->NotifyHover(Controller, Pawn);
-		}
 		if (PreviousInteractable.IsValid())
 		{
 			PreviousInteractable->NotifyUnHover(Controller, Pawn);
+		}
+		if (CurrentInteractable.IsValid())
+		{
+			CurrentInteractable->NotifyHover(Controller, Pawn);
 		}
 
 		OnInteractableHover.Broadcast(TempOwner, CurrentInteractable.Get());
@@ -112,7 +127,7 @@ void ULimenInteractionComponent::TickComponent(float DeltaTime, ELevelTick TickT
 
 void ULimenInteractionComponent::SetupInteractionParams(AController* Controller, APawn* Pawn)
 {
-	check(GetOwner()->HasAuthority());
+	if (!IsValid(GetOwner()) || !GetOwner()->HasAuthority()) { return; }
 	InteractionParams = FRepInteractionParams(Controller, Pawn);
 	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, InteractionParams, this)
 }
@@ -124,7 +139,7 @@ float ULimenInteractionComponent::GetInteractionRange() const
 
 void ULimenInteractionComponent::SetInteractionRange(const float NewValue)
 {
-	InteractionRange = NewValue;
+	InteractionRange = FMath::IsFinite(NewValue) ? FMath::Max(0.f, NewValue) : 0.f;
 }
 
 bool ULimenInteractionComponent::DebugMode() const
@@ -147,41 +162,24 @@ void ULimenInteractionComponent::Interact()
 
 bool ULimenInteractionComponent::Interact(const AActor* SpecificInteractable)
 {
-	check(GetOwner()->HasAuthority())
-
-	if (bIsInteracting)
-	{
-		return false;
-	}
-
-	if (!ensureAlways(IsInteractableActor(SpecificInteractable)))
-	{
-		LIMEN_LOG(LogLimenInteraction, Error, this, TEXT("Cannot interact with %s because it does not have an interactable component"), *SpecificInteractable->GetName());
-		return false;
-	}
-
-	TArray<ULimenInteractableComponent*> Components;
-	SpecificInteractable->GetComponents<ULimenInteractableComponent>(Components);
-	check(!Components.IsEmpty()) // Validated by IsInteractableActor
-	
-	ULimenInteractableComponent* InteractableComponent = Components[0];
-	check(InteractableComponent)
-	if (InteractableComponent) { return false; }
-	
-	InteractableComponent->Interact(InteractionParams.Controller.Get(), InteractionParams.Pawn.Get());
-	Multicast_Interact(InteractableComponent);
-	return true;
+	if (!IsInteractableActor(SpecificInteractable)) { return false; }
+	return Interact(SpecificInteractable->FindComponentByClass<ULimenInteractableComponent>());
 }
 
 bool ULimenInteractionComponent::Interact(ULimenInteractableComponent* SpecificInteractableComponent)
 {
-	check(GetOwner()->HasAuthority())
-
+	if (!IsValid(GetOwner()) || !GetWorld() || !GetOwner()->HasAuthority()) { return false; }
 	if (bIsInteracting) { return false; }
-	if (!SpecificInteractableComponent) { return false; }
+	if (!IsValid(SpecificInteractableComponent) || !SpecificInteractableComponent->IsActive() ||
+		!IsValid(SpecificInteractableComponent->GetOwner()) || SpecificInteractableComponent->GetOwner()->IsActorBeingDestroyed()) { return false; }
+	ActiveInteractable = SpecificInteractableComponent;
+	bIsInteracting = true;
 	
 	SpecificInteractableComponent->Interact(InteractionParams.Controller.Get(), InteractionParams.Pawn.Get());
-	Multicast_Interact(SpecificInteractableComponent);
+	if (bIsInteracting && ActiveInteractable.Get() == SpecificInteractableComponent)
+	{
+		Multicast_Interact(SpecificInteractableComponent);
+	}
 	return true;
 }
 
@@ -229,8 +227,7 @@ bool ULimenInteractionComponent::GetOwnerViewPoint(FVector& Start, FVector& End)
 }
 
 void ULimenInteractionComponent::SetupInteraction()
-{	
-	check(GetOwner()->HasAuthority());
+{
 }
 
 void ULimenInteractionComponent::SetCurrentInteractable(ULimenInteractableComponent* InComponent)
@@ -293,31 +290,72 @@ void ULimenInteractionComponent::OnRep_InteractionUpdateData()
 
 void ULimenInteractionComponent::InteractInternal()
 {
-	bIsInteracting = true;
+	if (bIsInteracting || !IsValid(GetOwner()) || !GetWorld()) { return; }
+	CurrentInteractable.Reset();
 	UpdateInteraction(0.f);
 	
 	if (CurrentInteractable.IsValid())
 	{
-		CurrentInteractable->Interact(InteractionParams.Controller.Get(), InteractionParams.Pawn.Get());
-		const AActor* ComponentOwner = CurrentInteractable->GetOwner();
+		AActor* ComponentOwner = CurrentInteractable->GetOwner();
 		check(ComponentOwner);
+		
+		if (CurrentInteractable->UsedAsProxyInteractable())
+		{
+			// Save the exact internal name of the current interactable component
+			const FName TargetComponentName = CurrentInteractable->GetFName();
+          
+			FActorSpawnParameters Params;
+			Params.Template = ComponentOwner;
+			AActor* ActualItem = GetWorld()->SpawnActor(ComponentOwner->GetClass(), nullptr, nullptr, Params);
+			if (!IsValid(ActualItem)) { return; }
+
+			// Find the component on the new actor that matches that name
+			ULimenInteractableComponent* NewInteractable = nullptr;
+			
+			for (ULimenInteractableComponent* Comp : TInlineComponentArray<ULimenInteractableComponent*>(ActualItem))
+			{
+				if (Comp->GetFName() == TargetComponentName)
+				{
+					NewInteractable = Comp;
+					break;
+				}
+			}
+          
+			// Verify we successfully found the matching component clone
+			if (!IsValid(NewInteractable))
+			{
+				ActualItem->Destroy();
+				return;
+			}
+			ComponentOwner->SetActorHiddenInGame(true);
+			ComponentOwner->SetActorEnableCollision(false);
+          
+			ComponentOwner = ActualItem;
+			CurrentInteractable = NewInteractable;
+		}
+		
+		ActiveInteractable = CurrentInteractable;
+		bIsInteracting = true;
+		CurrentInteractable->Interact(InteractionParams.Controller.Get(), InteractionParams.Pawn.Get());
 
 		LIMEN_LOG(LogLimenInteraction, Log, this, TEXT("Interacted with: %s"), *ComponentOwner->GetName());
 	}
 
-	Multicast_Interact(GetCurrentInteractableComponent());
+	if (bIsInteracting) { Multicast_Interact(ActiveInteractable.Get()); }
 }
 
 void ULimenInteractionComponent::StopInteractInternal()
 {
 	if (!bIsInteracting) { return; }
 	
-	if (PreviousInteractable != nullptr)
+	ULimenInteractableComponent* Component = ActiveInteractable.Get();
+	bIsInteracting = false;
+	ActiveInteractable.Reset();
+	if (IsValid(Component))
 	{
-		PreviousInteractable->StopInteraction(InteractionParams.Controller.Get(),
+		Component->StopInteraction(InteractionParams.Controller.Get(),
 													   InteractionParams.Pawn.Get());
 	}
 	
-	bIsInteracting = false;
-	Multicast_StopInteract(PreviousInteractable.Get());
+	Multicast_StopInteract(Component);
 }

@@ -19,19 +19,22 @@ class LIMENGLOBALRANDOMSTREAM_API UBTDecorator_RandomChance : public UBTDecorato
 	GENERATED_BODY()
 
 public:
+	/** @brief Creates the decorator with default chance and range values. */
 	UBTDecorator_RandomChance();
+	/** @brief Evaluates the random chance condition. */
 	virtual bool CalculateRawConditionValue(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory) const override;
 
 protected:
+	/** @brief Chance threshold, optionally read from a blackboard key. */
 	UPROPERTY(EditAnywhere)
 	FValueOrBBKey_Float ChanceToSucceedBlackboardKey;
 	/**
-	 * @brief Will generate a random value between MaxRandomValueRange and MaxRandomValueRange
+	 * @brief Lower bound of the random value sampled for the chance check.
 	 */
 	UPROPERTY(EditAnywhere)
 	float MinRandomValueRange;
 	/**
-	 * @brief Will generate a random value between MaxRandomValueRange and MaxRandomValueRange
+	 * @brief Upper bound of the random value sampled for the chance check.
 	 */
 	UPROPERTY(EditAnywhere)
 	float MaxRandomValueRange;

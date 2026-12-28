@@ -3,6 +3,7 @@
 
 #include "Attributes/LimenAttributeBase.h"
 
+#include "TimerManager.h"
 #include "BlueprintLibraries/LimenCoreStatics.h"
 #include "Components/LimenAbilityComponent.h"
 #include "Engine/NetDriver.h"
@@ -11,7 +12,7 @@
 #include "Net/UnrealNetwork.h"
 
 
-ULimenAttributeBase::ULimenAttributeBase() : Super(), FTickableGameObject(ETickableTickType::Never)
+ULimenAttributeBase::ULimenAttributeBase() : FTickableGameObject(ETickableTickType::Never)
 {
 	MaxValue = 100.f;
 	InitialValue = 100.f;
@@ -25,17 +26,6 @@ ULimenAttributeBase::ULimenAttributeBase() : Super(), FTickableGameObject(ETicka
 #endif
 	bIsBeingUpdatedByRecharge = false;
 	RechargeDelay = FFloatRange(0.f, 0.f);
-}
-
-void ULimenAttributeBase::PostInitProperties()
-{
-	Super::PostInitProperties();
-	
-	if (!HasAnyFlags(RF_ClassDefaultObject))
-	{
-		check(IsInGameThread())
-		SetTickableTickType(ETickableTickType::Conditional);
-	}
 }
 
 void ULimenAttributeBase::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -56,6 +46,7 @@ bool ULimenAttributeBase::IsSupportedForNetworking() const
 	return true;
 }
 
+/** Selects local and remote execution based on the owning actor's net role and RPC flags. */
 int32 ULimenAttributeBase::GetFunctionCallspace(UFunction* Function, FFrame* Stack)
 {
 	// return Super::GetFunctionCallspace(Function, Stack);
@@ -122,6 +113,7 @@ int32 ULimenAttributeBase::GetFunctionCallspace(UFunction* Function, FFrame* Sta
 	}
 }
 
+/** Sends an attribute RPC through the owning actor's net driver. */
 bool ULimenAttributeBase::CallRemoteFunction(UFunction* Function, void* Parameters, FOutParmRec* OutParms,
 	FFrame* Stack)
 {
@@ -161,8 +153,7 @@ void ULimenAttributeBase::Initialize(AActor* InOwner)
 	check(InOwner != nullptr);
 	Owner = InOwner;
 	OwnerAbilityComponent = Owner->GetComponentByClass<ULimenAbilityComponent>();
-	SetCurrentValueAs(InitialValue);
-	bIsInitialized = true;
+	Initialize();
 }
 
 void ULimenAttributeBase::Deinitialize(AActor* InOwner)
@@ -171,7 +162,8 @@ void ULimenAttributeBase::Deinitialize(AActor* InOwner)
 
 void ULimenAttributeBase::Initialize()
 {
-	CurrentValue = InitialValue;
+	SetCurrentValueAs(InitialValue);
+	SetTickableTickType(ETickableTickType::Conditional);
 	bIsInitialized = true;
 }
 
@@ -191,13 +183,15 @@ void ULimenAttributeBase::Tick(float DeltaTime)
 #endif
 
 	check(HasAuthority())
-	check(RechargeRate != 0.f)
 	
-	if (!GetWorld()->GetTimerManager().IsTimerActive(RechargeDelayTimer))
+	if (RechargeRate > UE_SMALL_NUMBER)
 	{
-		bIsBeingUpdatedByRecharge = true;
-		Recharge(DeltaTime);
-		bIsBeingUpdatedByRecharge = false;
+		if (!GetWorld()->GetTimerManager().IsTimerActive(RechargeDelayTimer))
+		{
+			bIsBeingUpdatedByRecharge = true;
+			Recharge(DeltaTime);
+			bIsBeingUpdatedByRecharge = false;
+		}
 	}
 }
 
@@ -208,7 +202,7 @@ ETickableTickType ULimenAttributeBase::GetTickableTickType() const
 
 bool ULimenAttributeBase::IsTickable() const
 {
-	return !HasAnyFlags(RF_ClassDefaultObject) && HasAuthority() && !bIsFrozen && RechargeRate != 0.f;
+	return !HasAnyFlags(RF_ClassDefaultObject) && HasAuthority();
 }
 
 TStatId ULimenAttributeBase::GetStatId() const
@@ -239,6 +233,60 @@ void ULimenAttributeBase::SetRechargeRate(const float Value)
 float ULimenAttributeBase::GetRechargeRate() const
 {
 	return RechargeRate;
+}
+
+void ULimenAttributeBase::SetShouldFreezeWhenValueIsReached(const bool bShouldFreeze)
+{
+	bShouldFreezeWhenValueIsReached = bShouldFreeze;
+}
+
+bool ULimenAttributeBase::ShouldFreezeWhenValueIsReached() const
+{
+	return bShouldFreezeWhenValueIsReached;
+}
+
+void ULimenAttributeBase::SetFreezeRange(const FFloatRange& NewRange)
+{
+	FreezeRange = NewRange;
+}
+
+const FFloatRange& ULimenAttributeBase::GetFreezeRange() const
+{
+	return FreezeRange;
+}
+
+void ULimenAttributeBase::SetInitialValue(const float InInitialValue)
+{
+	InitialValue = InInitialValue;
+}
+
+float ULimenAttributeBase::GetInitialValue() const
+{
+	return InitialValue;
+}
+	
+#if WITH_EDITORONLY_DATA
+
+void ULimenAttributeBase::SetLogValue(bool bInLogValue)
+{
+	bLogValue = bInLogValue;
+}
+
+bool ULimenAttributeBase::IsLoggingValue() const
+{
+	return bLogValue;
+}
+
+#endif
+
+void ULimenAttributeBase::SetRechargeDelay(const FFloatRange& InRechargeDelay)
+{
+	RechargeDelay = InRechargeDelay;
+}
+
+FFloatRange ULimenAttributeBase::GetRechargeDelay() const
+{
+	return RechargeDelay;
 }
 
 void ULimenAttributeBase::SetValue(const float Value)
@@ -281,24 +329,10 @@ void ULimenAttributeBase::ModifyValueBy(const float Value)
 
 float ULimenAttributeBase::SafeModifyValueBy(const float Value)
 {
-	float Out = Value;
-	if (const float Test = CurrentValue + Value;
-		Test > MaxValue)
-	{
-		Out = MaxValue - CurrentValue;
-		SetCurrentValueAsMax();
-	}
-	else if (Test < MinValue)
-	{
-		Out = CurrentValue;
-		SetCurrentValueAsMin();
-	}
-	else
-	{
-		SetCurrentValueAs(Test);
-	}
+	const float PreviousValue = CurrentValue;
+	ModifyValueBy(Value);
 
-	return FMath::Abs(Out);
+	return FMath::Abs(Value - (CurrentValue - PreviousValue));
 }
 
 void ULimenAttributeBase::ModifyValuePercentageBy(const float Percent)
@@ -320,36 +354,13 @@ void ULimenAttributeBase::ModifyValuePercentageBy(const float Percent)
 
 void ULimenAttributeBase::ModifyMaxValueBy(const float Value)
 {
-	if (const float Test = MaxValue + Value;
-		Test > MaxValue)	
-	{
-		SetCurrentValueAsMax();
-	}
-	else if (Test < MinValue)
-	{
-		SetCurrentValueAsMin();
-	}
-	else
-	{
-		SetCurrentValueAs(Test);
-	}
+	MaxValue = FMath::Max(MaxValue + Value, MinValue);
+	SetValue(CurrentValue);
 }
 
 void ULimenAttributeBase::ModifyMaxValuePercentageBy(const float Percent)
 {
-	if (const float Test = MaxValue + MaxValue * Percent;
-		Test < MinValue)	
-	{
-		SetCurrentValueAsMax();
-	}
-	else if (Test < MinValue)
-	{
-		SetCurrentValueAsMin();
-	}
-	else
-	{
-		SetCurrentValueAs(Test);
-	}
+	ModifyMaxValueBy(MaxValue * Percent);
 }
 
 void ULimenAttributeBase::Empty()

@@ -1,6 +1,12 @@
 ﻿// Copyright Face Software. All Rights Reserved.
 
 
+/**
+ * @file
+ * Speed-scaled camera shake component implementation: starts/stops the shake with activation
+ * and rescales it each tick based on the owner pawn's velocity.
+ */
+
 #include "Components/LimenCameraShakeComponent.h"
 
 #include "GameFramework/CharacterMovementComponent.h"
@@ -10,6 +16,7 @@
 #include "Shakes/WaveOscillatorCameraShakePattern.h"
 
 
+/** @brief Initializes tick behavior, automatic activation and empty shake/velocity caches. */
 ULimenCameraShakeComponent::ULimenCameraShakeComponent(const FObjectInitializer& ObjectInitializer) :
 	Super(ObjectInitializer), VelocityPtr(nullptr), CachedSpeed(0)
 {
@@ -24,6 +31,7 @@ ULimenCameraShakeComponent::ULimenCameraShakeComponent(const FObjectInitializer&
 	CameraShake = nullptr;
 }
 
+/** @brief Caches owner movement velocity and synchronizes shake playback with activation state. */
 void ULimenCameraShakeComponent::BeginPlay()
 {
 	Super::BeginPlay();
@@ -34,29 +42,34 @@ void ULimenCameraShakeComponent::BeginPlay()
 	IsActive() ? Activate(true) : Deactivate();
 }
 
-void ULimenCameraShakeComponent::TickComponent(float DeltaTime, ELevelTick TickType,
-															FActorComponentTickFunction* ThisTickFunction)
+/** @brief Updates the active shake scale when the owner's speed changes. */
+void ULimenCameraShakeComponent::TickComponent(const float DeltaTime, const ELevelTick TickType,
+                                               FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 
-	if (const float CurrentSpeed = GetSpeed(); !FMath::IsNaN(CurrentSpeed) && CameraShakePtr != nullptr && !FMath::IsNearlyEqual(CachedSpeed, CurrentSpeed))
+	if (const TOptional<const float> CurrentSpeed = GetSpeed(); CurrentSpeed.IsSet())
 	{
- 		float NewScale = CurrentSpeed * FastestSpeedScale.B / FastestSpeedScale.A;
-		if (NewScale > FastestSpeedScale.B)
-		{
-			NewScale = FastestSpeedScale.B;
-		}
-		else if (NewScale < SlowestSpeedScale.B)
-		{
-			NewScale = SlowestSpeedScale.B;
-		}
+		if (!FMath::IsNearlyEqual(CachedSpeed, *CurrentSpeed) && CameraShakePtr)
+		{		
+			float NewScale = *CurrentSpeed * FastestSpeedScale.B / FastestSpeedScale.A;
+			if (NewScale > FastestSpeedScale.B)
+			{
+				NewScale = FastestSpeedScale.B;
+			}
+			else if (NewScale < SlowestSpeedScale.B)
+			{
+				NewScale = SlowestSpeedScale.B;
+			}
 
-		FMinimalViewInfo Temp;
-		CameraShakePtr->ShakeScale = NewScale;
-		CachedSpeed = CurrentSpeed;
+			FMinimalViewInfo Temp;
+			CameraShakePtr->ShakeScale = NewScale;
+			CachedSpeed = *CurrentSpeed;
+		}
 	}
 }
 
+/** @brief Starts this source's shake on the owning player's camera and resets the speed cache. */
 void ULimenCameraShakeComponent::Activate(bool bReset)
 {
 	const APawn* OwnerPawn = Cast<APawn>(GetOwner());
@@ -85,6 +98,7 @@ void ULimenCameraShakeComponent::Activate(bool bReset)
 	Super::Activate(bReset);
 }
 
+/** @brief Stops and destroys the current shake before deactivating the component. */
 void ULimenCameraShakeComponent::Deactivate()
 {
 	if (CameraShakePtr != nullptr && CameraShakePtr->IsActive())
@@ -103,11 +117,12 @@ void ULimenCameraShakeComponent::Deactivate()
 	Super::Deactivate();
 }
 
-float ULimenCameraShakeComponent::GetSpeed() const
+/** @brief Returns the cached movement velocity magnitude, or unset if velocity is unavailable. */
+TOptional<const float> ULimenCameraShakeComponent::GetSpeed() const
 {
 	if (VelocityPtr == nullptr)
 	{
-		return NAN;
+		return TOptional<const float>();
 	}
 
 	return VelocityPtr->Length();

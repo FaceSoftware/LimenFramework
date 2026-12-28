@@ -5,10 +5,12 @@
 
 #include "DamageTypes/LimenDamageType.h"
 #include "AISystem.h"
+#include "DrawDebugHelpers.h"
 #include "TimerManager.h"
 #include "Actors/LimenAmmo.h"
 #include "Camera/CameraShakeBase.h"
 #include "Components/LimenInventoryComponent.h"
+#include "Components/PrimitiveComponent.h"
 #include "FireMethods/LimenWeaponFireMethod.h"
 #include "GameFramework/Pawn.h"
 #include "Net/UnrealNetwork.h"
@@ -26,10 +28,10 @@ ALimenWeapon::ALimenWeapon(const FObjectInitializer& InObjectInitializer) : Supe
 	SetNetUpdateFrequency(20.f);
 	SetMinNetUpdateFrequency(5.f);
 
-	FireMethodClass = ULimenDamageType::StaticClass();
+	FireMethodClass = ULimenWeaponFireMethod::StaticClass();
 	DamageType = ULimenDamageType::StaticClass();
 	BaseDamage = 0.f;
-	SecondsPerShot = 0.f;
+	RoundsPerMinute = 0.f;
 	MagazineCapacity = 0;
 	InitialAmmo = 0;
 	bIsSilenced = false;
@@ -44,27 +46,27 @@ ALimenWeapon::ALimenWeapon(const FObjectInitializer& InObjectInitializer) : Supe
 	ReloadTimeInSeconds = 0;
 	WeaponRange = 0;
 	ImpactDamageFalloffMultiplier = 0;
+	ImpactDistanceFalloffMultiplier = 0;
 	FireSoundRange = 5000;
 	AINoiseEventLoudness = 0;
 	CurrentAmmo = 0;
 	ShotsInARow = 0;
-	FireAccumulator = 0.0;
-	SimulatingShotsCount = 0;
 }
 
 void ALimenWeapon::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 
-	FDoRepLifetimeParams Params(COND_None, REPNOTIFY_OnChanged, true);
+	constexpr FDoRepLifetimeParams Params(COND_None, REPNOTIFY_OnChanged, true);
 
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, BaseDamage, Params)
-	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, SecondsPerShot, Params)
+	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, RoundsPerMinute, Params)
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, MagazineCapacity, Params)
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, ReloadTimeInSeconds, Params)
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, bIsAutomatic, Params)
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, WeaponRange, Params)
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, ImpactDamageFalloffMultiplier, Params)
+	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, ImpactDistanceFalloffMultiplier, Params)
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, FireSoundRange, Params)
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, AINoiseEventLoudness, Params)
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, bIsSilenced, Params)
@@ -75,38 +77,7 @@ void ALimenWeapon::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, bIsFiring, Params)
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, bIsReloading, Params)
 	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, bIsNextShotReady, Params)
-}
-
-void ALimenWeapon::BeginPlay()
-{
-	Super::BeginPlay();
-
-	if (HasAuthority())
-	{
-		CurrentAmmo = InitialAmmo;
-		MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, CurrentAmmo, this)
-
-		if (!FireMethodClass.IsNull())
-		{
-			FireMethodObject = TStrongObjectPtr(NewObject<ULimenWeaponFireMethod>(this, FireMethodClass.LoadSynchronous()));
-		}
-
-		if (GetWorld()->IsGameWorld())
-		{
-			ensureAlways(!FMath::IsNegativeOrNegativeZero(SecondsPerShot));
-		}
-	}
-}
-
-void ALimenWeapon::EndPlay(const EEndPlayReason::Type EndPlayReason)
-{
-	if (FireMethodObject)
-	{
-		FireMethodObject->ConditionalBeginDestroy();
-		FireMethodObject.Reset();
-	}
-
-	Super::EndPlay(EndPlayReason);
+	DOREPLIFETIME_WITH_PARAMS_FAST(ThisClass, FireMethodObject, Params)
 }
 
 void ALimenWeapon::Tick(float DeltaSeconds)
@@ -120,17 +91,37 @@ void ALimenWeapon::Tick(float DeltaSeconds)
 	else
 	{
 		ShotsInARow = 0;
-		FireAccumulator = 0.f;
-		SimulatingShotsCount = 0;
 	}
 }
 
-void ALimenWeapon::StartFiring()
+void ALimenWeapon::BeginDestroy()
+{
+	Super::BeginDestroy();
+	
+	if (FireMethodObject)
+	{
+		FireMethodObject->Deinitialize();
+	}
+}
+
+void ALimenWeapon::EndPlay(EEndPlayReason::Type EndPlayReason)
+{
+	if (GetWorld()) { GetWorld()->GetTimerManager().ClearAllTimersForObject(this); }
+	if (FireMethodObject) { FireMethodObject->Deinitialize(); FireMethodObject = nullptr; }
+	bIsHoldingTrigger = false;
+	bIsReloading = false;
+	bIsFiring = false;
+	WeaponOwnerController.Reset();
+	WeaponOwnerPawn = nullptr;
+	Super::EndPlay(EndPlayReason);
+}
+
+void ALimenWeapon::HoldTrigger()
 {
 	NETWORK_PREDICTION(SetFireStateInternal(true), Server_SetFireState(true))
 }
 
-void ALimenWeapon::StopFiring()
+void ALimenWeapon::StopHoldingTrigger()
 {
 	NETWORK_PREDICTION(SetFireStateInternal(false), Server_SetFireState(false))
 }
@@ -150,15 +141,9 @@ bool ALimenWeapon::IsFiring() const
 	return bIsFiring;
 }
 
-float ALimenWeapon::GetSecondsPerShot() const
+bool ALimenWeapon::IsHoldingTrigger() const
 {
-	return SecondsPerShot;
-}
-
-void ALimenWeapon::SetSecondsPerShot(const float NewValue)
-{
-	SecondsPerShot = NewValue;
-	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, SecondsPerShot, this)
+	return bIsHoldingTrigger;
 }
 
 float ALimenWeapon::GetReloadTime() const
@@ -179,11 +164,16 @@ bool ALimenWeapon::IsReloading() const
 
 bool ALimenWeapon::CanReload() const
 {
-	return !bIsReloading && CurrentAmmo < MagazineCapacity;
+	if (bIsReloading || MagazineCapacity <= 0 || CurrentAmmo >= MagazineCapacity) { return false; }
+	if (InfiniteAmmoType != EInfiniteAmmoType::Disabled) { return true; }
+	const ULimenInventoryComponent* Inventory = WeaponOwnerPawn ? WeaponOwnerPawn->FindComponentByClass<ULimenInventoryComponent>() : nullptr;
+	return Inventory && CompatibleAmmo && Inventory->PeekItems(CompatibleAmmo).Num() > 0;
 }
 
 bool ALimenWeapon::CanFire() const
 {
+	if (!FireMethodObject || !WeaponOwnerController.IsValid() || !IsValid(WeaponOwnerPawn) ||
+		!FMath::IsFinite(RoundsPerMinute) || RoundsPerMinute <= 0.f) { return false; }
 	if (bIsReloading)
 	{
 		return false;
@@ -254,6 +244,17 @@ void ALimenWeapon::SetImpactDamageFalloffMultiplier(const float NewValue)
 	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, ImpactDamageFalloffMultiplier, this)
 }
 
+float ALimenWeapon::GetDistanceDamageFalloffMultiplier() const
+{
+	return ImpactDistanceFalloffMultiplier;
+}
+
+void ALimenWeapon::SetDistanceDamageFalloffMultiplier(const float NewValue)
+{
+	ImpactDistanceFalloffMultiplier = NewValue;
+	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, ImpactDistanceFalloffMultiplier, this)
+}
+
 float ALimenWeapon::GetAINoiseEventLoudness() const
 {
 	return AINoiseEventLoudness;
@@ -287,18 +288,18 @@ void ALimenWeapon::SetInfiniteAmmoType(const EInfiniteAmmoType NewValue)
 	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, InfiniteAmmoType, this)
 }
 
-FVector ALimenWeapon::GetFiringLocation() const
+bool ALimenWeapon::GetFiringLocationAndDirection(FVector& OutLocation, FRotator& OutDirection) const
 {
-	if(!GetOwner())
-	{
-		return FVector::ZeroVector;
-	}
+	if (UNLIKELY(!WeaponOwnerPawn)) { return false; }
 
 	FVector Location;
 	FRotator Rotation;
-	GetOwner()->GetActorEyesViewPoint(Location, Rotation);
+	WeaponOwnerPawn->GetActorEyesViewPoint(Location, Rotation);
 
-	return Location;
+	OutLocation = Location;
+	OutDirection = Rotation;
+	
+	return true;
 }
 
 TSubclassOf<ALimenAmmo> ALimenWeapon::GetCompatibleAmmo() const
@@ -317,6 +318,43 @@ int32 ALimenWeapon::GetAmmoCountUntilFull() const
 	return MagazineCapacity - CurrentAmmo;
 }
 
+float ALimenWeapon::GetRoundsPerMinute() const
+{
+	return RoundsPerMinute;
+}
+
+void ALimenWeapon::SetRoundsPerMinute(const float NewValue)
+{
+	if (FMath::IsFinite(NewValue) && RoundsPerMinute != NewValue)
+	{
+		RoundsPerMinute = FMath::Max(0.f, NewValue);
+		MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, RoundsPerMinute, this)
+	}
+}
+
+void ALimenWeapon::BeginPlay()
+{
+	Super::BeginPlay();
+	
+	MagazineCapacity = FMath::Max(0, MagazineCapacity);
+	CurrentAmmo = FMath::Clamp(InitialAmmo, 0, MagazineCapacity);
+	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, CurrentAmmo, this)
+
+	if (HasAuthority())
+	{
+		if (UClass* Class = FireMethodClass.LoadSynchronous(); Class && !Class->HasAnyClassFlags(CLASS_Abstract))
+		{
+			FireMethodObject = NewObject<ULimenWeaponFireMethod>(this, Class);
+			FireMethodObject->Initialize();
+		}
+	}
+	
+	if (GetWorld()->IsGameWorld())
+	{
+		ensureAlways(!FMath::IsNegativeOrNegativeZero(RoundsPerMinute));
+	}
+}
+
 void ALimenWeapon::Dropped(AController* InController, APawn* InPawn)
 {
 	Super::Dropped(InController, InPawn);
@@ -328,11 +366,19 @@ void ALimenWeapon::Dropped(AController* InController, APawn* InPawn)
 		Component->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 		Component->SetSimulatePhysics(true);
 	}
+	
+	WeaponOwnerController.Reset();
+	WeaponOwnerPawn = nullptr;
+	SetFireStateInternal(false);
+	StopReloadTimer();
 }
 
 void ALimenWeapon::PickedUp(AController* InController, APawn* InPawn)
 {
 	Super::PickedUp(InController, InPawn);
+	
+	WeaponOwnerController = InController;
+	WeaponOwnerPawn = InPawn;
 
 	TArray<UPrimitiveComponent*> Components;
 	GetComponents<UPrimitiveComponent>(Components);
@@ -345,12 +391,14 @@ void ALimenWeapon::PickedUp(AController* InController, APawn* InPawn)
 
 void ALimenWeapon::DecrementAmmo(const int Value)
 {
+	if (Value <= 0) { return; }
 	switch (InfiniteAmmoType)
 	{
 	case EInfiniteAmmoType::InfiniteMagazines:
 	case EInfiniteAmmoType::Disabled:
 		{
-			CurrentAmmo -= Value;
+			CurrentAmmo = FMath::Max(0, CurrentAmmo - Value);
+			MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, CurrentAmmo, this)
 			OnAmmoUpdated.Broadcast(CurrentAmmo);
 		}
 		break;
@@ -384,8 +432,8 @@ void ALimenWeapon::WeaponFired()
 
 	if (HasAuthority() && !bIsSilenced)
 	{
-		UAISystem* AISystem = CastChecked<UAISystem>(GetWorld()->GetAISystem());
-		if (UAIPerceptionSystem* AIPerceptionSystem = AISystem->GetPerceptionSystem())
+		UAISystem* AISystem = GetWorld() ? Cast<UAISystem>(GetWorld()->GetAISystem()) : nullptr;
+		if (UAIPerceptionSystem* AIPerceptionSystem = AISystem ? AISystem->GetPerceptionSystem() : nullptr)
 		{
 			const FAINoiseEvent NoiseEvent(this, GetActorLocation(), GetAINoiseEventLoudness(),
 										   GetFireSoundRange());
@@ -417,16 +465,15 @@ void ALimenWeapon::Fire()
 		{
 			bIsFiring = false;
 			MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, bIsFiring, this)
-
-			if (GetNetMode() != NM_Standalone && HasAuthority())
-			{
-				StopWeaponFire();
-			}
-			else
+			
+			if (HasAuthority())
 			{
 				Multicast_StopWeaponFire();
 			}
-				
+			else
+			{
+				StopWeaponFire();
+			}
 		}
 
 		if (CurrentAmmo <= 0)
@@ -436,68 +483,49 @@ void ALimenWeapon::Fire()
 	}
 	else
 	{
-		FireAccumulator += (1.f / SecondsPerShot) * GetWorld()->GetDeltaSeconds();
-		SimulatingShotsCount = FMath::FloorToInt(FireAccumulator);\
-		if (SimulatingShotsCount == 0)
+		if (!bIsFiring)
 		{
-			SimulatingShotsCount = 1;
-		}
-		else
-		{
-			FireAccumulator -= SimulatingShotsCount;
-		}
-
-		if (SimulatingShotsCount > 0)
-		{
-			if (!bIsFiring)
-			{
-				bIsFiring = true;
-				MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, bIsFiring, this)
-
-				if (GetNetMode() != NM_Standalone && HasAuthority())
-				{
-					Multicast_StartWeaponFire();
-				}
-				else
-				{
-					StartWeaponFire();
-				}
-			}
-
-			DecrementAmmo(SimulatingShotsCount);
-			ShotsInARow += SimulatingShotsCount;
+			bIsFiring = true;
+			MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, bIsFiring, this)
 
 			if (HasAuthority())
 			{
-				check(FireMethodObject)
-				FireMethodObject->ProcessFire(this, SimulatingShotsCount);
-			}
-
-			if (GetNetMode() != NM_Standalone && HasAuthority())
-			{
-				Multicast_WeaponFired();
+				Multicast_StartWeaponFire();
 			}
 			else
 			{
-				WeaponFired();
+				StartWeaponFire();
 			}
-
-			bIsFireRateCooldownOver = false;
-			MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, bIsFireRateCooldownOver, this)
 		}
-	}
+		DecrementAmmo();
+			
+		check(FireMethodObject)
+		FireMethodObject->ProcessFire(WeaponOwnerController.Get(), WeaponOwnerPawn.Get(), this, 1.f);
+		++ShotsInARow;
 
-	if (!FMath::IsNearlyZero(SecondsPerShot))
-	{
-		if (!GetWorld()->GetTimerManager().IsTimerActive(CooldownTimer))
+		if (HasAuthority())
 		{
-			GetWorld()->GetTimerManager().SetTimer(CooldownTimer, this, &ThisClass::HandleWeaponCooldown,
-				SecondsPerShot, false);
+			Multicast_WeaponFired();
 		}
-	}
-	else
-	{
-		HandleWeaponCooldown();
+		else
+		{
+			WeaponFired();
+		}
+
+		bIsFireRateCooldownOver = false;
+		MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, bIsFireRateCooldownOver, this)
+		
+		if (const float SecondsPerRound = 1.f / (RoundsPerMinute / 60.f); !FMath::IsNearlyZero(SecondsPerRound))
+		{
+			if (!GetWorld()->GetTimerManager().IsTimerActive(CooldownTimer))
+			{
+				GetWorld()->GetTimerManager().SetTimer(CooldownTimer, this, &ThisClass::HandleWeaponCooldown, SecondsPerRound, false);
+			}
+		}
+		else
+		{
+			HandleWeaponCooldown();
+		}
 	}
 }
 
@@ -515,9 +543,18 @@ void ALimenWeapon::Reload()
 
 	default:
 		{
+			ULimenInventoryComponent* Inventory = WeaponOwnerPawn ? WeaponOwnerPawn->FindComponentByClass<ULimenInventoryComponent>() : nullptr;
+			if (Inventory && CompatibleAmmo)
+			{
+				const auto Ammo = Inventory->GetItems(CompatibleAmmo, FMath::Max(0, MagazineCapacity - CurrentAmmo));
+				CurrentAmmo += Ammo.Num();
+				for (const auto& Item : Ammo) { if (AActor* Actor = Item->GetActor()) { Actor->Destroy(); } }
+				MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, CurrentAmmo, this)
+			}
 		}
 		break;
 	}
+	OnAmmoUpdated.Broadcast(CurrentAmmo);
 }
 
 void ALimenWeapon::OnRep_CurrentAmmo()
@@ -543,6 +580,7 @@ void ALimenWeapon::StartReloadTimer()
 	bIsReloading = true;
 	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, bIsReloading, this)
 	GetWorld()->GetTimerManager().SetTimer(ReloadTimer, this, &ThisClass::ReloadInternal, ReloadTimeInSeconds, false);
+	if (!FMath::IsFinite(ReloadTimeInSeconds) || ReloadTimeInSeconds <= 0.f) { ReloadInternal(); }
 }
 
 void ALimenWeapon::StopReloadTimer()
@@ -560,26 +598,17 @@ void ALimenWeapon::ReloadInternal()
 
 void ALimenWeapon::StartFireCameraShake()
 {
-	if (!RecoilCameraShakeClass)
-	{
-		return;
-	}
+	if (!RecoilCameraShakeClass) { return; }
 
 	const APawn* Pawn = GetOwner<APawn>();
-	if (!Pawn || !Pawn->IsPlayerControlled() || !Pawn->IsLocallyControlled())
-	{
-		return;
-	}
+	if (!Pawn) { return; }
 
 	const APlayerController* PC = Pawn->GetController<APlayerController>();
-	if (!PC)
-	{
-		return;
-	}
+	if (!PC) { return; }
 
 	if (RecoilCameraShakePtr.IsValid() && RecoilCameraShakePtr->IsActive())
 	{
-		PC->PlayerCameraManager->StopCameraShake(RecoilCameraShakePtr.Get(), true);
+		PC->PlayerCameraManager->StopCameraShake(RecoilCameraShakePtr.Get(), false);
 		RecoilCameraShakePtr.Reset();
 	}
 	
@@ -588,10 +617,7 @@ void ALimenWeapon::StartFireCameraShake()
 
 void ALimenWeapon::StopFireCameraShake()
 {
-	if (!RecoilCameraShakePtr.IsValid())
-	{
-		return;
-	}
+	if (!RecoilCameraShakePtr.IsValid()) { return; }
 
 	if (const APawn* Pawn = GetOwner<APawn>(); Pawn && Pawn->IsPlayerControlled() && Pawn->IsLocallyControlled())
 	{
@@ -615,7 +641,7 @@ void ALimenWeapon::Server_SetReloadState_Implementation(const bool bEnabled)
 
 void ALimenWeapon::Multicast_ReloadCanceled_Implementation()
 {
-	if (const auto* OwnerPawn = GetOwner<APawn>(); OwnerPawn->IsLocallyControlled())
+	if (const auto* OwnerPawn = GetOwner<APawn>(); OwnerPawn && OwnerPawn->IsLocallyControlled())
 	{
 		return;
 	}
@@ -625,7 +651,7 @@ void ALimenWeapon::Multicast_ReloadCanceled_Implementation()
 
 void ALimenWeapon::Multicast_ReloadStart_Implementation()
 {
-	if (const auto* OwnerPawn = GetOwner<APawn>(); OwnerPawn->IsLocallyControlled())
+	if (const auto* OwnerPawn = GetOwner<APawn>(); OwnerPawn && OwnerPawn->IsLocallyControlled())
 	{
 		return;
 	}
@@ -635,31 +661,16 @@ void ALimenWeapon::Multicast_ReloadStart_Implementation()
 
 void ALimenWeapon::Multicast_StartWeaponFire_Implementation()
 {
-	if (const auto* OwnerPawn = GetOwner<APawn>(); OwnerPawn->IsLocallyControlled())
-	{
-		return;
-	}
-
 	StartWeaponFire();
 }
 
 void ALimenWeapon::Multicast_StopWeaponFire_Implementation()
 {
-	if (const auto* OwnerPawn = GetOwner<APawn>(); OwnerPawn->IsLocallyControlled())
-	{
-		return;
-	}
-
 	StopWeaponFire();
 }
 
 void ALimenWeapon::Multicast_WeaponFired_Implementation()
 {
-	if (const auto* OwnerPawn = GetOwner<APawn>(); OwnerPawn->IsLocallyControlled())
-	{
-		return;
-	}
-
 	WeaponFired();
 }
 
@@ -667,8 +678,16 @@ void ALimenWeapon::SetFireStateInternal(const bool bEnabled)
 {
 	if (bEnabled != bIsHoldingTrigger)
 	{
+		if (!bEnabled)
+		{
+			ShotsInARow = 0;
+			if (bIsFiring) { Multicast_StopWeaponFire(); }
+		}
 		bIsHoldingTrigger = bEnabled;
+		bIsFiring = false;
+		
 		MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, bIsHoldingTrigger, this)
+		MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, bIsFiring, this)
 	}
 }
 
@@ -689,8 +708,7 @@ void ALimenWeapon::SetReloadStateInternal(const bool bEnabled)
 		if (bIsReloading)
 		{
 			StopReloadTimer();
+			Multicast_ReloadCanceled();
 		}
-
-		Multicast_ReloadCanceled();
 	}
 }

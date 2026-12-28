@@ -14,7 +14,6 @@
 #include "LogMacros/LimenLogMacros.h"
 #include "PlayerController/LimenPlayerControllerBase.h"
 #include "PlayerState/LimenPlayerStateBase.h"
-#include "Attributes/LimenHealthAttribute.h"
 #include "Components/CapsuleComponent.h"
 
 
@@ -95,6 +94,13 @@ bool ALimenCharacterBase::CanJumpInternal_Implementation() const
 {
 	// return Super::CanJumpInternal_Implementation();
 	return JumpIsAllowedInternal();
+}
+
+void ALimenCharacterBase::PossessedBy(AController* NewController)
+{
+	Super::PossessedBy(NewController);
+	
+	AbilityComponent->Activate(false);
 }
 
 void ALimenCharacterBase::SetCinematicMode(bool bInCinematicMode, bool bHidePlayer, bool bAffectsHUD,
@@ -178,10 +184,10 @@ void ALimenCharacterBase::Multicast_SetCinematicMode_Implementation(bool bInCine
 
 void ALimenCharacterBase::SetupAbilityComponentInternal(ULimenAbilityComponent* InAbilityComponent)
 {
-	if (!InAbilityComponent->OnAbilityComponentReady.IsAlreadyBound(this, &ThisClass::SetupAbilityComponent))
+	if (!InAbilityComponent->OnAbilityComponentReady.IsBoundToObject(this))
 	{
-		InAbilityComponent->OnAbilityComponentReady.AddUniqueDynamic(this, &ThisClass::SetupAbilityComponent);
+		InAbilityComponent->OnAbilityComponentReady.BindUObject(this, &ThisClass::SetupAbilityComponent);
 	}
 
-	if (HasAuthority() && GetController()) InAbilityComponent->Activate();
+	if (HasAuthority() && GetController()) { InAbilityComponent->Activate(); }
 }

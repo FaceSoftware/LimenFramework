@@ -13,7 +13,7 @@ ULimenMotionBlurSetting::ULimenMotionBlurSetting()
 	Category = FText::FromString(TEXT("Post Process FX"));
 	DisplayName = FText::FromString(TEXT("Motion Blur"));
 	Description = FText::FromString(TEXT("Blurs objects on screen when they move too fast."));
-	DecimalsDisplayed = 2;
+	DecimalsDisplayed = 1;
 }
 
 void ULimenMotionBlurSetting::SetDefaults()
@@ -28,6 +28,11 @@ void ULimenMotionBlurSetting::SetDefaults()
 	
 	auto* GraphicalSettings = GetOwnerSubsystem<ULimenGraphicalSettingsSubsystem>();
 	GraphicalSettings->OnPostProcessSettingEvaluate.AddUObject(this, &ThisClass::PostProcessSettingsEvaluate);
+}
+
+void ULimenMotionBlurSetting::ApplySettingImplementation(const bool bUserRequest)
+{
+	// Super::ApplySettingImplementation(bUserRequest);
 }
 
 void ULimenMotionBlurSetting::PostProcessSettingsEvaluate(FPostProcessSettings& Settings)

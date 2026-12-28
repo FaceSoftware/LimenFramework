@@ -85,44 +85,34 @@ TArray<int32> ULimenGlobalRandomStreamSubsystem::GenerateRandomNumbers(const int
 TArray<int32> ULimenGlobalRandomStreamSubsystem::GenerateValidRandomUniqueNumbers(const int32 RangeStart, const int32 RangeEnd, const int32 Count, const TFunction<bool(const int32)>& IsNumberValid)
 {
 	const TRange Range(RangeStart, RangeEnd);
-	checkf(Count <= FMath::Abs(Range.Max - Range.Min) + 1, TEXT("Requested number count too big for the given range"));
+	TArray<int32> OutIndexes;
+	if (Count <= 0) return OutIndexes;
 
-	TArray<int> OutIndexes;
-	OutIndexes.Reserve(Count);
-	
-	if (Range.Max == Range.Min)
+	int64 Remaining = static_cast<int64>(Range.Max) - Range.Min + 1;
+	const int32 TargetCount = static_cast<int32>(FMath::Min<int64>(Count, Remaining));
+	OutIndexes.Reserve(TargetCount);
+	// Sparse shuffle: visit each candidate at most once without allocating the whole range.
+	// Bound predicate work on huge ranges too; exhausted searches return partial results.
+	const int64 AttemptLimit = FMath::Min<int64>(Remaining, FMath::Max<int64>(1024, static_cast<int64>(TargetCount) * 64));
+	TMap<int64, int64> Swaps;
+	for (int64 Attempt = 0; Attempt < AttemptLimit && OutIndexes.Num() < TargetCount; ++Attempt)
 	{
-		if (IsNumberValid(Range.Max))
+		int64 Slot;
 		{
-			OutIndexes.Push(Range.Max);
+			FScopeLock Lock(&RandomStreamSection);
+			const double Fraction = static_cast<double>(GlobalRandomStream->GetUnsignedInt()) / 4294967296.0;
+			Slot = static_cast<int64>(Fraction * Remaining);
 		}
-		
-		return OutIndexes;
-	}
-	
-	for (int i = 0; i < Count; i++)
-	{
-		bool bIsDuplicateIndex = false;
+		const int64* Mapped = Swaps.Find(Slot);
+		const int64 Candidate = Mapped ? *Mapped : Slot;
+		--Remaining;
+		const int64* LastMapped = Swaps.Find(Remaining);
+		const int64 Last = LastMapped ? *LastMapped : Remaining;
+		Swaps.Remove(Remaining);
+		if (Slot != Remaining) Swaps.Add(Slot, Last);
 
-		FScopeLock Lock(&RandomStreamSection);
-		const uint64 TempIndex = GlobalRandomStream->RandRange(Range.Min, Range.Max);
-
-		for (const auto& Index : OutIndexes)
-		{
-			if (TempIndex == Index)
-			{
-				bIsDuplicateIndex = true;
-				break;
-			}
-		}
-		
-		if (bIsDuplicateIndex || !IsNumberValid(TempIndex))
-		{
-			i--;
-			continue;
-		}
-
-		OutIndexes.Push(TempIndex);
+		const int32 Number = static_cast<int32>(static_cast<int64>(Range.Min) + Candidate);
+		if (IsNumberValid(Number)) OutIndexes.Push(Number);
 	}
 
 	return OutIndexes;
@@ -131,12 +121,14 @@ TArray<int32> ULimenGlobalRandomStreamSubsystem::GenerateValidRandomUniqueNumber
 TArray<int32> ULimenGlobalRandomStreamSubsystem::GenerateValidRandomNumbers(const int32 RangeStart, const int32 RangeEnd, const int32 Count, const TFunction<bool(const int32)>& IsNumberValid)
 {
 	TArray<int> OutNumbers;
+	if (Count <= 0) return OutNumbers;
 	OutNumbers.Reserve(Count);
 	
 	for (int i = 0; i < Count; i++)
 	{
-		const TArray<int32> Number = GenerateValidRandomUniqueNumbers(RangeStart, RangeEnd, Count, IsNumberValid);
-		if (!Number.IsEmpty()) OutNumbers.Push(Number[i]);
+		const TArray<int32> Number = GenerateValidRandomUniqueNumbers(RangeStart, RangeEnd, 1, IsNumberValid);
+		if (Number.IsEmpty()) break;
+		OutNumbers.Push(Number[0]);
 	}
 
 	return OutNumbers;

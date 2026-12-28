@@ -7,21 +7,18 @@
 #include "LimenSaveObjectInterface.generated.h"
 
 class ULimenSaveData;
-// This class does not need to be modified.
+/** @brief Unreal reflection wrapper for the save-object interface. */
 UINTERFACE()
 class LIMENSAVESYSTEM_API ULimenSaveObjectInterface : public UInterface
 {
 	GENERATED_BODY()
 };
 
-/**
- * 
- */
+/** @brief Contract implemented by objects that participate in save and load operations. */
 class LIMENSAVESYSTEM_API ILimenSaveObjectInterface
 {
 	GENERATED_BODY()
 
-	// Add interface functions to this class. This is the class that will be inherited to implement this interface.
 public:
 	/**
 	 * @brief Checks if this object's data should be saved.
@@ -34,24 +31,24 @@ public:
 	 */
 	virtual bool ShouldLoadData() const = 0;
 	/**
-	 * @brief Called after a save was performed on the object.
+	 * @brief Called immediately before the object's data is serialized for saving.
 	 */
 	virtual void PreDataSaved() = 0;
 	/**
-	 * @brief Called after a save was performed on the object.
+	 * @brief Called after the object's data has been serialized for saving.
 	 */
 	virtual void PostDataSaved() = 0;
 	/**
-	 * @brief Called when data has been loaded into the object.
+	 * @brief Called immediately before saved data is applied to the object.
 	 */
 	virtual void PreDataLoaded() = 0;
 	/**
-	 * @brief Called when data has been loaded into the object.
+	 * @brief Called after saved data has been applied to the object.
 	 */
 	virtual void PostDataLoaded() = 0;
 	/**
-	 * @brief
-	 * @return 
+	 * @brief Returns a stable identifier used to match this object to saved data.
+	 * @return The object's deterministic save identifier.
 	 */
 	virtual FName GetUniqueDeterministicId() const = 0;
 };

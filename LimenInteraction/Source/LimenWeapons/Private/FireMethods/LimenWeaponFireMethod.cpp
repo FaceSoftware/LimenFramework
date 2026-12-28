@@ -18,119 +18,32 @@
 #include "Engine/NetDriver.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
-#include "Iris/ReplicationSystem/ReplicationSystem.h"
 #include "Kismet/GameplayStatics.h"
 #include "LogMacros/LimenLogMacros.h"
 #include "Perception/AIPerceptionSystem.h"
 #include "Perception/AISense_Damage.h"
 
 
-void ULimenWeaponFireMethod::ProcessFire(ALimenWeapon* Weapon, const uint64 ShotsToSimulate)
+void ULimenWeaponFireMethod::Initialize()
 {
-	check(Weapon->HasAuthority())
-	check(Weapon != nullptr)
-	check(ShotsToSimulate > 0)
 }
 
-bool ULimenWeaponFireMethod::IsSupportedForNetworking() const
+void ULimenWeaponFireMethod::Deinitialize()
 {
-	// Super::IsSupportedForNetworking();
-	return true;
 }
 
-int32 ULimenWeaponFireMethod::GetFunctionCallspace(UFunction* Function, FFrame* Stack)
+void ULimenWeaponFireMethod::ProcessFire(AController* InController, APawn* InPawn, ALimenWeapon* InWeapon, const uint64 InShotsToSimulate)
 {
-	// return Super::GetFunctionCallspace(Function, Stack);
-
-	if (Function->FunctionFlags & FUNC_Static || !(Function->FunctionFlags & FUNC_Net))
-	{
-		return FunctionCallspace::Local;
-	}
-
-	bool bIsOnServer = false;
-	if (const AActor* Owner = Cast<AActor>(GetOuter()))
-	{
-		if (const UNetDriver* NetDriver = Owner->GetNetDriver())
-		{
-			bIsOnServer = NetDriver->IsServer();
-		}
-	}
-
-	// get the top most function
-	while (Function->GetSuperFunction() != nullptr)
-	{
-		Function = Function->GetSuperFunction();
-	}
-
-	// Multicast RPCs
-	if ((Function->FunctionFlags & FUNC_NetMulticast))
-	{
-		if (bIsOnServer)
-		{
-			// Server should execute locally and call remotely
-			return (FunctionCallspace::Local | FunctionCallspace::Remote);
-		}
-		else
-		{
-			return FunctionCallspace::Local;
-		}
-	}
-
-	// if we are the authority
-	if (bIsOnServer)
-	{
-		if (Function->FunctionFlags & FUNC_NetClient)
-		{
-			return FunctionCallspace::Remote;
-		}
-		else
-		{
-			return FunctionCallspace::Local;
-		}
-
-	}
-	// if we are not the authority
-	else
-	{
-		if (Function->FunctionFlags & FUNC_NetServer)
-		{
-			return FunctionCallspace::Remote;
-		}
-		else
-		{
-			// don't replicate
-			return FunctionCallspace::Local;
-		}
-	}
+	// Either we have authority or this is a client simulation
+	check((InWeapon && InWeapon->HasAuthority()) || (InController && InController->IsLocalPlayerController()))
+	
+	check(InController)
+	check(InPawn)
+	check(InWeapon)
+	check(InShotsToSimulate > 0)
 }
 
-bool ULimenWeaponFireMethod::CallRemoteFunction(UFunction* Function, void* Parameters, FOutParmRec* OutParms,
-	FFrame* Stack)
-{
-	// return Super::CallRemoteFunction(Function, Parameters, OutParms, Stack);
-
-	if (!Function || !GetOuter())
-	{
-		return false;
-	}
-
-	AActor* Owner = Cast<AActor>(GetOuter());
-	if (!Owner)
-	{
-		return false;
-	}
-
-	UNetDriver* NetDriver = Owner->GetNetDriver();
-	if (!NetDriver)
-	{
-		return false;
-	}
-
-	NetDriver->ProcessRemoteFunction(Owner, Function, Parameters, OutParms, Stack, this);
-	return true;
-}
-
-ULimenLineTraceFireMethod::ULimenLineTraceFireMethod()
+ULimenLineTraceFireMethod::ULimenLineTraceFireMethod() : Super(), FTickableGameObject(ETickableTickType::Never)
 {
 	bDebugMode = false;
 	TraceChannel = ECollisionChannel::ECC_Visibility;
@@ -140,31 +53,39 @@ ULimenLineTraceFireMethod::ULimenLineTraceFireMethod()
 	TracerLifetimeSeconds = 0.5f;
 }
 
-void ULimenLineTraceFireMethod::ProcessFire(ALimenWeapon* Weapon, const uint64 ShotsToSimulate)
+void ULimenLineTraceFireMethod::Initialize()
 {
-	Super::ProcessFire(Weapon, ShotsToSimulate);
+	Super::Initialize();
+	
+	SetTickableTickType(ETickableTickType::Conditional);
+}
 
-	if (!Weapon) return;
+void ULimenLineTraceFireMethod::Deinitialize()
+{
+	Super::Deinitialize();
+	for (FTracerData& Data : Tracers) { if (IsValid(Data.Tracer)) { Data.Tracer->DestroyComponent(); } }
+	Tracers.Empty();
+	
+	SetTickableTickType(ETickableTickType::Never);
+}
 
-	check(Weapon->GetOwner() != nullptr) // If a weapon is firing, it should always have an owner
+void ULimenLineTraceFireMethod::ProcessFire(AController* Controller, APawn* Pawn, ALimenWeapon* Weapon, const uint64 ShotsToSimulate)
+{
+	if (!IsValid(Controller) || !IsValid(Pawn) || !IsValid(Weapon) || !GetWorld() || ShotsToSimulate == 0) { return; }
+	Super::ProcessFire(Controller, Pawn, Weapon, ShotsToSimulate);
 
 	FVector Start;
 	FRotator Rotation;
-	AActor* Owner = Weapon->GetOwner();
-	if (APawn* WeaponPawnOwner = Cast<APawn>(Owner); WeaponPawnOwner && WeaponPawnOwner->GetController())
+	if (!Weapon->GetFiringLocationAndDirection(Start, Rotation))
 	{
-		WeaponPawnOwner->GetController()->GetPlayerViewPoint(Start, Rotation);
-	}
-	else if (Weapon->GetOwner())
-	{
-		Weapon->GetOwner()->GetActorEyesViewPoint(Start,	Rotation);
+		return;
 	}
 
 	const FVector End = Start + Rotation.Vector() * Weapon->GetWeaponRange();
 
 	FCollisionQueryParams Params;
 	Params.AddIgnoredSourceObject(Weapon);
-	Params.AddIgnoredSourceObject(Owner);
+	Params.AddIgnoredSourceObject(Weapon->GetOwner());
 	Params.bTraceComplex = true;
 	Params.TraceTag = TEXT("WeaponBullet");
 
@@ -174,15 +95,14 @@ void ULimenLineTraceFireMethod::ProcessFire(ALimenWeapon* Weapon, const uint64 S
 	float CurrentDamageWithFalloff = Weapon->GetBaseDamage();
 	uint16 DamageCount = 0;
 
-	UAISystem* AISystem = CastChecked<UAISystem>(GetWorld()->GetAISystem());
-	UAIPerceptionSystem* AIPerceptionSystem = AISystem->GetPerceptionSystem();
+	UAISystem* AISystem = Cast<UAISystem>(GetWorld()->GetAISystem());
+	UAIPerceptionSystem* AIPerceptionSystem = AISystem ? AISystem->GetPerceptionSystem() : nullptr;
 
 	TArray<AActor*> HitActors;
 	HitActors.Reserve(OutHits.Num());
 
 	FDamageParameters DamageParams;
-
-	APawn* PawnOwner = Weapon->GetOwner<APawn>();
+	
 	const float ImpactDamageFalloffMultiplier = Weapon->GetImpactDamageFalloffMultiplier();
 
 	for (int i = 0; i < OutHits.Num(); ++i)
@@ -199,27 +119,19 @@ void ULimenLineTraceFireMethod::ProcessFire(ALimenWeapon* Weapon, const uint64 S
 		uint64 N = ShotsToSimulate;
 		if (F != 1.f)
 		{
-			DamageParams.DamageValue = Weapon->GetBaseDamage() * (1 - FMath::Pow(F, N)) / (1 - F);
+			DamageParams.DamageValue = CurrentDamageWithFalloff * (1 - FMath::Pow(F, N)) / (1 - F);
 		}
 		else
 		{
-			DamageParams.DamageValue = Weapon->GetBaseDamage() * N;
+			DamageParams.DamageValue = CurrentDamageWithFalloff * N;
 		}
 
 		DamageParams.HitBoneName = OutHits[i].BoneName;
 		DamageParams.HitComponent = OutHits[i].Component;
 		DamageParams.DamageDirection = (Start - OutHits[i].ImpactPoint).Rotation();
 		DamageParams.DamageDirection.Normalize();
-
-		TSubclassOf<ULimenDamageType> DamageTypeClass = Weapon->GetDamageType();
-		if (PawnOwner)
-		{
-			DamageComponent->ApplyDamage(PawnOwner->GetController(), Weapon, DamageTypeClass, DamageParams);
-		}
-		else
-		{
-			DamageComponent->ApplyDamage(nullptr, Weapon, DamageTypeClass, DamageParams);
-		}
+		
+		DamageComponent->ApplyDamage(Controller, Weapon, Weapon->GetDamageType(), DamageParams);
 
 
 		const FAIDamageEvent AIDamageEvent(ActorHit, Weapon, DamageParams.DamageValue,
@@ -241,7 +153,7 @@ void ULimenLineTraceFireMethod::ProcessFire(ALimenWeapon* Weapon, const uint64 S
 		FirstImpactPoint = OutHits[0].ImpactPoint;
 		LastImpactPoint = LastHit.ImpactPoint;
 
-		if (LastHit.GetComponent()->IsA<UStaticMeshComponent>() && BulletHoleDecalMaterial)
+		if (LastHit.GetComponent() && LastHit.GetComponent()->IsA<UStaticMeshComponent>() && BulletHoleDecalMaterial)
 		{
 			const FRotator ImpactSurfaceOrientation = LastHit.ImpactNormal.Rotation();
 			Multicast_SpawnBulletDecal(LastImpactPoint, ImpactSurfaceOrientation);
@@ -263,9 +175,11 @@ void ULimenLineTraceFireMethod::ProcessFire(ALimenWeapon* Weapon, const uint64 S
 
 void ULimenLineTraceFireMethod::Tick(const float DeltaTime)
 {
+	if (!FMath::IsFinite(DeltaTime) || DeltaTime < 0.f) { return; }
 	for (int32 i = Tracers.Num() - 1; i >= 0; --i)
 	{
 		auto& [Tracer, Lifetime, Direction] = Tracers[i];
+		if (!IsValid(Tracer)) { Tracers.RemoveAt(i, EAllowShrinking::No); continue; }
 
 		if (Lifetime == 0.f)
 		{
@@ -293,7 +207,7 @@ ETickableTickType ULimenLineTraceFireMethod::GetTickableTickType() const
 
 bool ULimenLineTraceFireMethod::IsTickable() const
 {
-	return !HasAnyFlags(RF_ClassDefaultObject) || Tracers.IsEmpty();
+	return !HasAnyFlags(RF_ClassDefaultObject) && !Tracers.IsEmpty();
 }
 
 TStatId ULimenLineTraceFireMethod::GetStatId() const
@@ -320,16 +234,17 @@ void ULimenLineTraceFireMethod::Multicast_SpawnBulletTracer_Implementation(const
 {
 	if (!BulletTracer) return;
 
-	const FVector Start = Weapon->GetFiringLocation();
+	FVector Start;
+	FRotator Direction;
+	Weapon->GetFiringLocationAndDirection(Start, Direction);
 
 	FTracerData Data;
 	Data.Tracer = UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(),BulletTracer.Get(),
-																			Start, FRotator::ZeroRotator,
+																			Start, Direction,
 																			FVector::OneVector, false);
 	if (!Data.Tracer) return;
 
-	Data.Direction = (End - Start).GetSafeNormal();
-	Data.Tracer->SetWorldRotation(Data.Direction.Rotation());
+	Data.Direction = Direction.Vector();
 	Tracers.Push(Data);
 }
 
@@ -341,6 +256,6 @@ void ULimenLineTraceFireMethod::Multicast_SpawnBulletDecal_Implementation(const 
 				DecalLifetime);
 	if (Decal)
 	{
-		Decal->SetFadeScreenSize(0.001);
+		Decal->SetFadeScreenSize(0.001f);
 	}
 }

@@ -6,7 +6,7 @@
 #include "FireMethods/LimenWeaponFireMethod.h"
 
 
-ALimenLineTraceWeapon::ALimenLineTraceWeapon() : Super()
+ALimenLineTraceWeapon::ALimenLineTraceWeapon(const FObjectInitializer& InObjectInitializer) : Super(InObjectInitializer)
 {
 	FireMethodClass = ULimenLineTraceFireMethod::StaticClass();
 }

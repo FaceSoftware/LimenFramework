@@ -2,11 +2,13 @@
 
 #define LOCTEXT_NAMESPACE "FLimenModalsModule"
 
+/** Initializes the modals module. */
 void FLimenModalsModule::StartupModule()
 {
     
 }
 
+/** Shuts down the modals module. */
 void FLimenModalsModule::ShutdownModule()
 {
     

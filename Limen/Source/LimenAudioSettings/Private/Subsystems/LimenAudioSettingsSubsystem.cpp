@@ -11,9 +11,29 @@ ULimenAudioSettingsSubsystem::ULimenAudioSettingsSubsystem()
 	SaveDataName = TEXT("AudioSettings");
 }
 
+bool ULimenAudioSettingsSubsystem::ShouldCreateSubsystem(UObject* Outer) const
+{
+	if (!Super::ShouldCreateSubsystem(Outer)) { return false; }
+	
+	auto* Settings = GetDefault<ULimenAudioDeveloperSettings>();
+	return Settings && Settings->bUseSubsystem;
+}
+
+#if WITH_EDITOR
+
+bool ULimenAudioSettingsSubsystem::UseStorageInEditor() const
+{
+	// return Super::UseStorageInEditor();
+	
+	auto* Settings = GetDefault<ULimenAudioDeveloperSettings>();
+	return Settings && Settings->bEnableSavesInEditor;
+}
+
+#endif
+
 void ULimenAudioSettingsSubsystem::LoadDefaultSettingsList()
 {
-	Super::LoadDefaultSettingsList();
+	// Super::LoadDefaultSettingsList();
 
 	SubsystemSettings = GetDefault<ULimenAudioDeveloperSettings>();
 	for (const auto& SettingClass : SubsystemSettings->SettingsList)

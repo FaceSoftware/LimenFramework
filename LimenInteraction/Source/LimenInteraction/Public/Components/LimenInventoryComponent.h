@@ -11,47 +11,110 @@
 
 class ULimenInventoryComponent;
 
+/** Registry grouping inventory item instances by their actor class. */
 USTRUCT()
 struct FItemRegistry
 {
 	GENERATED_BODY();
 
+	/** Creates an empty item registry. */
 	FItemRegistry() = default;
+	/** Copies an existing item registry. */
 	FItemRegistry(const FItemRegistry& Other) = default;
-	
+	/** Class used to group the registered item instances. */
 	UPROPERTY()
 	TSoftClassPtr<AActor> ItemClass;
-
+	/** Instances currently registered for this item class. */
 	UPROPERTY()
 	TArray<TScriptInterface<ILimenInventoryItem>> ItemInstances;
 };
 
 
+/** Replicated inventory component that groups and manages item actor instances. */
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
 class LIMENINTERACTION_API ULimenInventoryComponent : public UActorComponent, public ILimenInventory
 {
 	GENERATED_BODY()
 
-	friend FLimenReplicatedInventoryItemRegistryArray;
+	friend FLimenReplicatedInventoryArray;
+	friend FLimenReplicatedInventoryItem;
 
 public:
+	/** Broadcast when inventory contents change. */
 	FInventoryUpdate OnInventoryUpdated;
+	/** Broadcast after the inventory has been refreshed. */
 	FInventoryUpdate OnInventoryRefreshed;
+	/** Broadcast when an item cannot be added. */
 	FInventoryItemUpdate OnItemFailedToAdd;
+	/** Broadcast when an item is added. */
 	FInventoryItemUpdate OnItemAdded;
+	/** Broadcast when an item is removed. */
 	FInventoryItemUpdate OnItemRemoved;
+	/** Broadcast when an item is updated. */
 	FInventoryItemUpdate OnItemUpdated;
 	
+	/** Creates an inventory component. */
 	ULimenInventoryComponent();
+	/** Registers replicated inventory state. */
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
-	virtual void BeginPlay() override;
+	/** Loads configured starting items and initializes inventory state. */
+	virtual void InitializeComponent() override;
 	
+#pragma region ILimenInventory
+	
+	/** Returns the inventory-content-changed delegate. */
 	virtual FInventoryUpdate& GetOnInventoryUpdated() override;
+	/** Returns the inventory-refreshed delegate. */
 	virtual FInventoryUpdate& GetOnInventoryRefreshed() override;
+	/** Returns the failed-to-add delegate. */
 	virtual FInventoryItemUpdate& GetOnItemFailedToAdd() override;
+	/** Returns the item-added delegate. */
 	virtual FInventoryItemUpdate& GetOnItemAdded() override;
+	/** Returns the item-removed delegate. */
 	virtual FInventoryItemUpdate& GetOnItemRemoved() override;
+	/** Returns the item-updated delegate. */
 	virtual FInventoryItemUpdate& GetOnItemUpdated() override;
+	
+	/** Adds one item instance to the inventory. */
+	virtual bool AddItem(const FItemScriptInterface& NewItem) override;
+	/** Adds as many supplied item instances as the inventory permits. */
+	virtual int32 AddItems(const TArray<FItemScriptInterface>& NewItems) override;
+	
+	/** Removes and returns an item of the requested class. */
+	virtual FItemScriptInterface GetItem(const TSubclassOf<ABaseItemClass>& Class) override;
+	/** Removes the specified item instance if it is present. */
+	virtual bool GetItem(const FItemScriptInterface& Item) override;
+	
+	/** Removes and returns all items of the requested class. */
+	virtual TArray<FItemScriptInterface> GetItems(const TSubclassOf<ABaseItemClass>& Class) override;
+	/** Removes and returns up to Count items of the requested class. */
+	virtual TArray<FItemScriptInterface> GetItems(const TSubclassOf<ABaseItemClass>& ItemsClass, int32 Count) override;
+	/** Removes the supplied item instances and returns the number removed. */
+	virtual int32 GetItems(const TArray<FItemScriptInterface>& Items) override;
+	/** Removes and returns every item in the inventory. */
+	virtual TArray<FItemScriptInterface> GetItems() override;
+	
+	/** Returns an item of the requested class without removing it. */
+	virtual FItemScriptInterface PeekItem(const TSubclassOf<ABaseItemClass>& ItemClass) const override;
+	/** Returns all items of the requested class without removing them. */
+	virtual TArray<FItemScriptInterface> PeekItems(const TSubclassOf<ABaseItemClass>& ItemClass) const override;
+	/** Returns up to Count items of the requested class without removing them. */
+	virtual TArray<FItemScriptInterface> PeekItems(const TSubclassOf<ABaseItemClass>& ItemsClass, int32 Count) const override;
+	/** Returns all items without removing them. */
+	virtual TArray<FItemScriptInterface> PeekItems() const override;
+	
+	/** Tests whether the specified item instance is in the inventory. */
+	virtual bool ContainsItem(const FItemScriptInterface& Item) const override;
+	/** Tests whether the specified item can be added. */
+	virtual bool CanAddItem(const FItemScriptInterface& Item) const override;
+	/** Returns the number of supplied items that can be added. */
+	virtual int32 CanAddItems(const TArray<FItemScriptInterface>& Items) const override;
+	/** Returns whether the inventory contains no items. */
+	virtual bool IsEmpty() const override;
+	/** Returns whether the inventory has reached its capacity. */
+	virtual bool IsFull() const override;
+	
+#pragma endregion
 
 	/**
 	 * @brief Loads the specified inventory items into the component.
@@ -65,288 +128,6 @@ public:
 	 */
 	TArray<TScriptInterface<ILimenInventoryItem>> SaveInventory() const;
 
-	UFUNCTION(BlueprintCallable)
-	bool IsEmpty() const;
-	/**
-	 * @brief Adds a new item to the inventory.
-	 * @param NewItem The item to add to the inventory. Must not be null.
-	 * @return True if the item was successfully added, false otherwise.
-	 */
-	UFUNCTION(BlueprintCallable)
-	virtual bool AddItem(const TScriptInterface<ILimenInventoryItem>& NewItem);
-	UFUNCTION(BlueprintCallable)
-	virtual bool CanAddItem(const TScriptInterface<ILimenInventoryItem>& NewItem) const;
-
-	/**
-	 * @brief Removes a specific item instance from the inventory.
-	 * @param Instance The item instance to be removed from the inventory.
-	 */
-	UFUNCTION(BlueprintCallable)
-	bool GetItemInstance(const TScriptInterface<ILimenInventoryItem>& Instance);
-
-	/**
-	 * @brief Retrieves an item of the specified type from the inventory.
-	 * @tparam T The type of the item to retrieve.
-	 * @return A pointer to the item instance of the specified type. Returns nullptr if the item is not found.
-	 */
-	template<typename T>
-	T* GetItem()
-	{
-		static_assert(TIsDerivedFrom<T, AActor>::Value);
-		UClass* ItemClass = T::StaticClass();
-		if (!ItemClass->ImplementsInterface(ULimenInventoryItem::StaticClass())) { return nullptr; }
-
-		return Cast<T>(GetItem(ItemClass).GetObject());
-	}
-	/**
-	 * @brief Retrieves an item of the specified type from the inventory.
-	 * @tparam T The type of the item to retrieve.
-	 * @return A pointer to the item interface. Returns nullptr if the item is not found.
-	 */
-	template<typename T>
-	TScriptInterface<ILimenInventoryItem> GetItemInterface()
-	{
-		static_assert(TIsDerivedFrom<T, AActor>::Value);
-		UClass* ItemClass = T::StaticClass();
-		if (!ItemClass->ImplementsInterface(ULimenInventoryItem::StaticClass())) { return nullptr; }
-
-		return GetItem(ItemClass);
-	}
-	template<typename T = AActor>
-	TArray<T*> GetAllItems()
-	{
-		TArray<T*> Result;
-		while (true)
-		{
-			if (T* Item = GetItem<T>())
-			{
-				Result.Push(Item);
-			}
-			else
-			{
-				break;
-			}
-		}
-
-		return Result;
-	}
-	/**
-	 * @brief Retrieves an item of the specified type from the inventory.
-	 * @tparam T The type of the item to retrieve.
-	 * @param Class The class of the item to search for.
-	 * @return A pointer to the item instance of the specified type. Returns nullptr if the item is not found.
-	 */
-	template<typename T>
-	T* GetItem(const TSubclassOf<AActor>& Class)
-	{
-		static_assert(std::is_base_of_v<AActor, T>);
-		return Cast<T>(GetItem(Class));
-	}
-	/**
-	 * @brief Retrieves a specified number of item instances of a given class from the inventory.
-	 * @param Class The class type of the items to retrieve from the inventory.
-	 * @param Count The number of instances to attempt to retrieve.
-	 * @return An array with the retrieved item instances of the specified class.
-	 * Returns an empty array if the class is not found or the count exceeds available items.
-	 */
-	UFUNCTION(BlueprintCallable, meta=(DeterminesOutputType="Class"))
-	TArray<TScriptInterface<ILimenInventoryItem>> GetItems(TSubclassOf<AActor> Class, const int32 Count);
-	/**
-	 * @brief Retrieves an item instance of the specified class from the inventory.
-	 * @param Class The class type of the item to retrieve from the inventory.
-	 * @return A pointer to the item instance of the specified class. Returns nullptr if the item is not found.
-	 */
-	UFUNCTION(BlueprintCallable, meta=(DeterminesOutputType="Class"))
-	TScriptInterface<ILimenInventoryItem> GetItem(TSubclassOf<AActor> Class);
-	/**
-	 * @brief Checks whether this inventory contains an item of the specified class.
-	 * @param Class The class type of the item to check.
-	 * @return True if an item of the class exists in the inventory, false otherwise or if class is invalid.
-	 */
-	UFUNCTION(BlueprintCallable, Category="Limen|Inventory")
-	bool ContainsItem(const TSubclassOf<AActor>& Class) const;
-	/**
-	 * @brief Checks whether this inventory contains the specified instance of an item.
-	 * @param Instance Item instance to check.
-	 * @return True if the instance is in the inventory, false otherwise.
-	 */
-	UFUNCTION(BlueprintCallable, Category="Limen|Inventory")
-	bool ContainsInstance(const TScriptInterface<ILimenInventoryItem>& Instance) const;
-	/**
-	 * @brief Retrieves a summary of inventory items currently stored in the component without modifying the inventory.
-	 * @return A map where the keys represent item classes and the values indicate the respective quantities of
-	 * each item in the inventory.
-	 */
-	UFUNCTION(BlueprintCallable, Category="Limen|Inventory")
-	TMap<TSubclassOf<AActor>, int32> PeekInventory() const;
-	/**
-	 * @brief Retrieves all inventory item instances that match the specified class or its subclasses without
-	 * removing them.
-	 * @param Class The class type to filter inventory items by, including subclasses of the specified class.
-	 * @return An array of inventory item instances matching the specified class or its subclasses.
-	 */
-	UFUNCTION(BlueprintCallable, Category="Limen|Inventory", meta=(DeterminesOutputType="Class"))
-	TArray<TScriptInterface<ILimenInventoryItem>> PeekInventoryInstances(const TSubclassOf<AActor> Class) const;
-	/**
-	 * @brief Retrieves the first inventory item instance matching the specified class type without removing them.
-	 * @param Class The class type of the item to search for in the inventory.
-	 * @return A pointer to the first item instance that matches the specified class type.
-	 * Returns nullptr if no matching item is found.
-	 */
-	UFUNCTION(BlueprintCallable, Category="Limen|Inventory", meta=(DeterminesOutputType="Class"))
-	TScriptInterface<ILimenInventoryItem> PeekInventoryInstance(const TSubclassOf<AActor> Class) const;
-
-	/**
-	 * @brief Provides a read-only view of the items currently available in the inventory.
-	 * @return A map associating item classes with their corresponding counts in the inventory.
-	 */
-	TMap<TSubclassOf<AActor>, int32> PeekItems() const;
-	/**
-	 * @brief Retrieves a list of item classes currently stored in the inventory.
-	 * @return An array of item classes that represent the types of items present in the inventory.
-	 */
-	TArray<TSubclassOf<AActor>> PeekItemsClass() const;
-	/**
-	 * @brief Retrieves a map of item classes and their corresponding counts available in the inventory that match or derive from the specified item class.
-	 * @param ItemClass The class of the items to peek at. Can include derived classes.
-	 * @return A map containing the matched item classes as keys and their respective counts as values.
-	 */
-	TMap<TSubclassOf<AActor>, int32> PeekItems(const TSubclassOf<AActor>& ItemClass) const;
-	/**
-	 * @brief Retrieves a mapping of item classes to their respective instance counts that
-	 * implement the specified interface.
-	 * @param InterfaceClass The interface class to filter the inventory items by.
-	 * Only items implementing this interface will be included.
-	 * @return A map where the keys are item classes that implement the specified interface*/
-	TMap<TSubclassOf<AActor>, int32> PeekItems(const UClass* InterfaceClass) const;
-	/**
-	 * @brief Retrieves the first instance of a specific item class from the inventory without removing it.
-	 * @param ItemClass The class type of the item to be retrieved.
-	 * @return A pointer to the first item instance of the specified class, or nullptr if no such instance exists.
-	 */
-	template<typename T = AActor>
-	T* PeekItemInstance(const TSubclassOf<AActor>& ItemClass) const
-	{
-		static_assert(TIsDerivedFrom<T, AActor>::Value);
-		check(ItemClass != nullptr);
-		for (const FItemRegistry& Registry : ItemRegistries)
-		{
-			if (Registry.ItemClass.LoadSynchronous() == ItemClass)
-			{
-				return Registry.ItemInstances.IsEmpty() ? nullptr : Cast<T>(Registry.ItemInstances[0].GetObject());
-			}
-		}
-		return nullptr;
-	}
-	/**
-	 * @brief Retrieves the first available item instance of the specified type from the inventory without removing it.
-	 * @tparam T 
-	 * @return A pointer to the item instance of the specified type if found, or nullptr if no such item exists.
-	 */
-	template<typename T>
-	T* PeekItemInstance() const
-	{
-		static_assert(TIsDerivedFrom<T, AActor>::Value);
-
-		for (const FItemRegistry& Registry : ItemRegistries)
-		{
-			T* Item = Registry.ItemInstances.IsEmpty() ? nullptr : Cast<T>(Registry.ItemInstances[0].GetObject());
-			if (Item != nullptr)
-			{
-				return Item;
-			}
-		}
-		return nullptr;
-	}
-	/**
-	 * @brief Retrieves the first item instance of the specified type from the inventory at the given index without removing it.
-	 * @param Index The index of the inventory slot to retrieve the item instance from.
-	 * @return A pointer to the item instance if it exists and is of the specified type, otherwise nullptr.
-	 */
-	template<typename T>
-	T* PeekItemInstance(const int32 Index)
-	{
-		static_assert(std::is_base_of_v<AActor, T>);
-		check(ItemRegistries.IsValidIndex(Index));
-		
-		T* Item = Cast<T>(ItemRegistries[Index].ItemInstances[0]);
-		return Item;
-	}
-	/**
-	 * @brief Retrieves an array with item instances of the specified type from the item registries without modifying their state.
-	 * @tparam T The type of items to retrieve.
-	 * @return An array with item instances of the specified type found in the registries.
-	 */
-	template<typename T>
-	TArray<T*> PeekItemInstances() const
-	{
-		static_assert(TIsDerivedFrom<T, AActor>::Value);
-		
-		TArray<T*> Out;
-		Out.Reserve(ItemRegistries.Num());
-		for (const FItemRegistry& Registry : ItemRegistries)
-		{
-			if (Registry.ItemInstances.IsEmpty() || !Registry.ItemClass->IsChildOf<T>() ||
-				Registry.ItemClass == T::StaticClass())
-			{
-				continue;
-			}
-
-			for (const TScriptInterface<ILimenInventoryItem>& Instance : Registry.ItemInstances)
-			{
-				check(Instance != nullptr)				
-				if constexpr (!std::is_same_v<T, AActor>)
-				{
-					T* Item = Cast<T>(Instance.GetObject());
-					if (Item != nullptr)
-					{
-						Out.Push(Item);
-					}
-				}
-				else
-				{
-					T* Item = Instance;
-					check(Item != nullptr)
-					Out.Push(Item);
-				}
-			}
-		}
-		
-		return Out;
-	}
-	/**
-	 * @brief Retrieves item instances from the inventory that implement a specific interface.
-	 * @tparam InterfaceClass The class of the interface to filter item instances by.
-	 * @return An array of item instances that implement the specified interface.
-	 */
-	template<typename InterfaceClass>
-	TArray<TScriptInterface<ILimenInventoryItem>> PeekItemInstancesByInterface()
-	{
-		static_assert(TIsDerivedFrom<InterfaceClass, UInterface>::Value);
-		
-		TArray<TScriptInterface<ILimenInventoryItem>> Out;
-		for (FItemRegistry& Registry : ItemRegistries)
-		{
-			if (Registry.ItemClass->ImplementsInterface(InterfaceClass::StaticClass()))
-			{
-				for (const TScriptInterface<ILimenInventoryItem>& Item : Registry.ItemInstances)
-				{
-					Out.Push(Item);
-				}
-			}
-		}
-		
-		return Out;
-	}
-
-	/**
-	 * @brief Retrieves how many items of the specified class are stored in the inventory.
-	 * @param ItemClass The class of the item for which the quantity is being requested.
-	 * @return The total quantity of items of the specified class present in the inventory.
-	 */
-	UFUNCTION(BlueprintCallable, Category="Limen|Inventory")
-	int32 GetItemQuantity(const TSubclassOf<AActor>& ItemClass) const;
-
 	/**
 	 * @brief Checks if the inventory has the capacity to accommodate additional space.
 	 * @param ExtraDesiredSpace The additional space required in the inventory.
@@ -355,36 +136,64 @@ public:
 	bool HasCapacity(const int32 ExtraDesiredSpace) const;
 
 protected:
+	/** Maximum item count when limited capacity is enabled. */
 	UPROPERTY(EditDefaultsOnly, Category="Invetory", meta=(ClampMin="0", EditCondition="bLimitedSize", EditConditionHides))
 	uint16 InventorySize;
+	/** Whether this inventory enforces a maximum item count. */
 	UPROPERTY(EditDefaultsOnly, Category="Invetory")
 	bool bLimitedSize;
+	/** Item actor classes spawned into the inventory at initialization. */
 	UPROPERTY(EditDefaultsOnly, Category="Invetory", meta=(MustImplement="/Script/LimenInteraction.LimenInventoryItem"))
 	TArray<TSubclassOf<AActor>> StartingItems;
 
+	/** Handles inventory-specific behavior after an item is added. */
 	virtual void ItemAdded(const TScriptInterface<ILimenInventoryItem>& NewItem);
+	/** Handles inventory-specific behavior after an item is removed. */
 	virtual void ItemRemoved(const TScriptInterface<ILimenInventoryItem>& Item);
 
+	/** Replicates an item addition to clients. */
 	void ReplicateAddItem(const TScriptInterface<ILimenInventoryItem>& NewItem);
-	void ReplicateRemoveItem(const TScriptInterface<ILimenInventoryItem>& NewItem);
+	/** Replicates an item removal to clients. */
+	void ReplicateRemoveItem(const TScriptInterface<ILimenInventoryItem>& Item);
 	
 private:
+	/** Number of items currently stored. */
+	UPROPERTY(Replicated, Transient)
 	uint16 CurrentInventoryLoad;
+	/** Capacity currently available to this inventory. */
 	UPROPERTY(Replicated, Transient)
 	uint16 CurrentInventorySize;
 
+	/** Local item registries grouped by item class. */
 	UPROPERTY(Transient)
 	TArray<FItemRegistry> ItemRegistries;
+	/** Fast-array representation of replicated item registries. */
 	UPROPERTY(Replicated, Transient)
-	FLimenReplicatedInventoryItemRegistryArray ReplicatedItemRegistries;
+	FLimenReplicatedInventoryArray ReplicatedItemRegistries;
 	
+	/** Updates local state and dispatches notifications after an item is added. */
+	void ItemAddedInternal(const TScriptInterface<ILimenInventoryItem>& NewItem);
+	/** Updates local state and dispatches notifications after an item is removed. */
+	void ItemRemovedInternal(const TScriptInterface<ILimenInventoryItem>& Item);
+	
+	/** Adds an item instance to its class registry. */
 	void AddItemToRegistry(const TScriptInterface<ILimenInventoryItem>& NewItem);
+	/** Removes up to Count registered instances of the specified class. */
 	void RemoveItemsFromRegistry(const TSubclassOf<AActor>& ItemToRemove, const int32 Count);
+	/** Recalculates the current inventory load from registered items. */
 	void UpdateInventoryLoad();
+	/** Finds all local registries matching an item class. */
+	TArray<FItemRegistry*> FindItemRegistries(const TSubclassOf<AActor>& ItemClass);
+	/** Finds the mutable local registry matching an item class. */
 	FItemRegistry* FindItemRegistry(const TSubclassOf<AActor>& ItemClass);
+	/** Finds all matching registries through a const inventory view. */
+	TArray<const FItemRegistry*> FindItemRegistries(const TSubclassOf<AActor>& ItemClass) const;
+	/** Finds a matching registry through a const inventory view. */
 	const FItemRegistry* FindItemRegistry(const TSubclassOf<AActor>& ItemClass) const;
 	
+	/** Tests whether the specified class is the first registered item of its type. */
 	bool IsFirstOfType(const TSubclassOf<AActor>& ItemClass);
+	/** Spawns actor instances corresponding to the supplied inventory item. */
 	TArray<TScriptInterface<ILimenInventoryItem>> SpawnItemInstances(const TScriptInterface<ILimenInventoryItem>& InItem) const;
 	
 };

@@ -3,10 +3,16 @@
 
 #include "UMG/LimenNumberPad.h"
 
-#include "UMG/Buttons/LimenStandardButton.h"
+#include "Widgets/SOverlay.h"
+#include "Widgets/Images/SImage.h"
+#include "Widgets/Layout/SGridPanel.h"
+#include "Widgets/Text/STextBlock.h"
 
+
+/** Resets the Slate code display to its empty placeholder. */
 void ULimenNumberPad::ClearScreen()
 {
+	if (!Screen.IsValid()) return;
 	FString CurrentText = TEXT("");
 	for (int i = 0; i < MaxDigits; ++i)
 	{
@@ -15,6 +21,35 @@ void ULimenNumberPad::ClearScreen()
 	Screen->SetText(FText::FromString(CurrentText));
 }
 
+/** Releases the keypad buttons, display, and their delegate bindings. */
+void ULimenNumberPad::ReleaseSlateResources(const bool bReleaseChildren)
+{
+	Super::ReleaseSlateResources(bReleaseChildren);
+	for (const auto& Button : NumberButtons)
+	{
+		if (Button.IsValid())
+		{
+			Button->OnButtonClickedEvent.RemoveDynamic(this, &ThisClass::NumberPressed);
+			Button->ReleaseSlateResources(bReleaseChildren);
+		}
+	}
+	if (SubmitButton.IsValid())
+	{
+		SubmitButton->OnButtonClickedEvent.RemoveDynamic(this, &ThisClass::SubmitPressed);
+		SubmitButton->ReleaseSlateResources(bReleaseChildren);
+	}
+	if (ClearButton.IsValid())
+	{
+		ClearButton->OnButtonClickedEvent.RemoveDynamic(this, &ThisClass::ClearPressed);
+		ClearButton->ReleaseSlateResources(bReleaseChildren);
+	}
+	Screen.Reset();
+	NumberButtons.Empty();
+	SubmitButton.Reset();
+	ClearButton.Reset();
+}
+
+/** Creates the keypad grid, display, and button controls. */
 TSharedRef<SWidget> ULimenNumberPad::RebuildWidget()
 {
 	// return Super::RebuildWidget();
@@ -41,8 +76,7 @@ TSharedRef<SWidget> ULimenNumberPad::RebuildWidget()
 			.HAlign(HAlign_Fill)
 			.VAlign(VAlign_Fill)
 			[
-				SNew(SImage)
-				.Image(&ScreenBrush)
+				SNew(SImage).Image(&ScreenBrush)
 			]
 			+SOverlay::Slot()
 			.HAlign(HAlign_Center)
@@ -61,7 +95,7 @@ TSharedRef<SWidget> ULimenNumberPad::RebuildWidget()
 	// Numbers
 	{
 		{
-			auto* ZeroButton = NewObject<ULimenStandardButton>();
+			auto* ZeroButton = NewObject<ULimenButton>();
 			ZeroButton->SetButtonText(FText::FromString(FString::Printf(TEXT("%d"), 0)));
 			ZeroButton->SetButtonStyle(ButtonStyle);
 			ZeroButton->SetButtonFont(ButtonFont);
@@ -74,7 +108,7 @@ TSharedRef<SWidget> ULimenNumberPad::RebuildWidget()
 		}
 
 		{
-			SubmitButton = TStrongObjectPtr(NewObject<ULimenStandardButton>());
+			SubmitButton = TStrongObjectPtr(NewObject<ULimenButton>());
 			SubmitButton->SetButtonText(SubmitButtonText);
 			SubmitButton->SetButtonStyle(ButtonStyle);
 			SubmitButton->SetButtonFont(ButtonFont);
@@ -86,7 +120,7 @@ TSharedRef<SWidget> ULimenNumberPad::RebuildWidget()
 		}
 
 		{
-			ClearButton = TStrongObjectPtr(NewObject<ULimenStandardButton>());
+			ClearButton = TStrongObjectPtr(NewObject<ULimenButton>());
 			ClearButton->SetButtonText(ClearButtonText);
 			ClearButton->SetButtonStyle(ButtonStyle);
 			ClearButton->SetButtonFont(ButtonFont);
@@ -101,7 +135,7 @@ TSharedRef<SWidget> ULimenNumberPad::RebuildWidget()
 		{
 			for (int x = 0; x < 3; ++x)
 			{
-				auto* Button = NewObject<ULimenStandardButton>();
+				auto* Button = NewObject<ULimenButton>();
 				const int32 ButtonNumber = y * 3 + x + 1;
 				Button->SetButtonText(FText::FromString(FString::Printf(TEXT("%d"), ButtonNumber)));
 				Button->SetButtonStyle(ButtonStyle);
@@ -119,8 +153,10 @@ TSharedRef<SWidget> ULimenNumberPad::RebuildWidget()
 	return GridPanel;
 }
 
-void ULimenNumberPad::NumberPressed(ULimenStandardButton* Button)
+/** Inserts a pressed digit into the first empty display position. */
+void ULimenNumberPad::NumberPressed(ULimenButton* Button)
 {
+	if (!Screen.IsValid() || !IsValid(Button)) return;
 	FString CurrentCode = Screen->GetText().ToString();
 
 	int32 AvailableSlot = INDEX_NONE;
@@ -130,18 +166,21 @@ void ULimenNumberPad::NumberPressed(ULimenStandardButton* Button)
 	}
 
 	const FString ButtonText = Button->GetButtonText().ToString();
-	check(ButtonText.Len() == 1);
+	if (ButtonText.Len() != 1 || ButtonText[0] < TEXT('0') || ButtonText[0] > TEXT('9')) return;
 	CurrentCode[AvailableSlot] = ButtonText[0];
 
 	Screen->SetText(FText::FromString(CurrentCode));
 }
 
-void ULimenNumberPad::ClearPressed(ULimenStandardButton* Button)
+/** Clears the display when the clear button is pressed. */
+void ULimenNumberPad::ClearPressed(ULimenButton* Button)
 {
 	ClearScreen();
 }
 
-void ULimenNumberPad::SubmitPressed(ULimenStandardButton* Button)
+/** Compares the entered code with the solution and broadcasts the result. */
+void ULimenNumberPad::SubmitPressed(ULimenButton* Button)
 {
+	if (!Screen.IsValid()) return;
 	OnCodeSubmitted.Broadcast(Screen->GetText().ToString() == Solution);
 }

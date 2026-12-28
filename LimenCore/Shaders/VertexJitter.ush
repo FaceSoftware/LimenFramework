@@ -1,0 +1,60 @@
+﻿// Copyright Face Software. All Rights Reserved.
+
+#pragma once
+
+
+float Hash(float3 Input)
+{
+	Input = frac(Input * 0.3183099 + 0.1);
+	Input *= 17.0;
+	return frac(Input.x * Input.y * Input.z * (Input.x + Input.y + Input.z));
+}
+
+float3 Hash3(float3 Input)
+{
+	// Using prime offsets to break up spatial correlation
+	return float3(
+		Hash(Input + float3(1.1, 7.3, 13.7)),
+		Hash(Input + float3(19.1, 23.3, 29.7)),
+		Hash(Input + float3(31.1, 37.3, 41.7))
+	) * 2.0 - 1.0;
+}
+
+/**
+ * @brief Applies a temporally stable, randomized vertex offset suitable for retro-style vertex jitter effects. The mesh is divided into 3D cells, with each cell receiving a random offset that updates at a fixed interval.
+ *
+ * @param Position The input vertex position in the desired coordinate space (typically World Position when used with World Position Offset).
+ * @param Intensity Maximum distance (in Unreal units) each vertex can be displaced from its original position. Higher values produce a more pronounced jitter effect.
+ * @param NoiseScale Size of each 3D noise cell. Vertices within the same cell share the same random offset. Smaller values produce finer, noisier jitter. Larger values produce larger chunks of the mesh moving together.
+ * @param SnapGridSize Optional grid size used to quantize the final vertex position. Set to 0 to disable snapping. Larger values create a more pixelated or low-precision vertex appearance.
+ * @param Speed Number of times per second that the random offsets are regenerated. Higher values create faster jitter animation.
+ * @param Seed Random seed used to generate a different jitter pattern. Objects with different seeds will have unique, deterministic motion.
+ * @param Mask Multiplier controlling how much jitter is applied. Typically driven by a texture or vertex color. Values are clamped to the [0,1] range.
+ * @param Time Current time in seconds, typically the material Time node. Used to update the random offsets over time.
+ * 
+ * @return Vertex offset suitable for connecting directly to World Position Offset.
+ */
+float3 VertexJitter(float3 Position, float Intensity, float NoiseScale, float SnapGridSize, float Speed, float Seed, float Mask, float Time)
+{   
+	const float TemporalJitter = floor(Time * Speed) + Seed;
+	NoiseScale = max(NoiseScale, 0.001);
+
+	// Calculate grid cell based on initial position
+	const float3 Cell = floor(Position / NoiseScale);
+
+	// Get random directional offset
+	const float3 RandomOffset = Hash3(Cell + TemporalJitter) * Intensity * saturate(Mask);
+
+	// Apply offset
+	float3 NewPosition = Position + RandomOffset;
+
+	// Optional Grid Snapping (Branchless optimization)
+	// If SnapGridSize is 0, this safely evaluates to NewPosition
+	if (SnapGridSize > 0.0f)
+	{
+		NewPosition = round(NewPosition / SnapGridSize) * SnapGridSize;
+	}
+
+	// Return the offset for WPO
+	return NewPosition - Position;
+}

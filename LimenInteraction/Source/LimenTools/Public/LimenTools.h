@@ -5,11 +5,13 @@
 #include "CoreMinimal.h"
 #include "Modules/ModuleManager.h"
 
+/** Module implementation for the tools feature. */
 class FLimenToolsModule : public IModuleInterface
 {
 public:
 
-	/** IModuleInterface implementation */
+	/** Initializes the tools module. */
 	virtual void StartupModule() override;
+	/** Shuts down the tools module. */
 	virtual void ShutdownModule() override;
 };

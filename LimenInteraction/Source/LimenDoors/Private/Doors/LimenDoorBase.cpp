@@ -4,12 +4,14 @@
 #include "Doors/LimenDoorBase.h"
 
 
+/** Constructs the door in an undefined state, closed by default at BeginPlay. */
 ALimenDoorBase::ALimenDoorBase(const FObjectInitializer& InObjectInitializer) : Super(InObjectInitializer)
 {
 	bStartOpen = false;
-	DoorState = EDoorState::Undefined;
+	DoorState = ELimenDoorState::Undefined;
 }
 
+/** Applies the configured initial open or closed state. */
 void ALimenDoorBase::BeginPlay()
 {
 	Super::BeginPlay();
@@ -24,100 +26,110 @@ void ALimenDoorBase::BeginPlay()
 	}
 }
 
+/** Sets whether BeginPlay initializes the door open. */
 void ALimenDoorBase::SetStartOpen(const bool bNewStartOpen)
 {
 	bStartOpen = bNewStartOpen;
 }
 
+/** Starts the opening animation unless the door is already opening or open. */
 void ALimenDoorBase::OpenDoor(AController* InController, APawn* InPawn, const bool bIgnoreRestrictions)
 {
-	if (DoorState == EDoorState::Open || DoorState == EDoorState::Opening)
+	if (DoorState == ELimenDoorState::Open || DoorState == ELimenDoorState::Opening)
 	{
 		return;
 	}
 
 	DoorOpenAnimation();
-	DoorState = EDoorState::Opening;
+	DoorState = ELimenDoorState::Opening;
 	
 	OnDoorStateChanged.Broadcast(DoorState);
 }
 
+/** Sets the door open immediately without starting its animation. */
 void ALimenDoorBase::OpenDoorWithoutAnimation(AController* InController, APawn* InPawn, const bool bIgnoreRestrictions)
 {
-	if (DoorState == EDoorState::Open)
+	if (DoorState == ELimenDoorState::Open)
 	{
 		return;
 	}
 
 	SetDoorOpenWithoutAnimation();
-	DoorState = EDoorState::Open;
+	DoorState = ELimenDoorState::Open;
 	
 	OnDoorStateChanged.Broadcast(DoorState);
 }
 
+/** Starts the closing animation unless the door is already closing or closed. */
 void ALimenDoorBase::CloseDoor(AController* InController, APawn* InPawn)
 {
-	if (DoorState == EDoorState::Closed || DoorState == EDoorState::Closing)
+	if (DoorState == ELimenDoorState::Closed || DoorState == ELimenDoorState::Closing)
 	{
 		return;
 	}
 	
 	DoorCloseAnimation();
-	DoorState = EDoorState::Closing;
+	DoorState = ELimenDoorState::Closing;
 	
 	OnDoorStateChanged.Broadcast(DoorState);
 }
 
+/** Sets the door closed immediately without starting its animation. */
 void ALimenDoorBase::CloseDoorWithoutAnimation(AController* InController, APawn* InPawn)
 {
-	if (DoorState == EDoorState::Closed)
+	if (DoorState == ELimenDoorState::Closed)
 	{
 		return;
 	}
 	
 	SetDoorCloseWithoutAnimation();
-	DoorState = EDoorState::Closed;
+	DoorState = ELimenDoorState::Closed;
 	
 	OnDoorStateChanged.Broadcast(DoorState);
 }
 
+/** Returns whether the current state is fully open. */
 bool ALimenDoorBase::IsOpen() const
 {
-	return DoorState == EDoorState::Open;
+	return DoorState == ELimenDoorState::Open;
 }
 
-EDoorState ALimenDoorBase::GetDoorState() const
+/** Returns the current door state. */
+ELimenDoorState ALimenDoorBase::GetDoorState() const
 {
 	return DoorState;
 }
 
+/** Toggles the door in response to an interaction. */
 void ALimenDoorBase::Interact(AController* InController, APawn* InPawn)
 {
-	if (DoorState == EDoorState::Open || DoorState == EDoorState::Opening)
+	if (DoorState == ELimenDoorState::Open || DoorState == ELimenDoorState::Opening)
 	{
 		CloseDoor(InController, InPawn);
 	}
-	else if (DoorState == EDoorState::Closed || DoorState == EDoorState::Closing)
+	else if (DoorState == ELimenDoorState::Closed || DoorState == ELimenDoorState::Closing)
 	{
 		OpenDoor(InController, InPawn);
 	}
 }
 
+/** Requests the opposite door state based on its current state. */
 void ALimenDoorBase::ToggleOpenState()
 {
-	if (DoorState == EDoorState::Open || DoorState == EDoorState::Opening)
+	if (DoorState == ELimenDoorState::Open || DoorState == ELimenDoorState::Opening)
 	{
 		CloseDoor();
 	}
-	else if (DoorState == EDoorState::Closed || DoorState == EDoorState::Closing)
+	else if (DoorState == ELimenDoorState::Closed || DoorState == ELimenDoorState::Closing)
 	{
 		OpenDoor();
 	}
 }
 
+/** Commits the completed animation state, updates navigation relevance, and notifies listeners. */
 void ALimenDoorBase::NotifyAnimationFinished(const bool bIsOpenAnimation)
 {
-	DoorState = bIsOpenAnimation ? EDoorState::Open : EDoorState::Closed;
+	DoorState = bIsOpenAnimation ? ELimenDoorState::Open : ELimenDoorState::Closed;
 	
 	TArray<UActorComponent*> PrimitiveComponents = GetComponentsByTag(UPrimitiveComponent::StaticClass(), DoorComponentTag);
 	check(PrimitiveComponents.Num() <= 1);
@@ -136,7 +148,8 @@ void ALimenDoorBase::NotifyAnimationFinished(const bool bIsOpenAnimation)
 	OnDoorStateChanged.Broadcast(DoorState);
 }
 
-void ALimenDoorBase::SetDoorState(const EDoorState NewState)
+/** Assigns the internal state without broadcasting a change event. */
+void ALimenDoorBase::SetDoorState(const ELimenDoorState NewState)
 {
 	DoorState = NewState;
 }

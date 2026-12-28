@@ -10,7 +10,11 @@ public class LimenWidgets : ModuleRules
         PublicDependencyModuleNames.AddRange(
             new string[]
             {
-                "Core", "InputCore", "UMG"
+                "Core",
+                "InputCore",
+                "UMG",
+                "Slate",
+                "SlateCore",
             }
         );
 
@@ -19,9 +23,7 @@ public class LimenWidgets : ModuleRules
             {
                 "CoreUObject",
                 "Engine",
-                "Slate",
-                "SlateCore",
-                
+                "MovieScene",
                 "LimenCore",
             }
         );

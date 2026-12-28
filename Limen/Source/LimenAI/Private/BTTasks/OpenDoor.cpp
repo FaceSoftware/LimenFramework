@@ -35,7 +35,9 @@ EBTNodeResult::Type UOpenDoor::ExecuteTask(UBehaviorTreeComponent& OwnerComp, ui
 	}
 
 	ALimenDoorBase* DoorPtr = Cast<ALimenDoorBase>(TempDoorPtr);
-	if (DoorPtr == nullptr)
+	AAIController* Controller = OwnerComp.GetAIOwner();
+	APawn* Pawn = IsValid(Controller) ? Controller->GetPawn() : nullptr;
+	if (!IsValid(DoorPtr) || !IsValid(Pawn) || DoorPtr->GetWorld() != OwnerComp.GetWorld())
 	{
 		return EBTNodeResult::Failed;
 	}
@@ -45,6 +47,6 @@ EBTNodeResult::Type UOpenDoor::ExecuteTask(UBehaviorTreeComponent& OwnerComp, ui
 		return EBTNodeResult::Failed;
 	}
 
-	DoorPtr->OpenDoor(OwnerComp.GetAIOwner(), OwnerComp.GetAIOwner()->GetPawn(), false);
+	DoorPtr->OpenDoor(Controller, Pawn, false);
 	return EBTNodeResult::Succeeded;
 }

@@ -4,12 +4,14 @@
 #include "Components/LimenPuzzleModeListener.h"
 
 
+/** @brief Initializes the listener as inactive without ticking. */
 ULimenPuzzleModeListener::ULimenPuzzleModeListener()
 {
 	PrimaryComponentTick.bCanEverTick = false;
 	bCurrentPuzzleMode = false;
 }
 
+/** @brief Updates the current puzzle mode and broadcasts a change when the actor differs. */
 void ULimenPuzzleModeListener::SetPuzzleMode(const bool bPuzzleMode, AActor* PuzzleActor)
 {
 	if (CurrentPuzzleActor == PuzzleActor) return;
@@ -27,6 +29,7 @@ void ULimenPuzzleModeListener::SetPuzzleMode(const bool bPuzzleMode, AActor* Puz
 	OnPuzzleModeChanged.Broadcast(bPuzzleMode, PuzzleActor);
 }
 
+/** @brief Returns the currently stored puzzle-mode state. */
 bool ULimenPuzzleModeListener::IsPuzzleModeActive() const
 {
 	return bCurrentPuzzleMode;

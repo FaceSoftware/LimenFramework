@@ -6,20 +6,21 @@
 #include "Widgets/LimenWidget.h"
 #include "LimenMenuWidget.generated.h"
 
-/**
- * 
- */
+/** Base menu widget associated with a player controller. */
 UCLASS(Abstract, Blueprintable)
 class LIMENWIDGETS_API ULimenMenuWidget : public ULimenWidget
 {
 	GENERATED_BODY()
 
 public:
+	/** Initializes the menu widget. */
 	explicit ULimenMenuWidget(const FObjectInitializer& ObjectInitializer);
 	
+	/** Binds the menu to a player controller and notifies Blueprint listeners. */
 	UFUNCTION(BlueprintCallable, Category="Limen|Menus|Player Controller")
 	virtual void BindPlayerController(APlayerController* InPlayerController);
 
+	/** Returns the bound player controller cast to the requested controller type. */
 	template <typename T = APlayerController>
 	T* GetBoundPlayerController() const
 	{
@@ -28,10 +29,12 @@ public:
 	}
 
 protected:
+	/** Player controller associated with this menu. */
 	UPROPERTY(BlueprintReadOnly, Category="Limen|Menus|Player Controller")
 	TObjectPtr<APlayerController> BoundPlayerController;
 	
+	/** Blueprint event called after a player controller is bound. */
 	UFUNCTION(BlueprintNativeEvent, Category="Limen|Menus|Player Controller")
-	void OnPlayerControllerBound(APlayerController* InPlayerController);
-	virtual void OnPlayerControllerBound_Implementation(APlayerController* InPlayerController) {}
+	void PlayerControllerBound(APlayerController* InPlayerController);
+	virtual void PlayerControllerBound_Implementation(APlayerController* InPlayerController) {}
 };

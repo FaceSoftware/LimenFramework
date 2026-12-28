@@ -5,244 +5,130 @@
 #include "CoreMinimal.h"
 #include "LimenStorageItem.h"
 #include "HAL/IConsoleManager.h"
+#include "Interfaces/SettingInterfaces.h"
 #include "LimenSetting.generated.h"
 
 
 class ULimenModularSettingsSubsystem;
 class ULimenRecurrentAction;
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FSettingUpdated, const ULimenSetting*, UpdatedSetting);
-
 /**
  * Abstract base class for a setting.
  * A setting can be anything the user can change like Resolution, WindowMode, etc.
+ * This class focuses on settings initialization and setup.
  */
 UCLASS(Abstract, NotBlueprintable, BlueprintType)
-class LIMENMODULARSETTINGS_API ULimenSetting : public ULimenStorageItem
+class LIMENMODULARSETTINGS_API ULimenSetting : public ULimenStorageItem, public Limen::ModularSettings::FLimenSettingInterface
 {
 	GENERATED_BODY()
 	
-
 public:
-	static const EConsoleVariableFlags ConsoleVariableUserSettingFlag; 
-	
-	UPROPERTY(BlueprintAssignable)
+	/** @brief Broadcast when the available values of this setting change. */
+	FSettingUpdated OnSettingPossibleValuesUpdated;
+	/** @brief Broadcast when the current setting value changes. */
 	FSettingUpdated OnSettingUpdated;
-	UPROPERTY(BlueprintAssignable)
+	/** @brief Broadcast when the setting is applied. */
 	FSettingUpdated OnSettingApplied;
-	UPROPERTY(BlueprintAssignable)
+	/** @brief Broadcast when the setting's editability changes. */
 	FSettingUpdated OnSettingEditableStateChanged;
 	
+	/** @brief Diagnostic message used when applying an invalid selection. */
+	static constexpr TCHAR InvalidSelectionApplyAttemptMessage[] = TEXT("Attempted to apply invalid selection. Ensure proper validation is in place.");
+	
+	/** @brief Constructs the setting and initializes its default state. */
 	ULimenSetting();
-	
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")
-	const FText& GetDescription() const;
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")	
-	void ApplySetting(bool bUserRequest = false);
-	UFUNCTION(BlueprintCallable, Category="Limen|Modular Settings")
-	bool IsApplied() const;
-	
-	virtual void SetDefaultValue();
 
+	/** @brief Initializes this setting and associates it with its owning subsystem. */
 	void InitializeSetting(ULimenModularSettingsSubsystem* InOwnerSubsystem);
-
 	/**
-	 * @brief Function executed when the subsystem has initialized all settings.
+	 * @brief Function called by the owning subsystem once it has initialized all settings.
 	 * Useful for binding events when this setting depends on another.
 	 * This should be only called by the subsystem.
 	 * @param ModularSettingsSubsystem The subsystem that initialized this setting.
 	 */
-	virtual void SubsystemInitialized(ULimenModularSettingsSubsystem* ModularSettingsSubsystem);
-	
-protected:
-
+	virtual void NotifySubsystemInitialized(ULimenModularSettingsSubsystem* ModularSettingsSubsystem);
+	/**
+	 * @brief Gets the subsystem which this setting belongs to.
+	 * @tparam SubsystemClass The class of the subsystem.
+	 * @return A pointer to the subsystem.
+	 */
 	template<typename SubsystemClass = ULimenModularSettingsSubsystem>
 	SubsystemClass* GetOwnerSubsystem() const
 	{
 		static_assert(TIsDerivedFrom<SubsystemClass, ULimenModularSettingsSubsystem>::Value);
-		SubsystemClass* Subsystem = Cast<SubsystemClass>(OwnerSubsystem.Get());
-		check(Subsystem != nullptr);
+		SubsystemClass* Subsystem = CastChecked<SubsystemClass>(OwnerSubsystem.Get());
 		return Subsystem;
 	}
+	/** @brief Returns the localized description shown for this setting. */
+	const FText& GetDescription() const;
 	
-	/**
-	 * @brief Sets default variable values of the setting, such as possible states, default state, etc.
-	 * Can also serve for initialization purposes.
-	 * @warning Should be overriden
-	 */
-	virtual void SetDefaults();
-	/**
-	 * @brief (For blueprints) Sets default variable values of the setting, such as possible states, default state, etc.
-	 * Can also serve for initialization purposes.
-	 * @warning Should be overriden
-	 */
-	UFUNCTION(BlueprintImplementableEvent, Category="Limen|Modular Settings", DisplayName="Set Defaults")
-	void BP_SetDefaults();
-	/**
-	 * @brief Should apply the current setting without notifying the OnSettingChanged delegate.
-	 * @param bUserRequest Whether the setting change was manually requested by the user through UI or an internal system.
-	 * @warning Should be overriden
-	 */
-	virtual void ApplyCurrentSetting(bool bUserRequest = false);
+#pragma region FLimenSettingInterface
 	
-	void SetIsApplied(bool bNewIsApplied);
+	/** @brief Returns the delegate notified when possible values change. */
+	virtual FSettingUpdated& GetOnSettingPossibleValuesUpdated() & override final;
+	/** @brief Returns the delegate notified when the current value changes. */
+	virtual FSettingUpdated& GetOnSettingUpdated() & override final;
+	/** @brief Returns the delegate notified when the setting is applied. */
+	virtual FSettingUpdated& GetOnSettingApplied() & override final;
+	/** @brief Returns the delegate notified when editability changes. */
+	virtual FSettingUpdated& GetOnSettingEditableStateChanged() & override final;
 	
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings")
+	/** @brief Returns whether this setting can currently be edited. */
+	virtual bool CanEdit() const override;
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings")
+	/** @brief Returns whether the value should be reapplied when the player controller changes. */
+	virtual bool ShouldReApplyOnPlayerControllerChange() const override;
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings")
+	/** @brief Returns whether the value should be reapplied when the pawn changes. */
+	virtual bool ShouldReApplyOnPawnChange() const override;
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings")
+	/** @brief Applies the current value, optionally marking it as a user request. */
+	virtual void ApplySetting(bool bUserRequest = false) override final;
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings")
+	/** @brief Returns whether the current value matches the last applied value. */
+	virtual bool IsApplied() const override final;
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings")
+	/** @brief Initializes setting-specific default values. */
+	virtual void SetDefaults() override;
+	UFUNCTION(BlueprintCallable, Category="Limen Modular Settings|Settings")
+	/** @brief Sets the current value to its configured default. */
+	virtual void SetDefaultValue() override final;
+	
+#pragma endregion
+	
+#pragma region ILimenSaveObjectInterface
+	
+	/** @brief Reconciles the setting after its saved data has loaded. */
 	virtual void PostDataLoaded() override;
+	/** @brief Returns whether saved data should be loaded for this setting. */
 	virtual bool ShouldLoadData() const override;
 	
-	UPROPERTY(EditAnywhere, Category="Limen")
-	FText Description;
-
-	UPROPERTY()
-	TObjectPtr<ULimenModularSettingsSubsystem> OwnerSubsystem;
-
-private:
-	bool bHasInitialized;
-	bool bShouldLoadData;
-	bool bIsApplied;
-};
-
-
-
-/**
- * @brief Interface for readable settings. Not intended to be directly inherited, see TLimenReadableSetting for that
- */
-class FLimenEditableSetting
-{
-public:
-	
-	virtual ~FLimenEditableSetting() = default;
-
-	/**
-	 * @brief Defines the rules of editing this setting.
-	 * Egg: Is the setting supported by the system? Can the setting be changed in the current game state? etc.
-	 * @return True if it can be edited, false if not.
-	 */
-	virtual bool CanEdit() const = 0;
-};
-
-/**
- * @brief Interface for editable settings. Not intended to be directly inherited, see TLimenEditableSetting for that
- */
-class FLimenReadableSetting
-{
-public:
-	virtual ~FLimenReadableSetting() = default;
-};
-
-/**
- * @brief Template interface for editable settings
- * @tparam SettingType - The settings variable type
- */
-template<typename SettingType>
-class TLimenEditableSetting : public FLimenEditableSetting
-{
-public:
-	
-	virtual ~TLimenEditableSetting() override = default;
-
-	/**
-	 * @brief Setter for the new valid. Returns a bool because it performs validation with CanEdit() and IsSelectionValid().
-	 * The function will fail if one of these also fails.
-	 * @param NewValue The new value to set to.
-	 * @return Whether or not the value was successfully set.
-	 */
-	virtual bool SetNewValue(const SettingType& NewValue)
-	{
-		if (!CanEdit() || !IsValueValid(NewValue))
-		{
-			return false;
-		}
-		
-		return true;
-	}
+#pragma endregion
 	
 protected:
-	/**
-	 * @brief Defines the rules for changing into a new selection. Does it exists? Is it valid? etc.
-	 * @param Test The value to test against.
-	 * @return True if it is valid, false if not.
-	 */
-	virtual bool IsValueValid(const SettingType& Test) = 0;
-};
+	/** @brief Marks the current value as differing from the last applied value. */
+	void MarkUnapplied() { bIsApplied = false; }
 
-/**
- * @brief Interface for readable settings
- * @tparam SettingType - The settings variable type
- */
-template<typename SettingType>
-class TLimenReadableSetting : public FLimenReadableSetting
-{
-public:
-	/**
-	 * @brief Getter for the available states
-	 * @return The available states
-	 */
-	virtual const TArray<SettingType>& GetSettingValues() const = 0;
+	/** @brief Localized description presented for this setting. */
+	UPROPERTY(EditAnywhere, Category="Setting")
+	FText Description;
+	
+	/** @brief Copies the current setting value into the applied-value state. */
+	virtual void StoreAppliedValueFromCurrentValue() PURE_VIRTUAL(ULimenSetting::StoreAppliedValueFromCurrentValue)
 
-	/**
-	 * @brief Getter for the current selection
-	 * @return The current selection
-	 */
-	virtual SettingType GetCurrentValue() const = 0;
-
-	virtual SettingType GetPreviousValue() const = 0;
-
-	virtual SettingType GetAppliedValue() const = 0;
-};
-
-struct FConsoleSetting
-{
-	FConsoleSetting() = default;
-	FConsoleSetting(const FConsoleSetting& Other) = default;
-	FConsoleSetting(FConsoleSetting&& Other) = default;
-	virtual ~FConsoleSetting() = default;
-
-	virtual FString GetName() const = 0;
-    virtual void SetName(const FString& InName) = 0;
-
-	virtual void ApplyCVars() = 0;
-	virtual void ResetCVars() = 0;
-};
-
-typedef FConsoleSetting* FConsoleSettingPtr;
-
-template<typename SettingValue>
-struct TConsoleSetting final : FConsoleSetting
-{
-	TConsoleSetting() = default;
-	explicit TConsoleSetting(const FString& InName) : FConsoleSetting(), Name(InName)
-	{
-	}
-
-	virtual FString GetName() const override { return Name; }
-	virtual void SetName(const FString& InName) override { Name = InName; }
-
-	void AddCVar(const FString& CVarName, const SettingValue CVarValue)
-	{
-		CVars.Add(CVarName, CVarValue);
-	}
-
-	virtual void ApplyCVars() override
-	{
-		if (CVars.IsEmpty()) return;
-		for (auto& Variable : CVars)
-		{
-			FString& VarName = Variable.Key;
-			SettingValue& VarValue = Variable.Value;
-
-			IConsoleVariable* Var = IConsoleManager::Get().FindConsoleVariable(*VarName);
-			check(Var != nullptr);
-			Var->Set(VarValue, ULimenSetting::ConsoleVariableUserSettingFlag);
-		}
-	}
-
-	virtual void ResetCVars() override
-	{
-		CVars.Empty();
-	}
+	/** @brief Applies the derived setting value to its external target. */
+	virtual void ApplySettingImplementation(const bool bUserRequest) PURE_VIRTUAL(ULimenSetting::ApplySettingImplementation)
+	/** @brief Sets the derived setting's current value to its configured default. */
+	virtual void SetDefaultValueImplementation() PURE_VIRTUAL(ULimenSetting::SetDefaultValueImplementation)
 
 private:
-	FString Name;
-	TMap<FString, SettingValue> CVars;
+	/** @brief Subsystem that owns and manages this setting. */
+	TWeakObjectPtr<ULimenModularSettingsSubsystem> OwnerSubsystem;
+	/** @brief Whether initialization has already run for this instance. */
+	bool bHasInitialized;
+	/** @brief Whether this setting is currently eligible to load saved data. */
+	bool bShouldLoadData;
+	/** @brief Whether the current value matches the last applied value. */
+	bool bIsApplied = false;
 };

@@ -7,85 +7,78 @@
 #include "Settings/LimenRayTracingSetting.h"
 #include "Subsystems/LimenGraphicalSettingsSubsystem.h"
 
+#define LOCTEXT_NAMESPACE "RayTracedShadowsSetting"
 
-const FString ULimenRayTracedShadowsSetting::Enabled	= TEXT("Enabled");
-const FString ULimenRayTracedShadowsSetting::Disabled	= TEXT("Disabled");
+
+using namespace Limen::ModularSettings;
+
 
 ULimenRayTracedShadowsSetting::ULimenRayTracedShadowsSetting()
 {
 	DevelopmentName = TEXT("setting_rtshadows");
-	Category = FText::FromString(TEXT("Ray-tracing"));
-	DisplayName = FText::FromString(TEXT("Raytraced Shadows"));
-	Description = FText::FromString(TEXT("Enable or disable ray-traced shadows."));
+	Category = LOCTEXT("Category", "Ray-Tracing");
+	DisplayName = LOCTEXT("DisplayName", "Ray-Traced Shadows");
+	Description = LOCTEXT("Description", "Enable or disable ray-traced shadows.");
 
-	bCanEditOverride = false;
+	bCanEditOverride = true;
+	
+	DefaultSelectionId = GRHIGlobals.RayTracing.Supported ? EnabledEntry.Id : DisabledEntry.Id;
 }
 
 bool ULimenRayTracedShadowsSetting::CanEdit() const
 {
-	if (!Super::CanEdit())
-	{
-		return false;
-	}
-
-	if (bCanEditOverride)
-	{
-		return true;
-	}
-
-	IConsoleManager& ConsoleManager = IConsoleManager::Get();
-	const IConsoleVariable* RTVar = ConsoleManager.FindConsoleVariable(TEXT("r.RayTracing"));
-	return RTVar->GetBool();
-}
-
-void ULimenRayTracedShadowsSetting::ApplyCurrentSetting(bool bUserRequest)
-{
-	Super::ApplyCurrentSetting();
-
-	SettingsDescription.FindByPredicate(
-	[this](const TConsoleSetting<bool>& Test)
-	{
-		return Test.GetName() == GetCurrentValue();
-	}
-	)->ApplyCVars();
+	return Super::CanEdit() && bCanEditOverride;
 }
 
 void ULimenRayTracedShadowsSetting::SetDefaults()
 {
-	ULimenSelectionSetting::SetDefaults();
-
-	if (ULimenRayTracingSetting* RTSetting = GetOwnerSubsystem<ULimenGraphicalSettingsSubsystem>()->GetItem<
-		ULimenRayTracingSetting>(); RTSetting != nullptr)
-	{
-		RTSetting->OnSettingApplied.AddUniqueDynamic(this, &ThisClass::RayTracingSettingApplied);
-	}
-
-	{
-		TConsoleSetting<bool> EnabledSetting(Enabled);
-		EnabledSetting.AddCVar(TEXT("r.MegaLights.Allowed"), true);
-		SettingsDescription.Push(EnabledSetting);
-	}
-	{
-		TConsoleSetting<bool> DisabledSetting(Disabled);
-		DisabledSetting.AddCVar(TEXT("r.MegaLights.Allowed"), false);
-		SettingsDescription.Push(DisabledSetting);
-	}
+	Super::SetDefaults();
 	
-	PossibleSelections.Push(Enabled);
-	PossibleSelections.Push(Disabled);
-	DefaultSelection = Enabled;
+	DefaultSelectionId = GRHIGlobals.RayTracing.Supported ? EnabledEntry.Id : DisabledEntry.Id;
+
+	if (auto* RTSetting = GetOwnerSubsystem<ULimenGraphicalSettingsSubsystem>()->GetItem<ULimenRayTracingSetting>();
+		RTSetting != nullptr)
+	{
+		RTSetting->OnSettingApplied.AddUObject(this, &ThisClass::RayTracingSettingApplied);
+	}
+
+	{
+		const TConsoleSettingPtr EnabledSetting = MakeConsoleSetting<bool>(EnabledEntry.Id.ToString());
+		EnabledSetting->AddCVar(TEXT("r.MegaLights.Allowed"), true);
+		SettingCVars.Push(EnabledSetting);
+	}
+	{
+		const TConsoleSettingPtr DisabledSetting = MakeConsoleSetting<bool>(DisabledEntry.Id.ToString());
+		DisabledSetting->AddCVar(TEXT("r.MegaLights.Allowed"), false);
+		SettingCVars.Push(DisabledSetting);
+	}
+}
+
+void ULimenRayTracedShadowsSetting::ApplySettingImplementation(bool bUserRequest)
+{
+	// Super::ApplySettingImplementation(bUserRequest);
+	
+	const auto* ArrayElementPtr = SettingCVars.FindByPredicate([&] (const FConsoleSettingPtr& Test)
+	{
+		return Test->GetName() == GetCurrentValue().Id;
+	});
+	
+	checkf(ArrayElementPtr, InvalidSelectionApplyAttemptMessage);
+	(*ArrayElementPtr)->ApplyCVars();
 }
 
 void ULimenRayTracedShadowsSetting::RayTracingSettingApplied(const ULimenSetting* Setting)
 {
-	const ULimenRayTracingSetting* RTSetting = CastChecked<ULimenRayTracingSetting>(Setting);
-	if (RTSetting->GetCurrentValue() == ULimenRayTracingSetting::Disabled)
-	{
-		bCanEditOverride = true;
-		SetNewValue(Disabled);
-		ApplyCurrentSetting(false);
-		bCanEditOverride = false;
-	}
+	bCanEditOverride = true;
+
+	const auto* RTSetting = CastChecked<ULimenRayTracingSetting>(Setting);
 	
+	SetNewToggleValue(RTSetting->IsEnabled());
+	ApplySetting(false);
+	
+	bCanEditOverride = RTSetting->IsEnabled();
 	OnSettingEditableStateChanged.Broadcast(this);
 }
+
+
+#undef LOCTEXT_NAMESPACE

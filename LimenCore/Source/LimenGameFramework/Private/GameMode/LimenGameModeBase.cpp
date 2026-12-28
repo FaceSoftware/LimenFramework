@@ -5,7 +5,7 @@
 
 #include "EngineUtils.h"
 #include "Actors/LimenGameplayManager.h"
-#include "BlueprintLibraries/LimenCoreStatics.h"
+#include "Engine/LevelStreaming.h"
 #include "GameState/LimenGameStateBase.h"
 #include "HUD/LimenBaseHUD.h"
 #include "Pawn/LimenCharacterBase.h"
@@ -13,10 +13,10 @@
 #include "PlayerState/LimenPlayerStateBase.h"
 
 
-ALimenGameModeBase::ALimenGameModeBase(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer)
+ALimenGameModeBase::ALimenGameModeBase(const FObjectInitializer& ObjectInitializer) : Super(ObjectInitializer), bFullyFlushLevelStreamingAtStart(true)
 {
 	PrimaryActorTick.bTickEvenWhenPaused = true;
-
+	
 	bUseSeamlessTravel = true;
 	DefaultPawnClass = ALimenCharacterBase::StaticClass();
 	PlayerControllerClass = ALimenPlayerControllerBase::StaticClass();
@@ -31,24 +31,10 @@ void ALimenGameModeBase::InitGame(const FString& MapName, const FString& Options
 	
 	SetupManuallyPlacedManagers();
 	SpawnManagers();
-
-	if (!ErrorMessage.IsEmpty())
+	
+	if (bFullyFlushLevelStreamingAtStart)
 	{
-		ULimenCoreStatics::LimenLog(this, ErrorMessage, ELogType::Error);
-	}
-	else
-	{
-		ULimenCoreStatics::LimenLog(this, TEXT("Game initialized successfully"), ELogType::Log, false);
-	}
-
-	for (auto& StreamingLevel : GetWorld()->GetStreamingLevels())
-	{
-		if (StreamingLevel->IsStreamingStatePending())
-		{
-			InitialStreamingLevels++;
-			StreamingLevel->OnLevelShown.AddUniqueDynamic(this, &ThisClass::InitialStreamingLevelShown);
-			InitialStreamingLevelsList.Push(StreamingLevel);
-		}
+		GetWorld()->FlushLevelStreaming();
 	}
 }
 
@@ -64,10 +50,6 @@ void ALimenGameModeBase::PostLogin(APlayerController* NewPlayer)
 	if (GetLimenGameState())
 	{
 		LimenGameState->AddPlayerToPlayerList(NewPlayer->PlayerState.Get());
-	}
-	if (ALimenPlayerControllerBase* PC = Cast<ALimenPlayerControllerBase>(NewPlayer))
-	{
-		PC->OnClientReady.AddUObject(this, &ThisClass::ClientReady);
 	}
 }
 
@@ -135,11 +117,6 @@ void ALimenGameModeBase::ResetManagers()
 	}
 }
 
-bool ALimenGameModeBase::IsInitialLevelStreamingComplete() const
-{
-	return InitialStreamingLevelsList.IsEmpty();
-}
-
 void ALimenGameModeBase::RegisterActorWithManager(AActor* Actor, const FGameplayTag& Id)
 {
 	for (ALimenGameplayManager* ManagerPtr : GetManagers<ALimenGameplayManager>())
@@ -149,10 +126,6 @@ void ALimenGameModeBase::RegisterActorWithManager(AActor* Actor, const FGameplay
 }
 
 void ALimenGameModeBase::InitialLevelStreamingComplete()
-{
-}
-
-void ALimenGameModeBase::ClientReady(ALimenPlayerControllerBase* PlayerController)
 {
 }
 
@@ -181,34 +154,24 @@ void ALimenGameModeBase::SpawnManagers()
 {
 	for (auto& ManagerSoftClassPtr : ManagersClassList)
 	{
-		checkf(!ManagerSoftClassPtr.IsNull(), TEXT("Invalid manager class"))
+		if (!ensureAlwaysMsgf(!ManagerSoftClassPtr.IsNull(), TEXT("Null manager class")))
+		{
+			continue;
+		}
 
-		auto* ManagerClass = ManagerSoftClassPtr.LoadSynchronous();
-		check(IsValid(ManagerClass))
+		TSubclassOf<ALimenGameplayManager> ManagerClass = ManagerSoftClassPtr.LoadSynchronous();
+		if (!ensureAlwaysMsgf(ManagerClass, TEXT("Invalid manager class")))
+		{
+			continue;
+		}
 
 		auto* ManagerInstance = GetWorld()->SpawnActor<ALimenGameplayManager>(ManagerClass);
-		checkf(IsValid(ManagerInstance), TEXT("Failed to spawn Manager of class %s"), *ManagerClass->GetName())
+		if (!ensureAlwaysMsgf(IsValid(ManagerInstance), TEXT("Failed to spawn Manager of class %s"), *ManagerClass->GetName()))
+		{
+			continue;
+		}
 		
 		ManagerInstance->BindGameMode(this);
 		ManagersList.Add(ManagerClass, TWeakObjectPtr(ManagerInstance));
-	}
-}
-
-void ALimenGameModeBase::InitialStreamingLevelShown()
-{
-	InitialStreamingLevels--;
-	check(InitialStreamingLevels >= 0)
-	if (InitialStreamingLevels == 0)
-	{
-		for (auto& StreamingLevel : InitialStreamingLevelsList)
-		{
-			if (StreamingLevel.IsValid())
-			{
-				StreamingLevel->OnLevelShown.RemoveDynamic(this, &ThisClass::InitialStreamingLevelShown);
-			}
-		}
-		InitialStreamingLevelsList.Empty(0);
-
-		InitialLevelStreamingComplete();
 	}
 }

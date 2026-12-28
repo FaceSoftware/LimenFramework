@@ -40,6 +40,7 @@ public class LimenFMOD : ModuleRules
 				"Engine",
 				"Slate",
 				"SlateCore",
+				"PhysicsCore",
 				
 				"LimenGameFramework",
 				// ... add private dependencies that you statically link with here ...	

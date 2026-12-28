@@ -1,5 +1,7 @@
 ﻿// Copyright Epic Games, Inc. All Rights Reserved.
 
+// Implementation of the LimenProceduralGeneration plugin module.
+
 #include "LimenProceduralGeneration.h"
 
 #define LOCTEXT_NAMESPACE "FLimenProceduralGenerationModule"

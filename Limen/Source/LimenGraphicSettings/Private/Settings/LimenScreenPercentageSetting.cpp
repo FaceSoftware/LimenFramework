@@ -4,6 +4,8 @@
 #include "Settings/LimenScreenPercentageSetting.h"
 
 
+using namespace Limen::ModularSettings;
+
 ULimenScreenPercentageSetting::ULimenScreenPercentageSetting()
 {
 	DevelopmentName = TEXT("setting_screenpercentage");
@@ -11,15 +13,6 @@ ULimenScreenPercentageSetting::ULimenScreenPercentageSetting()
 	DisplayName = FText::FromString(TEXT("Screen Percentage"));
 	Description = FText::FromString(TEXT(""));
 	DecimalsDisplayed = 0;
-}
-
-void ULimenScreenPercentageSetting::ApplyCurrentSetting(const bool bUserRequest)
-{
-	Super::ApplyCurrentSetting();
-	
-	Setting.ResetCVars();
-	Setting.AddCVar("r.ScreenPercentage", GetCurrentValue());
-	Setting.ApplyCVars();
 }
 
 void ULimenScreenPercentageSetting::SetDefaults()
@@ -30,4 +23,14 @@ void ULimenScreenPercentageSetting::SetDefaults()
 	ValueRange.Push(50.f);
 	ValueRange.Push(100.f);
 	DefaultSettingValue = 90.f;
+	
+	ScreenPercentageSetting = MakeConsoleSetting<float>(TEXT("ScreenPercentage"));
+}
+
+void ULimenScreenPercentageSetting::ApplySettingImplementation(bool bUserRequest)
+{
+	// Super::ApplySettingImplementation(bUserRequest);
+	
+	ScreenPercentageSetting->AddCVar(TEXT("r.ScreenPercentage"), GetCurrentValue());
+	ScreenPercentageSetting->ApplyCVars();
 }

@@ -6,6 +6,7 @@
 #include "LevelSequenceActor.h"
 #include "LevelSequencePlayer.h"
 #include "Components/BoxComponent.h"
+#include "Engine/World.h"
 
 
 ALimenLevelSequenceTrigger::ALimenLevelSequenceTrigger()
@@ -40,13 +41,10 @@ void ALimenLevelSequenceTrigger::BeginPlay()
 
 void ALimenLevelSequenceTrigger::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	TriggerBox->OnComponentBeginOverlap.RemoveDynamic(this, &ThisClass::TriggerBoxBeginOverlap);
+	SetTriggerEnabled(false);
+	UnloadSequence();
 	Super::EndPlay(EndPlayReason);
-
-	if (SequencePlayerStrongPtr.IsValid())
-	{
-		SequencePlayerStrongPtr->MarkAsGarbage();
-		SequencePlayerStrongPtr.Reset();
-	}
 }
 
 void ALimenLevelSequenceTrigger::SetTriggerEnabled(const bool bNewEnabled)
@@ -100,15 +98,17 @@ void ALimenLevelSequenceTrigger::TriggerBoxBeginOverlap(UPrimitiveComponent* Ove
                                                         UPrimitiveComponent* OtherComp, int32 OtherBodyIndex,
                                                         bool bFromSweep, const FHitResult& SweepResult)
 {
+	if (!bIsTriggerEnabled || !GetWorld() || GetWorld()->bIsTearingDown) return;
 	if (!OtherActor) return;
 	if (!OtherActor->GetClass()) return;
 	if (!ActorsAllowedToTrigger.IsEmpty() && !ActorsAllowedToTrigger.Contains(OtherActor->GetClass())) return;
 
-	bWasTriggered = true;
 	if (!IsSequenceLoaded())
 	{
 		LoadSequence();
 	}
+	if (!IsSequenceLoaded()) return;
+	bWasTriggered = true;
 	PlaySequence();
 	OnTriggered.Broadcast(OtherActor);
 }
@@ -128,7 +128,7 @@ void ALimenLevelSequenceTrigger::SequenceFinished()
 
 void ALimenLevelSequenceTrigger::LoadSequence()
 {
-	if (!LevelSequenceToPlay) return;
+	if (!LevelSequenceToPlay || !GetWorld() || GetWorld()->bIsTearingDown) return;
 	UnloadSequence();
 
 	ALevelSequenceActor* SequenceActor = nullptr;
@@ -136,6 +136,11 @@ void ALimenLevelSequenceTrigger::LoadSequence()
 																		  LevelSequenceToPlay,
 																		  SequencePlaybackSettings,
 																		  SequenceActor);
+	if (!IsValid(SequencePlayer) || !IsValid(SequenceActor))
+	{
+		if (IsValid(SequenceActor)) SequenceActor->Destroy();
+		return;
+	}
 	SequenceActorWeakPtr = SequenceActor;
 	SequencePlayerStrongPtr = TStrongObjectPtr(SequencePlayer);
 	SequencePlayerStrongPtr->OnNativeFinished.BindUObject(this, &ThisClass::SequenceFinished);
@@ -143,6 +148,11 @@ void ALimenLevelSequenceTrigger::LoadSequence()
 
 void ALimenLevelSequenceTrigger::UnloadSequence()
 {
+	if (SequencePlayerStrongPtr.IsValid())
+	{
+		SequencePlayerStrongPtr->OnNativeFinished.Unbind();
+		SequencePlayerStrongPtr->Stop();
+	}
 	if (SequenceActorWeakPtr.IsValid())
 	{
 		SequenceActorWeakPtr->Destroy();
@@ -150,8 +160,6 @@ void ALimenLevelSequenceTrigger::UnloadSequence()
 	}
 	if (SequencePlayerStrongPtr.IsValid())
 	{
-		SequencePlayerStrongPtr->OnNativeFinished.Unbind();
-		SequencePlayerStrongPtr->MarkAsGarbage();
 		SequencePlayerStrongPtr.Reset();
 	}
 }

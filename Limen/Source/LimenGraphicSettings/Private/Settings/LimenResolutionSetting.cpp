@@ -16,156 +16,168 @@
 #include "Subsystems/LimenModularSettingsSubsystem.h"
 
 
-const FString ULimenResolutionSetting::ConfirmationModalTitle = TEXT("New resolution");
-const FString ULimenResolutionSetting::SecondsTag = TEXT("%SECONDS%");
-const FString ULimenResolutionSetting::ConfirmationModalText = TEXT("To prevent the UI from becoming unusable, "
-																	"the settings will be reverted in " + SecondsTag +
-																	" seconds. Click \"Ok\" if the current resolution"
-																	" WORKS for your monitor.");
-const float ULimenResolutionSetting::ResolutionChangeTimeout = 10.f;
+#define LOCTEXT_NAMESPACE "ResolutionSetting"
 
+
+// Initializes resolution metadata and confirmation-modal defaults.
 ULimenResolutionSetting::ULimenResolutionSetting(): bIsResolutionChangeConfirmed(false), bShouldTick(false),
 													CurrentTime(0)
 {
 	DevelopmentName = TEXT("setting_resolution");
-	Category = FText::FromString(TEXT("Display"));
-	DisplayName = FText::FromString(TEXT("Resolution"));
-	Description = FText::FromString(TEXT("Defines the display resolution, higher is better."));
+	Category = LOCTEXT("Category", "Display");
+	DisplayName = LOCTEXT("DisplayName", "Resolution");
+	Description = LOCTEXT("Description", "Defines the display resolution, higher is better.");
+	
+	ResolutionChangeTimeout = 10.f;
+	ConfirmationModalTitle = LOCTEXT("ConfirmationModalTitle", "New resolution");
+	ConfirmationModalText = LOCTEXT("ConfirmationModalText", "To prevent the UI from becoming unusable, the settings will be reverted in {0} seconds. Click \"Ok\" if the current resolution works for your monitor.");
+	
+#if WITH_EDITORONLY_DATA
+	bApplySettingInEditor = false;
+#endif
 }
 
-void ULimenResolutionSetting::SubsystemInitialized(ULimenModularSettingsSubsystem* ModularSettingsSubsystem)
+// Binds to window-mode and monitor changes so the available resolutions stay relevant.
+void ULimenResolutionSetting::NotifySubsystemInitialized(ULimenModularSettingsSubsystem* ModularSettingsSubsystem)
 {
-	Super::SubsystemInitialized(ModularSettingsSubsystem);
+	Super::NotifySubsystemInitialized(ModularSettingsSubsystem);
 
 	if (ULimenSetting* WindowModeSetting = ModularSettingsSubsystem->GetItem<ULimenSetting>(ULimenWindowModeSetting::StaticClass()))
 	{
-		WindowModeSetting->OnSettingUpdated.AddUniqueDynamic(this, &ThisClass::OnWindowModeUpdated);
+		WindowModeSetting->OnSettingApplied.AddUObject(this, &ThisClass::OnWindowModeApplied);
 	}
 	
 	if (ULimenSetting* MonitorDisplaySetting = ModularSettingsSubsystem->GetItem<ULimenSetting>(ULimenWindowModeSetting::StaticClass()))
 	{
-		MonitorDisplaySetting->OnSettingUpdated.AddUniqueDynamic(this, &ThisClass::OnMonitorDisplayUpdated);
+		MonitorDisplaySetting->OnSettingApplied.AddUObject(this, &ThisClass::OnMonitorDisplayApplied);
 	}
 }
 
+// Resolution cannot be selected while windowed fullscreen is active.
 bool ULimenResolutionSetting::CanEdit() const
 {
-	return CurrentWindowModeSetting.Compare(TEXT("Windowed Fullscreen")) != 0;
+	return CurrentWindowMode != EWindowMode::WindowedFullscreen;
 }
 
+// Refreshes the supported resolutions and notifies listeners of the new choices.
+void ULimenResolutionSetting::SetDefaults()
+{
+	RepopulateResolutions();	
+	OnSettingPossibleValuesUpdated.Broadcast(this);
+}
+
+// Updates the confirmation countdown and handles confirmation or automatic rollback.
 void ULimenResolutionSetting::Tick(float DeltaTime)
 {	
-	if (!ModalWidget.IsValid()) return;
+	if (!ModalWidget.IsValid())
+	{
+		bShouldTick = false;
+		return;
+	}
 
 	CurrentTime -= DeltaTime;
 	if (bIsResolutionChangeConfirmed)
-	{		
-		ModalWidget->DestroyWidget();
+	{
+		ModalWidget->HideAndRemoveFromParent();
+		ModalWidget.Reset();
 		bShouldTick = false;
 	}
 	else if (CurrentTime < 0.f)
 	{
-		SetNewValue(GetPreviousValue());
+		SetNewValue(CachedResolutionId);
+		ApplySetting();
 		
-		GEngine->GetGameUserSettings()->SetScreenResolution({DeFormatResolution(GetCurrentValue())});
-		GEngine->GetGameUserSettings()->ApplySettings(false);
-		OnSettingUpdated.Broadcast(this);
-		
-		ModalWidget->DestroyWidget();
+		ModalWidget->HideAndRemoveFromParent();
 		bShouldTick = false;
 	}
 	else
 	{
-		ModalWidget->SetParams({ConfirmationModalTitle, FormatModalText(static_cast<int32>(CurrentTime))});
+		ModalWidget->SetParams(FModalParams(ConfirmationModalTitle, FormatModalText(CurrentTime)));
 	}
 }
 
+// Uses conditional ticking so the setting only ticks while a confirmation is pending.
 ETickableTickType ULimenResolutionSetting::GetTickableTickType() const
 {
 	return ETickableTickType::Conditional;
 }
 
+// Reports whether the confirmation flow currently requires ticking.
 bool ULimenResolutionSetting::IsTickable() const
 {
 	return bShouldTick;
 }
 
+// Supplies the stat identifier used to track this tickable object.
 TStatId ULimenResolutionSetting::GetStatId() const
 {
 	RETURN_QUICK_DECLARE_CYCLE_STAT(ULimenResolutionSetting, STATGROUP_Tickables);
 }
 
+// Keeps the confirmation timeout active while gameplay is paused.
 bool ULimenResolutionSetting::IsTickableWhenPaused() const
 {
 	return true;
 }
 
+// Prevents confirmation countdown ticking in the editor.
 bool ULimenResolutionSetting::IsTickableInEditor() const
 {
 	return false;
 }
 
+// Returns the world associated with this tickable setting.
 UWorld* ULimenResolutionSetting::GetTickableGameObjectWorld() const
 {
 	return FTickableGameObject::GetTickableGameObjectWorld();
 }
 
-void ULimenResolutionSetting::ApplyCurrentSetting(const bool bUserRequest)
-{	
-	Super::ApplyCurrentSetting();
-
-	GEngine->GetGameUserSettings()->SetScreenResolution(DeFormatResolution(GetCurrentValue()));
-	GEngine->GetGameUserSettings()->ApplySettings(false);
-
-	if (!bUserRequest)
-	{
-		return;
-	}
-	
-	ULimenModalsSubsystem* ModalsSubsystem = GetWorld()->GetGameInstance()->GetSubsystem<ULimenModalsSubsystem>();
-	ModalWidget = ModalsSubsystem->DisplayConfirmationModal({
-		ConfirmationModalTitle, FormatModalText(10)
-	});
-
-	if (ModalWidget.IsValid())
-	{
-		ModalWidget->OnModalResponseReceived.AddUniqueDynamic(this, &ThisClass::ResolutionConfirmationReceived);
-	}
-
-	CurrentTime = ResolutionChangeTimeout;
-	bIsResolutionChangeConfirmed = false;
-	bShouldTick = true;
-}
-
-void ULimenResolutionSetting::SetDefaults()
+// Applies the selected resolution and requests confirmation for user-initiated changes.
+void ULimenResolutionSetting::ApplySettingImplementation(const bool bUserRequest)
 {
-	DefaultSelection = FormatResolution(GSystemResolution.ResX, GSystemResolution.ResY);
-	PossibleSelections.Empty();
-
-	if (FScreenResolutionArray SupportedResolutions;
-		GDynamicRHI->RHIGetAvailableResolutions(SupportedResolutions, true))
+	// Super::ApplySettingImplementation(bUserRequest);
+	
+	const FIntPoint CurrentResolution = GEngine->GetGameUserSettings()->GetScreenResolution();
+	CachedResolutionId = FName(FormatResolution(CurrentResolution.X, CurrentResolution.Y));
+	
+#if WITH_EDITOR
+	if (bApplySettingInEditor)
+#endif
 	{
-		for (FScreenResolutionRHI& SupportedResolution : SupportedResolutions)
+		GEngine->GetGameUserSettings()->SetScreenResolution(DeFormatResolution(GetCurrentValue().Id.ToString()));
+		GEngine->GetGameUserSettings()->ApplySettings(false);
+
+		if (!bUserRequest) { return; }
+	
+		// Display a modal for resolution confirmation (only if the user requested this change)
+	
+		ULimenModalsSubsystem* ModalsSubsystem = GetWorld()->GetGameInstance()->GetSubsystem<ULimenModalsSubsystem>();
+		ModalWidget = ModalsSubsystem->DisplayConfirmationModal(FModalParams(ConfirmationModalTitle,
+																			 FormatModalText(10.f)));
+	
+		if (ModalWidget.IsValid())
 		{
-			PossibleSelections.Push(FormatResolution(SupportedResolution));
+			ModalWidget->OnModalResponseReceived.AddUObject(this, &ThisClass::ResolutionConfirmationReceived);
+			CurrentTime = ResolutionChangeTimeout;
+			bIsResolutionChangeConfirmed = false;
+			bShouldTick = true;
 		}
 	}
-	else
-	{
-		PossibleSelections.Push(DefaultSelection);
-	}
 }
 
+// Converts an RHI resolution to the selection identifier format.
 FString ULimenResolutionSetting::FormatResolution(const FScreenResolutionRHI& InResolution)
 {
 	return FString::Printf(TEXT("%dx%d"), InResolution.Width, InResolution.Height);
 }
 
+// Converts width and height values to the selection identifier format.
 FString ULimenResolutionSetting::FormatResolution(const uint32 Width, const uint32 Height)
 {
 	return FString::Printf(TEXT("%dx%d"), Width, Height);
 }
 
+// Parses a resolution identifier into its width and height components.
 FIntPoint ULimenResolutionSetting::DeFormatResolution(const FString& InResolutionString)
 {
 	int32 SplitIndex; InResolutionString.FindChar(TEXT('x'), SplitIndex);
@@ -180,50 +192,89 @@ FIntPoint ULimenResolutionSetting::DeFormatResolution(const FString& InResolutio
 	return Res;
 }
 
-void ULimenResolutionSetting::OnWindowModeUpdated(const ULimenSetting* Setting)
+// Updates editability and resets the resolution when windowed-fullscreen status changes.
+void ULimenResolutionSetting::OnWindowModeApplied(const ULimenSetting* Setting)
 {
 	const auto* WindowModeSetting = Cast<ULimenWindowModeSetting>(Setting);
-	CurrentWindowModeSetting = WindowModeSetting->GetCurrentValue();
+	CurrentWindowMode = WindowModeSetting->GetAppliedWindowMode();
+	if (CurrentWindowMode == LastWindowMode) { return; }
 	
-	if (CurrentWindowModeSetting.Compare(TEXT("Windowed Fullscreen")) == 0 ||
-		LastWindowModeSetting.Compare(TEXT("Windowed Fullscreen")) == 0)
+	if (CurrentWindowMode == EWindowMode::Type::WindowedFullscreen || LastWindowMode == EWindowMode::Type::WindowedFullscreen)
 	{
 		SetDefaultValue();
 		ApplySetting();
 		OnSettingEditableStateChanged.Broadcast(this);
 	}
 
-	LastWindowModeSetting = WindowModeSetting->GetCurrentValue();
+	LastWindowMode = WindowModeSetting->GetAppliedWindowMode();
 }
 
-void ULimenResolutionSetting::OnMonitorDisplayUpdated(const ULimenSetting* Setting)
+// Rebuilds the resolution choices after the active monitor changes.
+void ULimenResolutionSetting::OnMonitorDisplayApplied(const ULimenSetting* Setting)
 {
-	FScreenResolutionArray SupportedResolutions;
-	PossibleSelections.Empty();
-
-	if (!GDynamicRHI->RHIGetAvailableResolutions(SupportedResolutions, true))
-	{
-		PossibleSelections.Reserve(1);
-		PossibleSelections.Push(DefaultSelection);
-		return;
-	}
+	RepopulateResolutions();
 	
-	PossibleSelections.Reserve(SupportedResolutions.Num());
-	for (FScreenResolutionRHI& SupportedResolution : SupportedResolutions)
-	{
-		PossibleSelections.Push(FormatResolution(SupportedResolution));
-	}
+	OnSettingPossibleValuesUpdated.Broadcast(this);
+	
+	ApplySetting();
 }
 
+// Records the user's modal response and triggers immediate rollback when declined.
 void ULimenResolutionSetting::ResolutionConfirmationReceived(ULimenGenericModalWidget* ULimenGenericModalWidget, const bool bConfirmed)
 {
-	bIsResolutionChangeConfirmed = true;
+	bIsResolutionChangeConfirmed = bConfirmed;
+	if (!bConfirmed)
+	{
+		CurrentTime = -1.f;
+	}
 }
 
-FString ULimenResolutionSetting::FormatModalText(const int32 SecondsRemaining)
+// Populates choices from RHI-supported resolutions, falling back to desktop size.
+void ULimenResolutionSetting::RepopulateResolutions()
 {
-	FString Out = ConfirmationModalText;
-	FString SecondsString = FString::Printf(TEXT("%d"), SecondsRemaining);
-	Out = Out.Replace(*SecondsTag, *SecondsString);
-	return Out;
+	PossibleSelections.Empty();
+	
+	if (FScreenResolutionArray SupportedResolutions; GDynamicRHI->RHIGetAvailableResolutions(SupportedResolutions, true))
+	{
+		for (FScreenResolutionRHI& SupportedResolution : SupportedResolutions)
+		{
+			const FString FormattedResolution = FormatResolution(SupportedResolution);
+			
+			FSelectionSettingEntry Entry;
+			Entry.Id = FName(FormattedResolution);
+			Entry.SettingEntryDisplayText = FText::AsCultureInvariant(FormattedResolution);
+			PossibleSelections.Push(Entry);
+		}
+		DefaultSelectionId = PossibleSelections.Last().Id;
+	}
+	else
+	{
+		const FIntPoint DesktopResolution = GEngine->GetGameUserSettings()->GetDesktopResolution();
+		const FString FormattedSystemResolution = FormatResolution(DesktopResolution.X, DesktopResolution.Y);
+	
+		FSelectionSettingEntry DefaultEntry;
+		DefaultEntry.Id = FName(FormattedSystemResolution);
+		DefaultEntry.SettingEntryDisplayText = FText::AsCultureInvariant(FormattedSystemResolution);
+		
+		PossibleSelections.Push(DefaultEntry);
+		DefaultSelectionId = DefaultEntry.Id;
+	}
 }
+
+// Inserts a formatted remaining-time value into the confirmation message.
+FText ULimenResolutionSetting::FormatModalText(const float SecondsRemaining) const
+{
+	FNumberFormattingOptions FormatOptions;
+	FormatOptions.AlwaysSign = false;
+	FormatOptions.UseGrouping = false;
+	FormatOptions.IndicateNearlyInteger = true;
+	FormatOptions.RoundingMode = ERoundingMode::HalfFromZero;
+	FormatOptions.MinimumIntegralDigits = 1;
+	FormatOptions.MaximumIntegralDigits = 2;
+	FormatOptions.MinimumFractionalDigits = 0;
+	FormatOptions.MaximumFractionalDigits = 0;
+	return FText::Format(ConfirmationModalText, FText::AsNumber(SecondsRemaining, &FormatOptions));
+}
+
+
+#undef LOCTEXT_NAMESPACE

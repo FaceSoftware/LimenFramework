@@ -49,6 +49,11 @@ bool ULimenCreditsComponent::WithdrawCredits(const int64 OutCredits)
 {
 	check(GetOwner() && GetOwner()->HasAuthority())
 
+	if (OutCredits < 0)
+	{
+		return false;
+	}
+
 	if (!bAllowNegativeBalance && CurrentCredits < static_cast<uint64>(OutCredits))
 	{
 		return false;

@@ -3,9 +3,11 @@
 
 #include "Actors/LimenSceneCaptureMirror.h"
 
+#include "Camera/PlayerCameraManager.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
@@ -13,6 +15,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 
 
+/** Creates the mirror mesh hierarchy and scene capture component. */
 ALimenSceneCaptureMirror::ALimenSceneCaptureMirror()
 {
 	RenderTargetMaterialParameterName = TEXT("Texture");
@@ -31,6 +34,7 @@ ALimenSceneCaptureMirror::ALimenSceneCaptureMirror()
 	SceneCapture->bEnableClipPlane = true;
 }
 
+/** Binds the capture render target to the mirror material when available. */
 void ALimenSceneCaptureMirror::BeginPlay()
 {
 	Super::BeginPlay();
@@ -41,13 +45,17 @@ void ALimenSceneCaptureMirror::BeginPlay()
 	}
 }
 
+/** Updates capture dimensions, clipping, field of view, and reflected viewer transform. */
 void ALimenSceneCaptureMirror::Tick(const float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	FVector2D ViewportSize;
-	GEngine->GameViewport->GetViewportSize(ViewportSize);
-	if (SceneCapture->TextureTarget && ViewportSize != CachedViewportSize)
+	FVector2D ViewportSize = FVector2D::ZeroVector;
+	if (GEngine && GEngine->GameViewport)
+	{
+		GEngine->GameViewport->GetViewportSize(ViewportSize);
+	}
+	if (SceneCapture->TextureTarget && ViewportSize.X > 0. && ViewportSize.Y > 0. && ViewportSize != CachedViewportSize)
 	{
 		CachedViewportSize = ViewportSize;
 		SceneCapture->TextureTarget->SizeX = FMath::RoundToInt(CachedViewportSize.X);
@@ -63,9 +71,9 @@ void ALimenSceneCaptureMirror::Tick(const float DeltaTime)
 
 	if (!LocalPlayerController.IsValid())
 	{
-		LocalPlayerController = GetWorld()->GetFirstPlayerController();
+		LocalPlayerController = GetWorld() ? GetWorld()->GetFirstPlayerController() : nullptr;
 	}
-	else
+	if (LocalPlayerController.IsValid() && IsValid(LocalPlayerController->PlayerCameraManager))
 	{
 		
 		if (LocalPlayerController->PlayerCameraManager)

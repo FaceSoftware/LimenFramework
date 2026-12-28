@@ -8,7 +8,7 @@
 
 
 /**
- * 
+ * @brief Input trigger placeholder for toggle-style input behavior in the Enhanced Input system.
  */
 UCLASS()
 class LIMENCORE_API ULimenInputTriggerToggle : public UInputTrigger

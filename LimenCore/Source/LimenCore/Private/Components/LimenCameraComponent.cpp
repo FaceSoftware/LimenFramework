@@ -3,6 +3,8 @@
 
 #include "Components/LimenCameraComponent.h"
 
+#include "CineCameraActor.h"
+#include "BlueprintLibraries/LimenMath.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "Rendering/MotionVectorSimulation.h"
@@ -32,6 +34,15 @@ ULimenCameraComponent::ULimenCameraComponent()
 	CameraZoomInterpolationSpeed = 10.f;
 	FirstPersonZoomInterpolationSpeed = 10.f;
 	
+	bEnableRotationInertia = false;
+	InterpolationSpeed = 10.f;
+	
+	bEnableDynamicDOF = false;
+	MinFocalDistance = 0.f;
+	MaxFocalDistance = 100000.f;
+	InterpSpeed = 10.f;;
+	ViewPointTraceChannel = ECollisionChannel::ECC_Camera;
+	
 	BaseCameraFOV = TargetCameraFOV = FieldOfView;
 	BaseFirstPersonFOV = TargetFirstPersonFOV = FirstPersonFieldOfView;
 	bOriginalUsePawnControlRotation = bUsePawnControlRotation;
@@ -56,6 +67,8 @@ void ULimenCameraComponent::BeginPlay()
 
 void ULimenCameraComponent::GetCameraView(float DeltaTime, FMinimalViewInfo& DesiredView)
 {
+	Super::GetCameraView(DeltaTime, DesiredView);
+		
 	if (IsXRHeadTrackedCamera())
 	{
 		HandleXRCamera(DeltaTime);
@@ -67,34 +80,42 @@ void ULimenCameraComponent::GetCameraView(float DeltaTime, FMinimalViewInfo& Des
 		const AController* OwningController = OwningPawn ? OwningPawn->GetController() : nullptr;
 		if (OwningController && OwningController->IsLocalPlayerController())
 		{
-			FRotator PawnViewRotation = OwningPawn->GetViewRotation();
+			const FRotator TargetControlRotation = OwningPawn->GetViewRotation();
+			FRotator FinalCameraRotation = TargetControlRotation;
 
-			if (bIsTiltEnabled) PawnViewRotation.Roll = CurrentTilt = TiltFunctionPtr(0.f);
-
-			if (!PawnViewRotation.Equals(GetComponentRotation()))
+			if (bEnableRotationInertia)
 			{
-				SetWorldRotation(PawnViewRotation);
+				const FRotator NewRotation = FMath::RInterpTo(CachedCameraRotation, 
+					TargetControlRotation, DeltaTime, InterpolationSpeed);
+				
+				FinalCameraRotation = NewRotation;
 			}
+			if (bIsTiltEnabled)
+			{
+				const float YawDelta = TargetControlRotation.Yaw - CachedControlRotation.Yaw;
+				const float YawDeltaDegrees = ULimenMath::WrappedClamp(YawDelta, -180.f, 180.f);
+				const float AdjustedYawDelta = bInvertTilt ? -YawDeltaDegrees : YawDeltaDegrees;
+         
+				CurrentTilt = TiltFunctionPtr(TiltStrength * AdjustedYawDelta);
+				FinalCameraRotation.Roll = CurrentTilt;
+			}
+			if (!FinalCameraRotation.Equals(TargetControlRotation))
+			{
+				SetWorldRotation(FinalCameraRotation);
+			}
+			
+			CachedControlRotation = TargetControlRotation;
+			CachedCameraRotation = FinalCameraRotation;
 		}
 	}
-	else if (bIsTiltEnabled)
+	else if (TObjectPtr<ACineCameraActor> Cam = Cast<ACineCameraActor>(GetOwner()))
 	{
-		FRotator CurrentRelativeRotation = GetRelativeRotation();
-		CurrentRelativeRotation.Roll = CurrentTilt = TiltFunctionPtr(0.f);
-		SetRelativeRotation(CurrentRelativeRotation);
-	}
-
-	if (FieldOfView != TargetCameraFOV &&
-		!FMath::IsNearlyZero(CameraZoomInterpolationSpeed) &&
-		!FMath::IsNegativeOrNegativeZero(CameraZoomInterpolationSpeed))
-	{
-		FieldOfView = FMath::FInterpTo(FieldOfView, TargetCameraFOV, DeltaTime, CameraZoomInterpolationSpeed);
-	}
-	if (FirstPersonFieldOfView != TargetFirstPersonFOV &&
-		!FMath::IsNearlyZero(FirstPersonZoomInterpolationSpeed) &&
-		!FMath::IsNegativeOrNegativeZero(FirstPersonZoomInterpolationSpeed))
-	{
-		FirstPersonFieldOfView = FMath::FInterpTo(FirstPersonFieldOfView, TargetFirstPersonFOV, DeltaTime, FirstPersonZoomInterpolationSpeed);
+		// TODO maybe we should do the lookat logic here instead?  Maybe with some blend amount if that can be determined.
+		// Or defer the Camera tick group until the latest it can be.
+		if (Cam->LookatTrackingSettings.LastLookatTrackingRotationFrame == GFrameNumber)
+		{
+			SetWorldRotation(Cam->LookatTrackingSettings.LastLookatTrackingRotation);
+		}
 	}
 
 	if (bUseAdditiveOffset)
@@ -129,6 +150,7 @@ void ULimenCameraComponent::GetCameraView(float DeltaTime, FMinimalViewInfo& Des
 	DesiredView.bUseFirstPersonParameters = bEnableFirstPersonFieldOfView || bEnableFirstPersonScale;
 	
 	DesiredView.ApplyOverscan(Overscan, bScaleResolutionWithOverscan, bCropOverscan);
+	DesiredView.ApplyAsymmetricOverscan(AsymmetricOverscan, bScaleResolutionWithOverscan, bCropOverscan);
 	
 	if (bAutoCalculateOrthoPlanes)
 	{
@@ -150,7 +172,7 @@ void ULimenCameraComponent::GetCameraView(float DeltaTime, FMinimalViewInfo& Des
 		DesiredView.PostProcessSettings = PostProcessSettings;
 	}
 
-	// If this camera component has a motion vector simulation transform, use that for the current view's previous transform
+	// If this camera component has a motion vector simumlation transform, use that for the current view's previous transform
 	DesiredView.PreviousViewTransform = FMotionVectorSimulation::Get().GetPreviousTransform(this);
 }
 
@@ -235,6 +257,25 @@ float ULimenCameraComponent::CameraFOVToZoom(float InFOV)
 float ULimenCameraComponent::FirstPersonFOVToZoom(float InFOV)
 {
 	return InFOV / FirstPersonZoomRange.GetUpperBoundValue();
+}
+
+float ULimenCameraComponent::GetDOFLookAtDistance() const
+{
+	const FVector CameraForward = GetForwardVector();
+	const FVector Start = GetComponentLocation() + CameraForward * MinFocalDistance;
+	const FVector End = Start + CameraForward * MaxFocalDistance;
+
+	float OutDistance;
+	if (FHitResult Hit; !GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ViewPointTraceChannel, TraceQueryParams))
+	{
+		OutDistance = MaxFocalDistance;
+	}
+	else
+	{
+		OutDistance = Hit.Distance + MinFocalDistance;
+	}
+
+	return OutDistance;
 }
 
 void ULimenCameraComponent::SetTiltFunctionPtr()

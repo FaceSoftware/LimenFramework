@@ -8,29 +8,21 @@
 #include "LimenPlayerStateBase.generated.h"
 
 
+/** Base player state with a helper for checking local-player ownership. */
 UCLASS()
 class LIMENGAMEFRAMEWORK_API ALimenPlayerStateBase : public APlayerState
 {
 	GENERATED_BODY()
 
 public:
-	DECLARE_MULTICAST_DELEGATE_OneParam(FLimenPlayerStateDelegate, ALimenPlayerStateBase*)
-	FLimenPlayerStateDelegate OnClientReady;
-	
+	/** Constructs the player state. */
 	explicit ALimenPlayerStateBase(const FObjectInitializer& ObjectInitializer = FObjectInitializer::Get());
-	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
+	/** Returns whether this player state belongs to a local player controller. */
 	bool IsLocalPlayerState() const;
-	void SetClientReady(bool bIsReady = true);
-	bool IsClientReady() const;
 	
 protected:
 
 
 private:
-	UPROPERTY(ReplicatedUsing=OnRep_ClientReady)
-	bool bIsClientReady;
-	
-	UFUNCTION()
-	void OnRep_ClientReady();
 };

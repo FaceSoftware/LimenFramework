@@ -10,10 +10,11 @@
 #include "Subsystems/LimenModalsSubsystem.h"
 #include "UMG/LimenGenericModalWidget.h"
 
+#define LOCTEXT_NAMESPACE "KeyRebind"
 
-const FString ULimenAsyncActionKeyRebind::Title = TEXT("Rebind Key");
-const FString ULimenAsyncActionKeyRebind::Content = TEXT("Press the new desired key. This will timeout in #TIMEREMAINING seconds");
-const FString ULimenAsyncActionKeyRebind::TimeRemainingKeyword = TEXT("#TIMEREMAINING");
+
+const FText ULimenAsyncActionKeyRebind::Title = LOCTEXT("Title", "Rebind Key");
+const FText ULimenAsyncActionKeyRebind::Content = LOCTEXT("Content", "Press the new desired key. This will timeout in {0} seconds");
 
 ULimenAsyncActionKeyRebind::ULimenAsyncActionKeyRebind(): TimeoutTime(0), ModalParams(Title, Content),
 														  PreviousInputMode(ELimenInputMode::Undefined),
@@ -135,18 +136,25 @@ void ULimenAsyncActionKeyRebind::ResetStates(const bool bIsBeingDestroyed) const
 	if (PlayerController.IsValid())
 	{
 		PlayerController->EnableInput(PlayerController.Get());
-		PlayerController->SetInputMode(PreviousInputMode);
+		if (PreviousInputMode != ELimenInputMode::Undefined)
+		{
+			PlayerController->SetInputMode(PreviousInputMode);
+		}
+		else
+		{
+			PlayerController->SetUIInput();
+		}
 	}
 	if (DisplayModal != nullptr)
 	{
-		DisplayModal->DestroyWidget(!bIsBeingDestroyed);
+		bIsBeingDestroyed ? DisplayModal->RemoveFromParent() : DisplayModal->HideAndRemoveFromParent();
 	}
 }
 
 void ULimenAsyncActionKeyRebind::TimedOut()
 {
 	ResetStates(false);
-	OnKeyPressed.Clear();
+	OnTimeout.Broadcast();
 	ConditionalBeginDestroy();
 }
 
@@ -154,10 +162,24 @@ void ULimenAsyncActionKeyRebind::UpdateModal()
 {
 	if (DisplayModal)
 	{
-		const int32 RemainingTime = TimeoutTime - TotalTickTime;
-		const FString NewContent = Content.Replace(*TimeRemainingKeyword, *FString::Printf(TEXT("%d"), RemainingTime));
-	
-		ModalParams.Content = FText::FromString(NewContent);
+		const float RemainingTime = TimeoutTime - TotalTickTime;
+		
+		static const FNumberFormattingOptions Options = []
+		{
+			FNumberFormattingOptions Out;
+			Out.AlwaysSign 				= false;
+			Out.UseGrouping 			= false;
+			Out.IndicateNearlyInteger 	= false;
+			Out.RoundingMode 			= ERoundingMode::HalfFromZero;
+			Out.MinimumIntegralDigits 	= 1;
+			Out.MaximumIntegralDigits 	= 2;
+			Out.MinimumFractionalDigits = 1;
+			Out.MaximumFractionalDigits = 1;
+			return Out;
+		}();
+		
+		ModalParams.Title = Title;
+		ModalParams.Content = FText::Format(Content, FText::AsNumber(RemainingTime, &Options));
 		DisplayModal->SetParams(ModalParams);
 	}
 }
@@ -178,3 +200,6 @@ void ALimenInputListener::KeyPressed(FKey PressedKey)
 		OnKeyPressed.Execute(PressedKey);
 	}
 }
+
+
+#undef LOCTEXT_NAMESPACE

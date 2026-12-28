@@ -5,99 +5,144 @@
 
 #include "Engine/Engine.h"
 #include "GameFramework/GameUserSettings.h"
+#if WITH_EDITOR
+#include "Kismet/KismetSystemLibrary.h"
+#endif
+#include "Subsystems/LimenModalsSubsystem.h"
+#include "Utils/LimenUtils.h"
+
+
+#define LOCTEXT_NAMESPACE "OverallQualitySetting"
 
 
 ULimenOverallQualitySetting::ULimenOverallQualitySetting()
 {
 	DevelopmentName = TEXT("setting_overallquality");
-	Category = FText::FromString(TEXT("Graphics"));
-	DisplayName = FText::FromString(TEXT("Overall Quality"));
-	Description = FText::FromString(TEXT("Overall quality"));
-}
+	Category = LOCTEXT("Category", "Graphics");
+	DisplayName = LOCTEXT("DisplayName", "Overall Quality");
+	Description = LOCTEXT("Description", "Overall graphics quality.");
+	
+	const FSelectionSettingEntry LowQualityLevelEntry(LOCTEXT("LowQualityLevelEntry", "Low"), LOCTEXT("LowQualityLevelEntryDescription", "Low quality preset."));
+	{
+		LowQualityLevels.Id						= LowQualityLevelEntry.Id;
+		LowQualityLevels.QualityLevels			= FBPQualityLevels::MakeFromQualityLevel(EBPQualityLevel::Low);
+		
+		// Dynamic shadows on Low are non-existent...
+		LowQualityLevels.QualityLevels.ShadowQuality = static_cast<int32>(EBPQualityLevel::Medium);
+	}
 
-void ULimenOverallQualitySetting::ApplyCurrentSetting(const bool bUserRequest)
-{
-	Super::ApplyCurrentSetting();
-
-	const int32 Level = UnFormatReflectionSetting(GetCurrentValue());
-
-	Scalability::FQualityLevels QualityLevels = Scalability::GetQualityLevels();
-
-	QualityLevels.ViewDistanceQuality = FMath::Max(1, Level);
-	QualityLevels.AntiAliasingQuality = FMath::Max(1, Level);
-	QualityLevels.ShadowQuality = FMath::Max(1, Level);
-	QualityLevels.GlobalIlluminationQuality = FMath::Max(2, Level);
-	QualityLevels.ReflectionQuality =  FMath::Max(1, Level);
-	QualityLevels.PostProcessQuality = FMath::Max(2, Level);
-	QualityLevels.TextureQuality = Level;
-	QualityLevels.EffectsQuality = Level;
-	QualityLevels.FoliageQuality = Level;
-	QualityLevels.ShadingQuality = Level;
-	QualityLevels.LandscapeQuality = Level;
-
-	GEngine->GetGameUserSettings()->ScalabilityQuality = QualityLevels;
-	GEngine->GetGameUserSettings()->ApplySettings(true);
+	const FSelectionSettingEntry MediumQualityLevelEntry(LOCTEXT("MediumQualityLevelEntry", "Medium"), LOCTEXT("MediumQualityLevelEntryDescription", "Medium quality preset."));
+	{
+		MediumQualityLevels.Id					= MediumQualityLevelEntry.Id;
+		MediumQualityLevels.QualityLevels		= FBPQualityLevels::MakeFromQualityLevel(EBPQualityLevel::Medium);
+	}
+	
+	const FSelectionSettingEntry HighQualityLevelEntry(LOCTEXT("HighQualityLevelEntry", "High"), LOCTEXT("HighQualityLevelEntryDescription", "High quality preset."));
+	{
+		HighQualityLevels.Id					= HighQualityLevelEntry.Id;
+		HighQualityLevels.QualityLevels			= FBPQualityLevels::MakeFromQualityLevel(EBPQualityLevel::High);
+	}
+	
+	const FSelectionSettingEntry EpicQualityLevelEntry(LOCTEXT("EpicQualityLevelEntry", "Epic"), LOCTEXT("EpicQualityLevelEntryDescription", "Epic quality preset."));
+	{
+		EpicQualityLevels.Id					= EpicQualityLevelEntry.Id;
+		EpicQualityLevels.QualityLevels			= FBPQualityLevels::MakeFromQualityLevel(EBPQualityLevel::Epic);
+	}
+	
+	const FSelectionSettingEntry CinematicQualityLevelEntry(LOCTEXT("CinematicQualityLevelEntry", "Cinematic"), LOCTEXT("CinematicQualityLevelEntryDescription", "Cinematic quality preset."));
+	{
+		CinematicQualityLevels.Id				= CinematicQualityLevelEntry.Id;
+		CinematicQualityLevels.QualityLevels	= FBPQualityLevels::MakeFromQualityLevel(EBPQualityLevel::Cinematic);
+	}
+	
+	bUseCinematicQualityLevel = false;
+	
+	PossibleSelections.Push(LowQualityLevelEntry);
+	PossibleSelections.Push(MediumQualityLevelEntry);
+	PossibleSelections.Push(HighQualityLevelEntry);
+	PossibleSelections.Push(EpicQualityLevelEntry);
+	if (bUseCinematicQualityLevel) { PossibleSelections.Push(CinematicQualityLevelEntry); }
+	
+	DefaultSelectionId = HighQualityLevelEntry.Id;
 }
 
 void ULimenOverallQualitySetting::SetDefaults()
 {
-	PossibleSelections.Push(Low);
-	PossibleSelections.Push(Medium);
-	PossibleSelections.Push(High);
-	PossibleSelections.Push(Epic);
-	// PossibleSelections.Push(Cinematic); Not recommended for games
-	DefaultSelection = High;
 }
 
-FString ULimenOverallQualitySetting::FormatReflectionSetting(const int32 Method)
+void ULimenOverallQualitySetting::ApplySettingImplementation(bool bUserRequest)
 {
-	switch (Method)
+	// Super::ApplySettingImplementation(bUserRequest);
+	
+	const EBPQualityLevel CurrentValueLevel = UnFormatQualitySetting(GetCurrentValue().Id);
+	const FBPQualityLevels UserExposedQualityLevel = GetDesiredQualityLevels(CurrentValueLevel);
+	Scalability::FQualityLevels RawQualityLevel = UserExposedQualityLevel.ToRawStruct();
+	
+	// This setting should not control the Resolution Quality, so we preserve it.
+	RawQualityLevel.ResolutionQuality = Scalability::GetQualityLevels().ResolutionQuality;
+	
+	GEngine->GetGameUserSettings()->ScalabilityQuality = RawQualityLevel;
+	GEngine->GetGameUserSettings()->ApplySettings(true);
+	GEngine->GetGameUserSettings()->SaveSettings();
+	
+	if (bUserRequest)
 	{
-	case 0:
-		return Low;
-
-	case 1:
-		return Medium;
-
-	case 2:
-		return High;
-
-	case 3:
-		return Epic;
+		IConsoleVariable* CVar = IConsoleManager::Get().FindConsoleVariable(DiscardUnusedQualityCVarName);
+		check(CVar)
 		
-	case 4:
-		return Cinematic;
-		
-	default:
-		checkNoEntry();
+		if (CVar->GetBool())
+		{
+			if (auto* ModalsSubsystem = GetWorld()->GetGameInstance()->GetSubsystem<ULimenModalsSubsystem>())
+			{
+				FModalParams Params;
+				Params.Title = LOCTEXT("QualityChangeRestartModalTitle", "Restart Required");
+				Params.Content = LOCTEXT("QualityChangeRestartModalContent",
+				                         "A restart is required to apply quality changes. Do you want to restart now?");
+				
+				ULimenGenericModalWidget* Modal = ModalsSubsystem->DisplayConsentModal(Params);
+				Modal->OnModalResponseReceived.AddLambda([] (ULimenGenericModalWidget* ModalWidget, bool bAccepted)
+				{
+					if (ModalWidget) { ModalWidget->HideWidget(); }
+					if (bAccepted)
+					{
+#if WITH_EDITOR
+						UKismetSystemLibrary::QuitGame(ModalWidget, nullptr, EQuitPreference::Quit, false);
+#else
+						Limen::Process::RestartApplication();
+#endif
+					}
+				});
+			}
+		}		
 	}
-
-	return {};
 }
 
-int32 ULimenOverallQualitySetting::UnFormatReflectionSetting(const FString& Selection)
+EBPQualityLevel ULimenOverallQualitySetting::UnFormatQualitySetting(const FName& SelectionId) const
 {
-	if (Selection.Compare(Low) == 0)
+	if (SelectionId == LowQualityLevels.Id)			{ return EBPQualityLevel::Low;			}
+	if (SelectionId == MediumQualityLevels.Id)		{ return EBPQualityLevel::Medium;		}
+	if (SelectionId == HighQualityLevels.Id)		{ return EBPQualityLevel::High;			}
+	if (SelectionId == EpicQualityLevels.Id)		{ return EBPQualityLevel::Epic;			}
+	if (SelectionId == CinematicQualityLevels.Id)	{ return EBPQualityLevel::Cinematic;	}
+	
+	checkNoEntry()
+	return EBPQualityLevel::Low;
+}
+
+FBPQualityLevels ULimenOverallQualitySetting::GetDesiredQualityLevels(const EBPQualityLevel Level) const
+{
+	switch (Level)
 	{
-		return 0;
-	}
-	if (Selection.Compare(Medium) == 0)
-	{
-		return 1;
-	}
-	if (Selection.Compare(High) == 0)
-	{
-		return 2;
-	}
-	if (Selection.Compare(Epic) == 0)
-	{
-		return 3;
-	}
-	if (Selection.Compare(Cinematic) == 0)
-	{
-		return 4;
+	case EBPQualityLevel::Low:			return LowQualityLevels.QualityLevels;
+	case EBPQualityLevel::Medium:		return MediumQualityLevels.QualityLevels;
+	case EBPQualityLevel::High: 		return HighQualityLevels.QualityLevels;
+	case EBPQualityLevel::Epic: 		return EpicQualityLevels.QualityLevels;
+	case EBPQualityLevel::Cinematic: 	return CinematicQualityLevels.QualityLevels;
 	}
 	
-	checkNoEntry();
-	return -1;
+	checkNoEntry()
+	return LowQualityLevels.QualityLevels;
 }
+
+
+#undef LOCTEXT_NAMESPACE

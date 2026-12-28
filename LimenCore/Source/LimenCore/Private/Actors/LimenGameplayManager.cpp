@@ -35,16 +35,19 @@ void ALimenGameplayManager::PostInitializeComponents()
 {
 	Super::PostInitializeComponents();
 
-	if (!CanStart())
+	if (UNLIKELY(!CanStart()))
 	{
-		ULimenCoreStatics::LimenLog(this, TEXT("Error initializing manager"), ELogType::Error);
-		FTimerDelegate DestroyDelegate;
-		DestroyDelegate.BindLambda([this]
+		// This is called in the BP editor, so just check if this is the actual game or the editor
+		if (GetWorld() && GetWorld()->IsGameWorld())
 		{
-			verify(Destroy());
-		});
-		
-		GetWorld()->GetTimerManager().SetTimerForNextTick(DestroyDelegate);
+			ULimenCoreStatics::LimenLog(this, TEXT("Error initializing manager"), ELogType::Error);
+			FTimerDelegate DestroyDelegate;
+			DestroyDelegate.BindLambda([this]
+			{
+				verify(Destroy());
+			});
+			GetWorld()->GetTimerManager().SetTimerForNextTick(DestroyDelegate);
+		}
 	}
 	else
 	{

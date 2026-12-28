@@ -7,16 +7,19 @@
 #include "Widgets/SOverlay.h"
 
 
+/** Applies the configured style parameters to the Slate crosshair. */
 void SLimenCrosshair::Construct(const FArguments& InArgs)
 {
 	Style = InArgs._StyleParams.Get();
 }
 
+/** Returns the crosshair's desired square size. */
 FVector2D SLimenCrosshair::ComputeDesiredSize(float) const
 {
 	return FVector2D(Style.CrosshairLength);
 }
 
+/** Draws the crosshair arms and optional center dot. */
 int32 SLimenCrosshair::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry,
 							   const FSlateRect& MyCullingRect, FSlateWindowElementList& OutDrawElements, int32 LayerId,
 							   const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const
@@ -35,8 +38,9 @@ int32 SLimenCrosshair::OnPaint(const FPaintArgs& Args, const FGeometry& Allotted
 	// Colors respect parent/widget opacity tints
 	const FLinearColor Tint = Style.CrosshairColor * InWidgetStyle.GetColorAndOpacityTint();
 
-	// Reusable 1px box brush (no texture)
+	/** Reusable brush used to draw the crosshair rectangles. */
 	static FSlateBrush BoxBrush;
+	/** Tracks whether the reusable brush has been initialized. */
 	static bool bInit = false;
 	if (!bInit)
 	{
@@ -47,6 +51,7 @@ int32 SLimenCrosshair::OnPaint(const FPaintArgs& Args, const FGeometry& Allotted
 		bInit = true;
 	}
 
+	/** Draws a tinted rectangle at the requested position and layer. */
 	auto DrawRect = [&](const FVector2D& Pos, const FVector2D& RectSize, const FSlateBrush* Brush, const FLinearColor& Color, int32 Z)
 	{
 		FSlateDrawElement::MakeBox(
@@ -95,10 +100,12 @@ int32 SLimenCrosshair::OnPaint(const FPaintArgs& Args, const FGeometry& Allotted
 	return LayerId + 1;
 }
 
+/** Initializes the crosshair widget. */
 ULimenCrosshair::ULimenCrosshair()
 {
 }
 
+/** Rebuilds the Slate crosshair using the configured style parameters. */
 TSharedRef<SWidget> ULimenCrosshair::RebuildWidget()
 {
 

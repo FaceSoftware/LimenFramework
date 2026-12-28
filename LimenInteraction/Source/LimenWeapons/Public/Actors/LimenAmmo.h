@@ -3,12 +3,13 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Items/LimenDiscardableItem.h"
+#include "Items/LimenItemBase.h"
 #include "LimenAmmo.generated.h"
 
 
+/** Base item type for ammunition accepted by compatible weapons. */
 UCLASS()
-class LIMENWEAPONS_API ALimenAmmo : public ALimenDiscardableItem
+class LIMENWEAPONS_API ALimenAmmo : public ALimenItemBase
 {
 	GENERATED_BODY()
 

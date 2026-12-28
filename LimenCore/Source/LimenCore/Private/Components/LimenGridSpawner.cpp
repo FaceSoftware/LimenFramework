@@ -24,6 +24,7 @@ void ULimenGridSpawner::OnComponentCreated()
 
 void ULimenGridSpawner::OnComponentDestroyed(const bool bDestroyingHierarchy)
 {
+	CleanupGrid();
 	Super::OnComponentDestroyed(bDestroyingHierarchy);
 }
 
@@ -36,7 +37,8 @@ void ULimenGridSpawner::BeginPlay()
 
 bool ULimenGridSpawner::CanCreateGrid() const
 {
-	return GridNodeActorClass && GridX >= 3 && GridY >= 3 && GetWorld() && !HasAnyFlags(RF_ClassDefaultObject);
+	return GridNodeActorClass && !GridNodeActorClass->HasAnyClassFlags(CLASS_Abstract) && GridX >= 3 && GridY >= 3 &&
+		int64(GridX) * GridY <= MAX_int32 && GetOwner() && GetWorld() && !HasAnyFlags(RF_ClassDefaultObject);
 }
 
 TArray<UChildActorComponent*> ULimenGridSpawner::GetNodes() const
@@ -55,8 +57,9 @@ UChildActorComponent* ULimenGridSpawner::GetNodeAt(const int32 Index) const
 
 UChildActorComponent* ULimenGridSpawner::GetNodeByCoordinate(const FIntVector2& Coordinates) const
 {
-	const int32 Index = Coordinates.X + Coordinates.Y * GridX;
-	return GetNodeAt(Index);
+	if (Coordinates.X < 0 || Coordinates.Y < 0 || Coordinates.X >= GridX || Coordinates.Y >= GridY) { return nullptr; }
+	const int64 Index = int64(Coordinates.X) + int64(Coordinates.Y) * GridX;
+	return Index <= MAX_int32 ? GetNodeAt(static_cast<int32>(Index)) : nullptr;
 }
 
 AActor* ULimenGridSpawner::GetNodeActorByCoordinate(const FIntVector2& Coordinates) const
@@ -102,9 +105,11 @@ void ULimenGridSpawner::CreateGrid()
 	{
 		for (int X = 0; X < GridX; ++X)
 		{
-			const FName NodeName = FName(*FString::Printf(TEXT("GridNode_%d_%d"), X, Y));
+			const FName NodeName = MakeUniqueObjectName(GetOwner(), UChildActorComponent::StaticClass(),
+				FName(*FString::Printf(TEXT("GridNode_%d_%d"), X, Y)));
 			UChildActorComponent* Node = NewObject<UChildActorComponent>(GetOwner(), NodeName, RF_Transient);
 			check(Node)
+			GetOwner()->AddInstanceComponent(Node);
 			const FVector Location = FVector(X * GridNodeOffset.X, Y * GridNodeOffset.Y, 0.f);
 
 			Node->SetRelativeLocation(Location);

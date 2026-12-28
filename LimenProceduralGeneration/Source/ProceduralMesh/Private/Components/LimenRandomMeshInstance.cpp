@@ -1,11 +1,16 @@
 ﻿// Copyright Face Software. All Rights Reserved.
 
 
+// Implementation of ULimenRandomMeshInstance: picks one random mesh from StaticMeshes and
+// scatters randomized instances (position, rotation and scale) inside the generation box,
+// using the global random stream for all randomness.
+
 #include "Components/LimenRandomMeshInstance.h"
 
 #include "Subsystems/LimenGlobalRandomStreamSubsystem.h"
 
 
+/** @brief Initializes defaults for random mesh instance generation. */
 ULimenRandomMeshInstance::ULimenRandomMeshInstance()
 {
 	PrimaryComponentTick.bCanEverTick = false;
@@ -15,6 +20,7 @@ ULimenRandomMeshInstance::ULimenRandomMeshInstance()
 	MinScale = 1.f;
 }
 
+/** @brief Selects a candidate mesh and regenerates its randomized instances. */
 void ULimenRandomMeshInstance::StartSpawningInstances()
 {
 	if (StaticMeshes.IsEmpty())
@@ -34,6 +40,7 @@ void ULimenRandomMeshInstance::StartSpawningInstances()
 	SpawnInstances();
 }
 
+/** @brief Generates random positions within the configured instance bounds. */
 TArray<FVector> ULimenRandomMeshInstance::CalculatePoints() const
 {
 	TArray<FVector> OutPoints;
@@ -51,6 +58,7 @@ TArray<FVector> ULimenRandomMeshInstance::CalculatePoints() const
 	return OutPoints;
 }
 
+/** @brief Builds and adds instance transforms with randomized rotation and scale. */
 void ULimenRandomMeshInstance::SpawnInstances()
 {
 	const FTransform RootTransform = GetComponentTransform();

@@ -27,12 +27,14 @@ void UDialoguePlayerBase::PlayDialogue(const UDataTable* InDialogueData)
 
 void UDialoguePlayerBase::FinishPlayDialogue()
 {
+	if (!bHasFinished.IsSet() || bHasFinished.GetValue()) return;
 	bHasFinished = true;
 	OnDialogueFinished.Broadcast(this);
 }
 
 void UDialoguePlayerBase::StopDialogue()
 {
+	FinishPlayDialogue();
 }
 
 const UDataTable* UDialoguePlayerBase::GetDialogueData() const

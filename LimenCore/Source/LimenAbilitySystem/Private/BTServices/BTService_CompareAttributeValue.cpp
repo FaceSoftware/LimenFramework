@@ -38,28 +38,31 @@ void UBTService_CompareAttributeValue::TickNode(UBehaviorTreeComponent& OwnerCom
 	bool bComparisonValue = false;
 	switch (ComparisonOperator)
 	{
-	case EComparisonOperator::GreaterThan:
+	case ELimenComparisonOperator::GreaterThan:
 		bComparisonValue = CurrentValue > ComparatorValue;
 		break;
 
-	case EComparisonOperator::LessThan:
+	case ELimenComparisonOperator::LessThan:
 		bComparisonValue = CurrentValue < ComparatorValue;
 		break;
 
-	case EComparisonOperator::Equal:
+	case ELimenComparisonOperator::Equal:
 		bComparisonValue = CurrentValue == ComparatorValue;
 		break;
 
-	case EComparisonOperator::NotEqual:
+	case ELimenComparisonOperator::NotEqual:
 		bComparisonValue = CurrentValue != ComparatorValue;
 		break;
 
-	case EComparisonOperator::GreaterThanOrEqualTo:
+	case ELimenComparisonOperator::GreaterThanOrEqualTo:
 		bComparisonValue = CurrentValue >= ComparatorValue;
 		break;
 
-	case EComparisonOperator::LessThanOrEqualTo:
+	case ELimenComparisonOperator::LessThanOrEqualTo:
 		bComparisonValue = CurrentValue <= ComparatorValue;
+		break;
+		
+	default:
 		break;
 	}
 

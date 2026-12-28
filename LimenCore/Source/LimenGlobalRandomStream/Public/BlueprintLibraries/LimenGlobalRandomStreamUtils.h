@@ -8,7 +8,7 @@
 #include "LimenGlobalRandomStreamUtils.generated.h"
 
 /**
- * 
+ * @brief Blueprint helpers that use the global random stream.
  */
 UCLASS()
 class LIMENGLOBALRANDOMSTREAM_API ULimenGlobalRandomStreamUtils : public UBlueprintFunctionLibrary
@@ -24,6 +24,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Limen|Global Random Stream Utils", meta=(WorldContext="WorldContext", ExpandBoolAsExecs="bWon"))
 	static void RandomPercentage(const double ChanceToWin, UPARAM(DisplayName="Has Won")bool& bWon);
 
+	/** @brief Returns a shuffled copy of the input array using the global random stream. */
 	template <typename T>
 	static TArray<T> ShuffleArray(const TArray<T>& In)
 	{
@@ -46,6 +47,14 @@ public:
 	}
 
 	
+	/** @brief Finds a random reachable point around an origin.
+	 * @param Caller Object used to resolve the navigation world.
+	 * @param Origin Center of the search area.
+	 * @param Radius Maximum distance from the origin.
+	 * @param NumOfPoints Number of candidate points to test.
+	 * @param OutLocation Receives the selected reachable point.
+	 * @param bSuccess True if a reachable point was found.
+	 */
 	UFUNCTION(BlueprintCallable, Category="Limen|Global Random Stream Utils", meta=(WorldContext="Caller"))
 	static void GetRandomReachablePointInCircumference(UObject* Caller, const FVector& Origin, const float Radius, int32 NumOfPoints, FVector& OutLocation, bool& bSuccess);
 };

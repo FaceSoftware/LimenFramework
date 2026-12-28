@@ -6,19 +6,38 @@
 #include "Developer/LimenGameSettingsDeveloperSettings.h"
 
 
+/** Assigns the persistent storage name used for game settings. */
 ULimenGameSettingsSubsystem::ULimenGameSettingsSubsystem()
 {
 	SaveDataName = TEXT("GameSettings");
 }
 
+/** Creates this subsystem only when enabled in its developer settings. */
 bool ULimenGameSettingsSubsystem::ShouldCreateSubsystem(UObject* Outer) const
 {
-	return Super::ShouldCreateSubsystem(Outer);
+	if (!Super::ShouldCreateSubsystem(Outer)) { return false; }
+	
+	auto* Settings = GetDefault<ULimenGameSettingsDeveloperSettings>();
+	return Settings && Settings->bUseSubsystem;
 }
 
+#if WITH_EDITOR
+
+/** Uses editor storage only when enabled in developer settings. */
+bool ULimenGameSettingsSubsystem::UseStorageInEditor() const
+{
+	// return Super::UseStorageInEditor();
+	
+	auto* Settings = GetDefault<ULimenGameSettingsDeveloperSettings>();
+	return Settings && Settings->bEnableSavesInEditor;
+}
+
+#endif
+
+/** Instantiates and registers every configured, non-null settings class. */
 void ULimenGameSettingsSubsystem::LoadDefaultSettingsList()
 {
-	Super::LoadDefaultSettingsList();
+	// Super::LoadDefaultSettingsList();
 
 	SubsystemSettings = GetDefault<ULimenGameSettingsDeveloperSettings>();
 	for (const auto& SettingClass : SubsystemSettings->SettingsList)

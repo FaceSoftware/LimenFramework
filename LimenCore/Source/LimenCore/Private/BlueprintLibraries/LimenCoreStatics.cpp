@@ -57,7 +57,7 @@ void ULimenCoreStatics::LimenLog(const UObject* Caller, const FString LogText, c
 }
 
 void ULimenCoreStatics::StaticLimenLog(const FString FunctionName, const FString LogText, const ELogType Verbosity,
-	const bool bPrintToScreen)
+	const bool bPrintToScreen, FName Key)
 {
 	float DisplayTime = 0.f;
 	FColor TextColor = FColor();
@@ -91,7 +91,7 @@ void ULimenCoreStatics::StaticLimenLog(const FString FunctionName, const FString
 	{
 		check(GEngine)
 		const FString Message = FString::Printf(TEXT("Static Call (%s): %s"), *FunctionName, *LogText);
-		GEngine->AddOnScreenDebugMessage(-1, DisplayTime, TextColor, Message);
+		UKismetSystemLibrary::PrintString(GWorld, Message, bPrintToScreen, !bPrintToScreen, TextColor, DisplayTime, Key);
 	}
 #endif
 }

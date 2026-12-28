@@ -3,36 +3,28 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "BlueprintAsyncActions/LimenTickCheck.h"
 #include "Settings/LimenSelectionSetting.h"
+#include "Templates/SubclassOf.h"
 #include "LimenHintsSetting.generated.h"
 
 class ALimenHintsManager;
-/**
- * 
- */
+
+
+/** Toggle setting controlling whether the configured hints manager displays hints. */
 UCLASS()
-class LIMENGAMESETTINGS_API ULimenHintsSetting : public ULimenSelectionSetting
+class LIMENGAMESETTINGS_API ULimenHintsSetting : public ULimenToggleSetting
 {
 	GENERATED_BODY()
 
 public:
+	/** Initializes the setting's display metadata and default hints manager class. */
 	ULimenHintsSetting();
-	virtual void ApplyCurrentSetting(bool bUserRequest) override;
 
 protected:
-	virtual void SetDefaults() override;
-
-private:
-	inline static const FString Enabled = TEXT("Enabled");
-	inline static const FString Disabled = TEXT("Disabled");
-	static constexpr int32 MaxRetries = 100;
+	/** Manager class used to locate the hints manager affected by this setting. */
+	UPROPERTY(EditAnywhere, Category="Hints Setting")
+	TSubclassOf<ALimenHintsManager> HintsManagerClass;
 	
-	static FString FormatHintsSetting(const bool bEnabled);
-	static bool UnFormatHintsSetting(const FString& Selection);
-
-	TWeakObjectPtr<ALimenHintsManager> HintsManager;
-	int32 Retries;
-	
-	FLimenTickCheck HintsManagerSpawn;
+	/** Applies the toggle to the active game mode's hints manager. */
+	virtual void ApplySettingImplementation(const bool bUserRequest) override;
 };

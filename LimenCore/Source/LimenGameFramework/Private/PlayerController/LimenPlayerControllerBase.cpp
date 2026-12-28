@@ -4,7 +4,6 @@
 #include "PlayerController/LimenPlayerControllerBase.h"
 
 #include "TimerManager.h"
-#include "Components/LimenMouseSensitivityComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/LocalPlayer.h"
@@ -39,8 +38,20 @@ ALimenPlayerControllerBase::ALimenPlayerControllerBase(const FObjectInitializer&
 	bPawnBeginPlayBound = false;
 	MouseYawMultiplier = 1.f;
 	MousePitchMultiplier = 1.f;
+}
 
-	MouseInputSensitivityComponent = CreateDefaultSubobject<ULimenMouseSensitivityComponent>(TEXT("MouseInputSensitivityComponent"));
+void ALimenPlayerControllerBase::PostInitializeComponents()
+{
+	Super::PostInitializeComponents();
+	
+	if (IsLocalController())
+	{
+		if (HasAuthority() && LimenBaseHUD.IsValid() && GetPawn() == nullptr)
+		{
+			LimenBaseHUD->UpdateWidgets(this, GetPawn());
+			BindWidgetDelegates();
+		}
+	}
 }
 
 void ALimenPlayerControllerBase::SetPawn(APawn* InPawn)
@@ -49,26 +60,21 @@ void ALimenPlayerControllerBase::SetPawn(APawn* InPawn)
 
 	Super::SetPawn(InPawn);
 
-	if (PrevPawn) UnbindPawnDelegates(PrevPawn);
-
-	if (!InPawn) return;
-
-	BindPawnDelegates(InPawn);
-
-	if (!GetWorld()->bIsTearingDown && LimenBaseHUD.IsValid())
+	if (PrevPawn)
 	{
 		UnbindWidgetDelegates();
-		LimenBaseHUD->UpdateWidgets(this, InPawn);
-		BindWidgetDelegates();
+		UnbindPawnDelegates(PrevPawn);
 	}
 
-	if (!InPawn->HasActorBegunPlay())
+	if (InPawn)
 	{
-		InPawn->OnPawnBeginPlay.AddUObject(this, &ThisClass::CurrentPawnReadyInternal);
+		BindPawnDelegates(InPawn);
+		BindWidgetDelegates();
 	}
-	else
+	
+	if (!GetWorld()->bIsTearingDown && LimenBaseHUD.IsValid())
 	{
-		CurrentPawnReadyInternal(InPawn);
+		LimenBaseHUD->UpdateWidgets(this, InPawn);
 	}
 }
 
@@ -280,61 +286,14 @@ void ALimenPlayerControllerBase::AddPitchInput(const float Val)
 	Super::AddPitchInput(Val * MousePitchMultiplier);
 }
 
-void ALimenPlayerControllerBase::BeginPlay()
-{
-	Super::BeginPlay();
-
-	if (ULimenLevelTransitionSubsystem* LevelTransitionHandler = GetGameInstance()->GetSubsystem<ULimenLevelTransitionSubsystem>(); LevelTransitionHandler != nullptr)
-	{
-		const FDelegateHandle Handle = LevelTransitionHandler->OnLoadingScreenVisibilityChanged.AddUObject(this, &ThisClass::LoadingScreenVisibilityChanged);
-		LoadingScreenVisibilityChangedDelegateHandle = Handle;
-		LoadingScreenVisibilityChanged(LevelTransitionHandler->IsLoadingScreenActive());
-	}
-	else if (IsLocalController())
-	{
-		NotifyClientReady();
-	}
-	
-	MouseInputSensitivityComponent->OnSensitivityUpdated.AddUniqueDynamic(this, &ThisClass::SensitivityUpdated);
-	SensitivityUpdated(MouseInputSensitivityComponent.Get());
-
-	if (HasAuthority() && LimenBaseHUD.IsValid() && GetPawn() == nullptr)
-	{
-		LimenBaseHUD->UpdateWidgets(this, GetPawn());
-		BindWidgetDelegates();
-	}
-}
-
 void ALimenPlayerControllerBase::BindPawnDelegates(APawn* NewPawn)
 {
 	check(NewPawn)
-	if (NewPawn == GetPawn())
-	{
-		GetPawn()->OnPawnBeginPlay.RemoveAll(this);
-	}
 }
 
 void ALimenPlayerControllerBase::UnbindPawnDelegates(APawn* InPawn)
 {
 	check(InPawn)
-}
-
-void ALimenPlayerControllerBase::LoadingScreenVisibilityChanged(const bool bIsVisible)
-{
-	if (bIsVisible)
-	{
-		DisableInput(this);
-	}
-	else // Is hidden
-	{
-		if (ULimenLevelTransitionSubsystem* LevelTransitionHandler = GetGameInstance()->GetSubsystem<ULimenLevelTransitionSubsystem>(); LevelTransitionHandler != nullptr)
-		{
-			LevelTransitionHandler->OnLoadingScreenVisibilityChanged.Remove(LoadingScreenVisibilityChangedDelegateHandle);
-		}
-		EnableInput(this);
-		
-		NotifyClientReady();
-	}
 }
 
 void ALimenPlayerControllerBase::BlendViewTargetSet(AActor* NewViewTarget)
@@ -352,60 +311,4 @@ void ALimenPlayerControllerBase::BindWidgetDelegates()
 
 void ALimenPlayerControllerBase::UnbindWidgetDelegates()
 {
-}
-
-void ALimenPlayerControllerBase::CurrentPawnReady()
-{
-	if (HasAuthority())
-	{
-		BindPawnDelegates(GetPawn());
-
-		if (!GetWorld()->bIsTearingDown && LimenBaseHUD.IsValid())
-		{
-			LimenBaseHUD->UpdateWidgets(this, GetPawn());
-			BindWidgetDelegates();
-		}
-	}
-}
-
-void ALimenPlayerControllerBase::SensitivityUpdated(ULimenMouseSensitivityComponent* Component)
-{
-	{
-		const float MouseMultiplier = MouseInputSensitivityComponent->GetMouseX();
-		const bool bInvert = MouseInputSensitivityComponent->GetInvertMouseX();
-		MouseYawMultiplier = MouseMultiplier * (bInvert ? -1.0f : 1.0f);
-	}
-
-	{
-		const float MouseMultiplier = MouseInputSensitivityComponent->GetMouseY();
-		const bool bInvert = MouseInputSensitivityComponent->GetInvertMouseY();
-		MousePitchMultiplier = MouseMultiplier * (bInvert ? -1.0f : 1.0f);
-	}
-}
-
-void ALimenPlayerControllerBase::CurrentPawnReadyInternal(APawn* InPawn)
-{
-	if (!IsValid(InPawn) || InPawn != GetPawn())
-	{
-		return;
-	}
-
-	CurrentPawnReady();
-}
-
-void ALimenPlayerControllerBase::Server_NotifyClientReady_Implementation()
-{
-	OnClientReady.Broadcast(this);
-}
-
-void ALimenPlayerControllerBase::NotifyClientReady()
-{
-	check(IsLocalController())
-	
-	if (!HasAuthority())
-	{
-		Server_NotifyClientReady();
-	}
-	
-	OnClientReady.Broadcast(this);
 }

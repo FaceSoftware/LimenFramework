@@ -4,6 +4,8 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
+#include "GameFramework/Controller.h"
+#include "GameFramework/Pawn.h"
 #include "LimenInteractionComponent.generated.h"
 
 
@@ -11,31 +13,42 @@ class ULimenInteractableComponent;
 class AController;
 class ALimenInteractable;
 
+/** Controller and pawn associated with a replicated interaction. */
 USTRUCT()
 struct FRepInteractionParams
 {
 	GENERATED_BODY()
 
+	/** Constructs empty interaction parameters. */
 	FRepInteractionParams() = default;
+	/** Constructs parameters from a controller and its current pawn. */
 	explicit FRepInteractionParams(AController* InController) : Controller(InController), Pawn(InController ? InController->GetPawn() : nullptr) {}
+	/** Constructs parameters from a pawn and its current controller. */
 	explicit FRepInteractionParams(APawn* InPawn) : Controller(InPawn ? InPawn->GetController() : nullptr), Pawn(InPawn) {}
+	/** Constructs parameters from an explicit controller and pawn pair. */
 	FRepInteractionParams(AController* InController, APawn* InPawn) : Controller(InController), Pawn(InPawn) {}
 
+	/** Controller that initiated or owns the interaction. */
 	UPROPERTY()
 	TObjectPtr<AController> Controller;
+	/** Pawn associated with the interaction. */
 	UPROPERTY()
 	TObjectPtr<APawn> Pawn;
 };
 
+/** Replicated target identity used to synchronize an interaction. */
 USTRUCT()
 struct FRepInteractionUpdateData
 {
 	GENERATED_BODY()
 
+	/** Constructs empty update data. */
 	FRepInteractionUpdateData() = default;
 	
+	/** Actor containing the interactable component. */
 	UPROPERTY()
 	TObjectPtr<AActor> InteractableActor;
+	/** Identifier used to resolve the target interactable component. */
 	UPROPERTY()
 	FGuid ReplicatedGuid;
 };
@@ -92,12 +105,20 @@ public:
 	 */
 	static bool IsInteractableActor(const AActor* InActor);
 
+	/** Creates the interaction component with the supplied object initializer. */
 	explicit ULimenInteractionComponent(const FObjectInitializer& InObjectInitializer = FObjectInitializer::Get());
+	/** Registers properties replicated by this component. */
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	/** Initializes interaction-specific component state after creation. */
 	virtual void OnComponentCreated() override;
+	/** Initializes interaction behavior when play begins. */
 	virtual void BeginPlay() override;
+	/** Stops interaction behavior when the component leaves play. */
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	/** Updates the interaction implementation each component tick. */
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
+	/** Sets the controller and pawn used for interaction requests. */
 	void SetupInteractionParams(AController* Controller, APawn* Pawn);
 	/**
 	 * @brief Retrieves the interaction range for this component.
@@ -107,10 +128,11 @@ public:
 	 * @return The interaction range as a floating-point value.
 	 */
 	FORCEINLINE float GetInteractionRange() const;
+	/** Sets the maximum distance used to find interactable targets. */
 	FORCEINLINE void SetInteractionRange(const float NewValue);
 	/**
-	 * 
-	 * @return 
+	 * @brief Reports whether editor debug visualization is enabled.
+	 * @return True when interaction debug mode is enabled.
 	 */
 	FORCEINLINE bool DebugMode() const;
 
@@ -167,8 +189,11 @@ public:
 	 */
 	virtual void StopInteraction();
 
+	/** Returns the controller associated with the current interaction parameters. */
 	AController* GetInteractionController() const;
+	/** Returns the pawn associated with the current interaction parameters. */
 	APawn* GetInteractionPawn() const;
+	/** Returns the interactable component currently targeted by this component. */
 	FORCEINLINE ULimenInteractableComponent* GetCurrentInteractableComponent() const;
 
 protected:
@@ -182,7 +207,7 @@ protected:
 	 * This can include features such as displaying interaction ranges, visibility checks, and other
 	 * diagnostics specific to the interaction system under the "Limen" category.
 	 */
-	UPROPERTY(EditAnywhere, Category="Limen")
+	UPROPERTY(EditAnywhere, Category="Interaction Component")
 	bool bDebugMode;
 
 #endif
@@ -194,7 +219,7 @@ protected:
 	 * can detect and interact with interactable objects.
 	 * It allows customization for different gameplay interaction scenarios, ensuring appropriate proximity thresholds.
 	 */
-	UPROPERTY(EditAnywhere, Category="Limen", meta=(ClampMin=0))
+	UPROPERTY(EditAnywhere, Category="Interaction Component", meta=(ClampMin=0))
 	float InteractionRange;
 
 	/**
@@ -230,35 +255,52 @@ protected:
 	 */
 	virtual void UpdateInteraction(const float DeltaTime) PURE_VIRTUAL(ULimenInteractionComponent::UpdateInteraction, );
 
+	/** Sets the component currently targeted for interaction. */
 	void SetCurrentInteractable(ULimenInteractableComponent* InComponent);
 
+	/** Handles local interaction-start notification for an interactable. */
 	virtual void Interacted(ULimenInteractableComponent* Component);
+	/** Handles local interaction-stop notification for an interactable. */
 	virtual void InteractionStopped(ULimenInteractableComponent* Component);
 
 private:
+	/** Most recently detected interactable target. */
 	TWeakObjectPtr<ULimenInteractableComponent> CurrentInteractable;
+	/** Target retained for transition and stop notifications. */
 	TWeakObjectPtr<ULimenInteractableComponent> PreviousInteractable;
+	/** Target participating in the active interaction. */
+	TWeakObjectPtr<ULimenInteractableComponent> ActiveInteractable;
 
+	/** Whether an interaction is currently active. */
 	bool bIsInteracting;
 
+	/** Controller and pawn replicated with interaction state. */
 	UPROPERTY(Replicated)
 	FRepInteractionParams InteractionParams;
+	/** Replicated target actor and interactable identifier. */
 	UPROPERTY(ReplicatedUsing=OnRep_InteractionUpdateData)
 	FRepInteractionUpdateData InteractionUpdateData;
 	
+	/** Server endpoint for beginning an interaction. */
 	UFUNCTION(Server, Reliable)
 	void Server_Interact();
+	/** Server endpoint for stopping an interaction. */
 	UFUNCTION(Server, Reliable)
 	void Server_StopInteract();
 
+	/** Propagates an interaction start to clients. */
 	UFUNCTION(NetMulticast, Reliable)
 	void Multicast_Interact(ULimenInteractableComponent* Component);
+	/** Propagates an interaction stop to clients. */
 	UFUNCTION(NetMulticast, Reliable)
 	void Multicast_StopInteract(ULimenInteractableComponent* Component);
 	
+	/** Resolves and applies updated replicated interaction target data. */
 	UFUNCTION()
 	void OnRep_InteractionUpdateData();
 
+	/** Performs the internal interaction-start flow. */
 	void InteractInternal();
+	/** Performs the internal interaction-stop flow. */
 	void StopInteractInternal();
 };

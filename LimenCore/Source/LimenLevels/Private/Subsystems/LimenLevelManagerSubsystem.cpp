@@ -6,6 +6,7 @@
 #include "GameMapsSettings.h"
 #include "Developer/LimenLevelsDeveloperSettings.h"
 #include "Engine/World.h"
+#include "GameFramework/GameModeBase.h"
 #include "Kismet/GameplayStatics.h"
 
 
@@ -24,6 +25,7 @@ void ULimenLevelManagerSubsystem::Initialize(FSubsystemCollectionBase& Collectio
 	Super::Initialize(Collection);
 
 #if !WITH_EDITOR
+	// In packaged builds, persist the configured initialization level as the game default map.
 	UGameMapsSettings* Settings = GetMutableDefault<UGameMapsSettings>();
 	if (const TSoftObjectPtr<UWorld> Level = ULimenLevelsDeveloperSettings::GetInitializationLevel(); !Level.IsNull())
 	{
@@ -80,7 +82,7 @@ void ULimenLevelManagerSubsystem::OpenGameLevel(const ELevelOpenContext Context,
 	OpenLevel(Level, Context, Options);
 }
 
-void ULimenLevelManagerSubsystem::OpenLevel(const TSoftObjectPtr<UWorld>& Level, const ELevelOpenContext Context, FString Options)
+void ULimenLevelManagerSubsystem::OpenLevel(const TSoftObjectPtr<UWorld> Level, const ELevelOpenContext Context, const FString Options)
 {
 	const FString LevelPath = Level.ToSoftObjectPath().GetLongPackageName();
 	switch (Context)
@@ -97,20 +99,34 @@ void ULimenLevelManagerSubsystem::OpenLevel(const TSoftObjectPtr<UWorld>& Level,
 	}
 }
 
-void ULimenLevelManagerSubsystem::ResetCurrentLevel(ELevelOpenContext Context)
+void ULimenLevelManagerSubsystem::OpenLevelWithGameMode(const TSoftObjectPtr<UWorld> Level, const ELevelOpenContext Context, const TSubclassOf<AGameModeBase> GameMode, FString Options)
 {
-	switch (Context)
+	if (GameMode)
 	{
-	case ELevelOpenContext::Local:
-		OpenOfflineLevel_Internal(GetWorld()->GetMapName());
-		break;
-	case ELevelOpenContext::Connect:
-		ConnectToServer_Internal(GetWorld()->GetMapName());
-		break;
-	case ELevelOpenContext::Server:
-		OpenServerLevel_Internal(GetWorld()->GetMapName());
-		break;
+		Options += FString::Printf(TEXT("?game=%s"), *GameMode->GetPathName());
 	}
+	OpenLevel(Level, Context, Options);
+}
+
+void ULimenLevelManagerSubsystem::RedoLastLevelTravel()
+{
+	UGameInstance* GameInstance = GetGameInstance();
+	check(GameInstance)
+	
+	// Replay the last travel URL; dedicated servers use ServerTravel, clients use ClientTravel.
+	const FString LastTravelURL = GameInstance->GetWorldContext()->LastURL.ToString();
+	if (IsRunningDedicatedServer())
+	{
+		verify(GetWorld()->ServerTravel(LastTravelURL, false, false))
+	}
+	else
+	{
+		APlayerController* PC = GetWorld()->GetFirstPlayerController();
+		check(PC)
+		
+		PC->ClientTravel(LastTravelURL, TRAVEL_Absolute, false);
+	}
+	
 }
 
 bool ULimenLevelManagerSubsystem::IsGameLevelIndexValid(const int32 Index) const

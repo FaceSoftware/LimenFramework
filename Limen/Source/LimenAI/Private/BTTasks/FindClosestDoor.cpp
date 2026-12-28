@@ -10,6 +10,7 @@
 #include "Components/Interaction/LimenProximityInteractionComponent.h"
 #include "Doors/LimenDoorBase.h"
 
+
 EBTNodeResult::Type UFindClosestDoor::ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
 {
 	if (const EBTNodeResult::Type ParentResult = Super::ExecuteTask(OwnerComp, NodeMemory);
@@ -24,7 +25,14 @@ EBTNodeResult::Type UFindClosestDoor::ExecuteTask(UBehaviorTreeComponent& OwnerC
 		return EBTNodeResult::Failed;
 	}
 
-	UActorComponent* Component = OwnerComp.GetAIOwner()->GetPawn()->GetComponentByClass(ULimenInteractionComponent::StaticClass());
+	const AAIController* Controller = OwnerComp.GetAIOwner();
+	const APawn* Pawn = IsValid(Controller) ? Controller->GetPawn() : nullptr;
+	if (!IsValid(Pawn))
+	{
+		return EBTNodeResult::Failed;
+	}
+
+	UActorComponent* Component = Pawn->GetComponentByClass(ULimenInteractionComponent::StaticClass());
 	if (Component == nullptr)
 	{
 		return EBTNodeResult::Failed;
@@ -36,7 +44,12 @@ EBTNodeResult::Type UFindClosestDoor::ExecuteTask(UBehaviorTreeComponent& OwnerC
 		return EBTNodeResult::Failed;
 	}
 	
-	AActor* TempClosestDoor = ULimenMath::GetClosestActorOfClassTo(OwnerComp.GetAIOwner()->GetPawn()->GetActorLocation(), InteractionComponent->GetAllInteractableActorsInRange(), ALimenDoorBase::StaticClass());
+	TArray<AActor*> Candidates = InteractionComponent->GetAllInteractableActorsInRange().Array();
+	Candidates.RemoveAll([Pawn](const AActor* Candidate)
+	{
+		return !IsValid(Candidate) || Candidate->GetWorld() != Pawn->GetWorld();
+	});
+	AActor* TempClosestDoor = ULimenMath::GetClosestActorOfClassTo(Pawn->GetActorLocation(), Candidates, ALimenDoorBase::StaticClass());
 	ALimenDoorBase* ClosestDoor = Cast<ALimenDoorBase>(TempClosestDoor);
 	
 	BlackboardComponent->SetValueAsObject(DoorActor.SelectedKeyName, ClosestDoor);

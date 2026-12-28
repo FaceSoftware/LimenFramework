@@ -1,5 +1,6 @@
 ﻿// Copyright © 2024 FaceSoftware. All rights reserved.
 
+/** @brief Implementation of FLimenPSOCompiler, wrapping FShaderPipelineCache batching control. */
 
 #include "PSO/LimenPSOCompiler.h"
 

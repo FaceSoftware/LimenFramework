@@ -5,6 +5,8 @@
 
 #include "Components/LimenNotificationComponent.h"
 #include "GameFramework/HUD.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 
 
 ALimenNotificationTrigger::ALimenNotificationTrigger()
@@ -27,7 +29,9 @@ void ALimenNotificationTrigger::ComponentBeginOverlap(UPrimitiveComponent* Overl
 		return;
 	}
 	
-	const auto NotificationComponent = PlayerController->GetHUD()->GetComponentByClass<ULimenNotificationComponent>();
+	const auto* Hud = PlayerController->GetHUD();
+	if (!IsValid(Hud)) return;
+	const auto NotificationComponent = Hud->GetComponentByClass<ULimenNotificationComponent>();
 	if (!IsValid(NotificationComponent))
 	{
 		return;

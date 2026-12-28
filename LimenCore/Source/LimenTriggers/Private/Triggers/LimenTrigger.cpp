@@ -30,9 +30,20 @@ void ALimenTrigger::BeginPlay()
 		return;
 	}
 	
-	CollisionComponent->OnComponentBeginOverlap.AddDynamic(this, &ThisClass::ComponentBeginOverlap);
-	CollisionComponent->OnComponentEndOverlap.AddDynamic(this, &ThisClass::ComponentEndOverlap);
-	CollisionComponent->OnComponentHit.AddDynamic(this, &ThisClass::ComponentHit);
+	CollisionComponent->OnComponentBeginOverlap.AddUniqueDynamic(this, &ThisClass::ComponentBeginOverlap);
+	CollisionComponent->OnComponentEndOverlap.AddUniqueDynamic(this, &ThisClass::ComponentEndOverlap);
+	CollisionComponent->OnComponentHit.AddUniqueDynamic(this, &ThisClass::ComponentHit);
+}
+
+void ALimenTrigger::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (CollisionComponent)
+	{
+		CollisionComponent->OnComponentBeginOverlap.RemoveDynamic(this, &ThisClass::ComponentBeginOverlap);
+		CollisionComponent->OnComponentEndOverlap.RemoveDynamic(this, &ThisClass::ComponentEndOverlap);
+		CollisionComponent->OnComponentHit.RemoveDynamic(this, &ThisClass::ComponentHit);
+	}
+	Super::EndPlay(EndPlayReason);
 }
 
 void ALimenTrigger::ComponentBeginOverlap(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor,

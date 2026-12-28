@@ -205,7 +205,7 @@ float ULimenUpgrade::GetUpgradeValue(const int32 Level) const
 void ULimenUpgrade::SetValueMultiplier(const float NewMultiplier)
 {
 	float CurrentMultiplierCopy = UpgradeValueMultiplier;
-	LastUpgradeCostMultiplierLevel = TPair<int32, float>(GetCurrentUpgradeLevel(), CurrentMultiplierCopy);
+	LastUpgradeValueMultiplierLevel = TPair<int32, float>(GetCurrentUpgradeLevel(), CurrentMultiplierCopy);
 
 	UpgradeValueMultiplier = NewMultiplier;
 	MARK_PROPERTY_DIRTY_FROM_NAME(ThisClass, UpgradeValueMultiplier, this)

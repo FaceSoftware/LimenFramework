@@ -1,10 +1,10 @@
 ﻿// Copyright © 2024 FaceSoftware. All rights reserved.
 
-
+/** @brief Implementation of FLimenPolymorphicData special members and serialization. */
 #include "Utils/LimenPolymorphicData.h"
 
 
-FLimenPolymorphicData::FLimenPolymorphicData(): DataType(-1), DataSize(-1)
+FLimenPolymorphicData::FLimenPolymorphicData(): DataType(-1), DataSize(0)
 {
 }
 
@@ -14,45 +14,71 @@ FLimenPolymorphicData::~FLimenPolymorphicData()
 
 FLimenPolymorphicData::FLimenPolymorphicData(FLimenPolymorphicData&& Other)
 {
-	DataType = std::move(Other.DataType);
-	DataSize = std::move(Other.DataSize);
-	Data = MakeUnique<std::byte[]>(DataSize);
-	FMemory::Memcpy(Data.Get(), Other.Data.Get(), DataSize);
+	DataType = Other.DataType;
+	DataSize = Other.DataSize;
+	Data = MoveTemp(Other.Data);
+	Other.DataType = uint32(-1);
+	Other.DataSize = 0;
 }
 
 FLimenPolymorphicData::FLimenPolymorphicData(const FLimenPolymorphicData& Other)
 {
 	DataType = Other.DataType;
 	DataSize = Other.DataSize;
-	Data = MakeUnique<std::byte[]>(DataSize);
-	FMemory::Memcpy(Data.Get(), Other.Data.Get(), DataSize);
+	if (DataSize > 0)
+	{
+		Data = MakeUnique<std::byte[]>(DataSize);
+		FMemory::Memcpy(Data.Get(), Other.Data.Get(), DataSize);
+	}
 }
 
 FLimenPolymorphicData& FLimenPolymorphicData::operator=(const FLimenPolymorphicData& InData)
 {
-    if (this != &InData)
-    {
-        DataType = InData.DataType;
-        DataSize = InData.DataSize;  // Fix incorrect size calculation
-
-        Data = MakeUnique<std::byte[]>(DataSize);
-        FMemory::Memcpy(Data.Get(), InData.Data.Get(), DataSize);
-    }
-    return *this;
+	if (this != &InData)
+	{
+		DataType = InData.DataType;
+		DataSize = InData.DataSize;
+		Data.Reset();
+		if (DataSize > 0)
+		{
+			Data = MakeUnique<std::byte[]>(DataSize);
+			FMemory::Memcpy(Data.Get(), InData.Data.Get(), DataSize);
+		}
+	}
+	return *this;
 }
 
 void FLimenPolymorphicData::Serialize(FArchive& Ar)
 {
-	Ar << DataType;  // Serialize type info
-	Ar << DataSize;  // Serialize data size
+	Ar << DataType;
+	Ar << DataSize;
 
-	if (Ar.IsLoading()) // Deserialization
+	if (Ar.IsLoading())
 	{
-		Data = MakeUnique<std::byte[]>(DataSize);  // Allocate memory
+		Data.Reset();
+		const int64 TotalSize = Ar.TotalSize();
+		const int64 Position = Ar.Tell();
+		if (Ar.IsError() || DataSize < 0 ||
+			(TotalSize >= 0 && Position >= 0 && (Position > TotalSize || DataSize > TotalSize - Position)))
+		{
+			DataType = uint32(-1);
+			DataSize = 0;
+			Ar.SetError();
+			return;
+		}
+		if (DataSize > 0)
+		{
+			Data = MakeUnique<std::byte[]>(DataSize);
+		}
 	}
-	else // Serialization
+	if (DataSize > 0)
 	{
-		Ar.Serialize(Data.Get(), DataSize);  // Serialize the actual data bytes
+		Ar.Serialize(Data.Get(), DataSize);
 	}
-
+	if (Ar.IsLoading() && Ar.IsError())
+	{
+		DataType = uint32(-1);
+		DataSize = 0;
+		Data.Reset();
+	}
 }

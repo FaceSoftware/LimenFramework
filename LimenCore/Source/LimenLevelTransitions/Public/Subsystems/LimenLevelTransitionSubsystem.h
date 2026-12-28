@@ -3,128 +3,86 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Tickable.h"
-#include "Engine/TimerHandle.h"
-#include "GameFramework/Actor.h"
-#include "Interface/LimenAsyncInitializer.h"
 #include "Subsystems/GameInstanceSubsystem.h"
-#include "Widgets/LimenWidget.h"
+#include "Objects/LimenLoadingScreenLiaison.h"
 #include "LimenLevelTransitionSubsystem.generated.h"
 
 
-class IInputProcessor;
 class ULimenLoadingScreenParameters;
-class ULimenLoadingScreenWidget;
 
 /**
- * 
+ * @brief Game instance subsystem that owns the loading screen backend and forwards its events.
+ * Creates the liaison class configured in ULimenLoadingScreenSettings and re-broadcasts
+ * PSO progress and loading completion to listeners such as loading screen widgets.
  */
 UCLASS(Config="Limen")
-class LIMENLEVELTRANSITIONS_API ULimenLevelTransitionSubsystem : public UGameInstanceSubsystem, public FTickableGameObject
+class LIMENLEVELTRANSITIONS_API ULimenLevelTransitionSubsystem : public UGameInstanceSubsystem
 {
 	GENERATED_BODY()
 
-	DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FProgress, const int32, Total, const int32, Left);
 
 public:
-	FLimenWidgetVisibilityChanged OnLoadingScreenVisibilityChanged; 
-	UPROPERTY(BlueprintAssignable)
-	FProgress OnPSOBatchingUpdated;
+	/** @brief Broadcast with PSO batching progress (total and remaining) from the backend. */
+	ULimenLoadingScreenLiaison::FPSOProgress OnPSOProgressUpdated;
+	/** @brief Broadcast when the backend reports that loading work is complete. */
+	ULimenLoadingScreenLiaison::FLoadingCompleted OnLoadingCompleted;
 
+	/** @brief Constructor. */
 	ULimenLevelTransitionSubsystem();
 	
+	/** @brief Only creates this subsystem when a valid liaison class is configured and not on dedicated servers/commandlets. */
 	virtual bool ShouldCreateSubsystem(UObject* Outer) const override;
 	
+	/** @brief Loads the loading screen configuration, creates the backend liaison and binds its delegates. */
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
+	/** @brief Unbinds backend delegates and tears the backend down. */
 	virtual void Deinitialize() override;
 
-	virtual void Tick(float DeltaTime) override;
-	virtual ETickableTickType GetTickableTickType() const override;
-	virtual bool IsTickable() const override;
-	virtual TStatId GetStatId() const override;
-	virtual UWorld* GetTickableGameObjectWorld() const override;
-
+	/**
+	 * @brief Returns whether a loading screen is currently active.
+	 * @return True if the backend reports an active loading screen, false otherwise (including no backend).
+	 */
 	UFUNCTION(BlueprintCallable, Category="Limen|Level Transition Subsystem")
 	bool IsLoadingScreenActive() const;
-	UFUNCTION(BlueprintCallable, Category="Limen|Level Transition Subsystem")
-	bool PlayLoadingScreenForCurrentLevel();
 	
+	/**
+	 * @brief Returns the number of PSO precompiles still remaining.
+	 * @return Remaining PSO count, or 0 when no backend exists.
+	 */
 	UFUNCTION(BlueprintCallable, Category="Limen|Level Transition Subsystem")
 	int32 GetPSOsLeft() const;
+	/**
+	 * @brief Returns the total number of PSO precompiles tracked for the current transition.
+	 * @return Total PSO count, or 0 when no backend exists.
+	 */
 	UFUNCTION(BlueprintCallable, Category="Limen|Level Transition Subsystem")
 	int32 GetTotalPSOs() const;
+	/**
+	 * @brief Returns the parameters of the loading screen currently in use.
+	 * @return Current loading screen parameters, or nullptr when no backend exists.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Limen|Level Transition Subsystem")
+	const ULimenLoadingScreenParameters* GetCurrentLoadingScreenParameters() const;
 
 protected:
-	void UpdateLoadingScreen(float DeltaTime);
-	
-	void DisplayLoadingScreen();
-	void HideLoadingScreen();
-
-	bool ShouldShowLoadingScreen() const;
-	
-	void HandlePreLoadMap(const FWorldContext& WorldContext, const FString& MapName);
-	void HandlePostLoadMap(UWorld* World);
-
-	void BlockInput();
-	void UnblockInput();
-
-	void ChangePerformanceSettings(bool bEnablingLoadingScreen) const;
+	/** @brief Forwards a backend PSO progress update to OnPSOProgressUpdated. */
+	virtual void BackendPSOProgressNotify(int32 Total, int32 Remaining);
+	/** @brief Forwards a backend completion notification to OnLoadingCompleted. */
+	virtual void BackendLoadingCompletedNotify();
 
 private:
+	friend struct FLimenTravelTestAccess;
+
+	/** @brief The loading screen backend liaison created from the developer settings. */
+	TStrongObjectPtr<ULimenLoadingScreenLiaison> Backend;
+	
+	/** @brief Per-world loading screen parameters copied from the developer settings. */
 	TMap<TSoftObjectPtr<UWorld>, TSoftObjectPtr<ULimenLoadingScreenParameters>> LoadingScreens;
+	/** @brief Fallback loading screen parameters copied from the developer settings. */
 	TSoftObjectPtr<ULimenLoadingScreenParameters> DefaultLoadingScreen;
-	TStrongObjectPtr<ULimenLoadingScreenParameters> CurrentLoadingScreenSettings;
 	
-	TWeakObjectPtr<ULimenLoadingScreenWidget> LoadingScreenWidget;
-	TSharedPtr<IInputProcessor> InputPreProcessor;
-	
-	TWeakObjectPtr<UWorld> LoadedWorld;
-	
-	bool bIsPreLoadingLevel;
-	bool bIsLoadingScreenNotifiedToHide;
-
-	float SecondsShown = 0;
-	mutable float PostCompletedSecondsShown = 0;
-
-	bool bDebugShowLoadingScreen = false;
-
-	FTimerHandle RemoveLoadingScreenTimerHandle;
-
-	double TransientMasterVolumeCachedValue;
-
-	uint32 TotalPSOs;
-	uint32 PSOsLeft;
-
-	void EnableAudio();
-	void DisableAudio();
-
-	UFUNCTION()
-	void LoadingScreenVisibilityChanged(const bool bIsVisible);
-	UFUNCTION()
-	void LoadingScreenAnimationFinished(const bool bIsVisible);
-};
-
-/**
- * @brief Works as a proxy for UObjects to let the ULimenLevelTransitionSubsystem know that work is being done
- */
-UCLASS()
-class LIMENLEVELTRANSITIONS_API AInitializerProxyActor : public AActor, public ILimenAsyncInitializer
-{
-	GENERATED_BODY()
-
-public:
-	UFUNCTION(BlueprintCallable, meta=(WorldContext="WorldContextObject"))
-	static AInitializerProxyActor* CreateInitializerProxyActor(UObject* WorldContextObject);
-	UFUNCTION(BlueprintCallable, meta=(WorldContext="WorldContextObject"))
-	static void DestroyInitializerProxyActor(UObject* WorldContextObject, AInitializerProxyActor* InitProxyActor);
-	
-	AInitializerProxyActor();
-
-	virtual bool IsWorking_Implementation() const override;
-	
-protected:
-	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
-
-private:
-	bool bIsWorking;
+	/** @brief Handle of the backend PSO progress delegate binding. */
+	FDelegateHandle PSOProgressHandle;
+	/** @brief Handle of the backend loading completed delegate binding. */
+	FDelegateHandle LoadingCompletedHandle;
 };

@@ -6,16 +6,14 @@
 #include "UObject/Interface.h"
 #include "LimenHoldableItem.generated.h"
 
-// This class does not need to be modified.
+/** Unreal reflection wrapper for the holdable-item marker interface. */
 UINTERFACE()
 class ULimenHoldableItem : public UInterface
 {
 	GENERATED_BODY()
 };
 
-/**
- * 
- */
+/** Marker interface for actors that can be held by interaction systems. */
 class LIMENINTERACTION_API ILimenHoldableItem
 {
 	GENERATED_BODY()

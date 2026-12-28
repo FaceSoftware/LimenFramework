@@ -7,7 +7,7 @@
 
 FText ALimenNote::GetNoteText(const TSubclassOf<ALimenNote>& Class)
 {
-	return Class->GetDefaultObject<ALimenNote>()->GetNoteText();
+	return Class ? Class->GetDefaultObject<ALimenNote>()->GetNoteText() : FText::GetEmpty();
 }
 
 ALimenNote::ALimenNote(const FObjectInitializer& ObjectInitializer)

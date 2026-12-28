@@ -3,11 +3,6 @@
 
 #include "Settings/LimenBlendableSetting.h"
 
-#include "TimerManager.h"
-#include "Engine/Engine.h"
-#include "Engine/GameInstance.h"
-#include "Engine/World.h"
-#include "GameFramework/PlayerController.h"
 #include "Subsystems/LimenGraphicalSettingsSubsystem.h"
 
 
@@ -17,17 +12,13 @@ ULimenBlendableSetting::ULimenBlendableSetting()
 	Category = FText::FromString(TEXT("Post Process FX"));
 	DisplayName = FText::FromString(TEXT("Blendable Name"));
 	Description = FText::FromString(TEXT("Blendable Description."));
-	BlendableIndex = 0;
+	EnabledEntry.SettingEntryDescriptionText = FText::FromString(TEXT("Enables this post process effect."));
+	DisabledEntry.SettingEntryDescriptionText = FText::FromString(TEXT("Disables this post process effect."));
 }
 
 void ULimenBlendableSetting::SetDefaults()
 {
 	Super::SetDefaults();
-
-	PossibleSelections.Reserve(2);
-	PossibleSelections.Push(Enabled);
-	PossibleSelections.Push(Disabled);
-	DefaultSelection = Enabled;
 	
 	if (auto* Subsystem = GetOwnerSubsystem<ULimenGraphicalSettingsSubsystem>())
 	{
@@ -35,11 +26,32 @@ void ULimenBlendableSetting::SetDefaults()
 	}
 }
 
+bool ULimenBlendableSetting::ShouldReApplyOnPlayerControllerChange() const
+{
+	// return Super::ShouldReApplyOnPlayerControllerChange();
+	return true;
+}
+
+void ULimenBlendableSetting::ApplySettingImplementation(const bool bUserRequest)
+{
+	// Super::ApplySettingImplementation(bUserRequest);
+}
+
 void ULimenBlendableSetting::PostProcessSettingEvaluate(FPostProcessSettings& Settings)
 {
-	if (TArray<FWeightedBlendable>& List = Settings.WeightedBlendables.Array;
-		List.IsValidIndex(BlendableIndex))
-	{
-		List[BlendableIndex].Weight = GetAppliedValue() == Enabled ? 1.f : 0.f;
-	}
+#if WITH_EDITOR
+	const FWeightedBlendable* ArrayElementPtr = Settings.WeightedBlendables.Array.FindByPredicate(
+		[&] (const FWeightedBlendable& Test)
+		{
+			return Test.Object == BlendableAsset.Get();
+		});
+	
+	/// Post Process Setting evaluation generates a new FPostProcessSettings instance every evaluation.
+	/// This is here to make sure that behaviour remains the same, if it does not, this would
+	/// silently pollute the Weighted Blendables array with the same blendable and lead to a memory leak.
+	check(ArrayElementPtr == nullptr)
+	
+#endif
+	
+	Settings.AddBlendable(BlendableAsset.Get(), (GetAppliedValue() == EnabledEntry) ? 1.f : 0.f);
 }

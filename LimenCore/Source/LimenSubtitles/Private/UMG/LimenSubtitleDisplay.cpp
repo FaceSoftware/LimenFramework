@@ -12,7 +12,7 @@ void ULimenSubtitleDisplay::BeginDestroy()
 {
 	for (auto& Subtitle : ActiveSubtitles)
 	{
-		Subtitle->DestroyWidget(false);
+		Subtitle->RemoveFromParent();
 	}
 	ActiveSubtitles.Empty();
 	
@@ -27,7 +27,7 @@ void ULimenSubtitleDisplay::AddSubtitle(ULimenSubtitle* InSubtitle)
 	{
 		RemoveFromScreen(Subtitle);	
 		Subtitle->HideWidget();
-		Subtitle->DestroyWidget();
+		Subtitle->HideAndRemoveFromParent();
 		
 		ActiveSubtitles.Remove(Subtitle);
 	});

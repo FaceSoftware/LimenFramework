@@ -5,6 +5,7 @@
 
 #include "AIController.h"
 #include "Kismet/GameplayStatics.h"
+#include "Navigation/PathFollowingComponent.h"
 
 UChasePlayer::UChasePlayer()
 {
@@ -20,18 +21,21 @@ EBTNodeResult::Type UChasePlayer::ExecuteTask(UBehaviorTreeComponent& OwnerComp,
 	}
 
 	AAIController* Controller = OwnerComp.GetAIOwner();
-	if (Controller == nullptr)
+	if (!IsValid(Controller) || !IsValid(Controller->GetPawn()))
 	{
 		return EBTNodeResult::Type::Failed;
 	}
 
-	AActor* Player = UGameplayStatics::GetPlayerPawn(this, PlayerId);
-	if (Player == nullptr)
+	AActor* Player = UGameplayStatics::GetPlayerPawn(&OwnerComp, PlayerId);
+	if (!IsValid(Player))
 	{
 		return EBTNodeResult::Type::Failed;
 	}
 	
-	Controller->MoveToActor(Player, 1.f, false, true, true, nullptr, true);
+	if (Controller->MoveToActor(Player, 1.f, false, true, true, nullptr, true) == EPathFollowingRequestResult::Failed)
+	{
+		return EBTNodeResult::Failed;
+	}
 
 	if (FVector::DistSquared(Player->GetActorLocation(), OwnerComp.GetAIOwner()->GetPawn()->GetActorLocation()) > FMath::Square(1.f))
 	{
